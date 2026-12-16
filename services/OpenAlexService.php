@@ -41,6 +41,7 @@ class OpenAlexService
     private const API_BASE = 'https://api.openalex.org';
     private ?string $contactEmail;
     private ?string $apiKey;
+    private ?int $lastStatus = null;
 
     public function __construct(?string $contactEmail = null, ?string $apiKey = null)
     {
@@ -106,6 +107,7 @@ class OpenAlexService
         int $timeout = 10,
         string $context = ''
     ): ?array {
+        $this->lastStatus = null;
         $attempts = 3;
         $backoffMs = [250, 1000, 2000]; // exponential-ish: 250ms, 1s, 2s.
 
@@ -123,6 +125,7 @@ class OpenAlexService
                 $response = $request->get($url, $query);
 
                 $status = $response->status();
+                $this->lastStatus = $status;
 
                 if ($response->successful()) {
                     return $response->json();
@@ -356,7 +359,7 @@ class OpenAlexService
 
         if ($work !== null) {
             Cache::put($cacheKey, $work, PublicStatsConstants::CACHE_TTL_EXTERNAL);
-        } else {
+        } elseif ($this->lastStatus === 404) {
             Cache::put($cacheKey, self::WORK_NOT_FOUND, PublicStatsConstants::CACHE_TTL_INTERNAL);
         }
 
