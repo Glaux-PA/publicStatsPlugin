@@ -695,7 +695,7 @@ msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "Clave API de OpenAlex"
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKeyDescription"
-msgstr "Clave gratuita disponible en https://openalex.org/settings/api-key. Recomendada: sin clave OpenAlex aplica un límite diario mucho menor y algunos datos de citas pueden no cargarse."
+msgstr "Clave gratuita en https://openalex.org/settings/api-key. Sin clave, puede que algunos datos de citas no se carguen."
 
 msgid "plugins.generic.publicStats.settings.openAlexEmail"
 msgstr "Correo de contacto de OpenAlex"
