@@ -64,7 +64,7 @@ class ComputeOpenAlexAggregateJob extends BaseJob
     public function handle(): void
     {
         // Rebind so EnrichedStatsService shares this instance. No HTTP context here.
-        $openAlexService = new OpenAlexService($this->resolveContactEmail());
+        $openAlexService = new OpenAlexService($this->resolveContactEmail(), $this->resolveApiKey());
         app()->instance(OpenAlexService::class, $openAlexService);
         $enrichedService = app(EnrichedStatsService::class);
 
@@ -150,5 +150,12 @@ class ComputeOpenAlexAggregateJob extends BaseJob
         }
 
         return $email;
+    }
+
+    private function resolveApiKey(): string
+    {
+        $plugin = PluginRegistry::getPlugin('generic', 'publicstatsplugin');
+
+        return (string) ($plugin?->getSetting($this->contextId, 'openAlexApiKey') ?: '');
     }
 }
