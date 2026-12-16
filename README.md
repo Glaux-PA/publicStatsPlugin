@@ -15,7 +15,7 @@ Public-facing statistics page for Open Journal Systems. Adds a dashboard with us
 - **Open Access statistics** _(needs queue worker)_: Distribution of OA types across publications
 - **Interactive visualizations**: Charts, maps, and filterable tables
 - **CSV export**: Export any dataset for further analysis
-- **Multilingual**: Available in English, Spanish, and Catalan
+- **Multilingual**: Available in English, Spanish, Catalan, French, and Portuguese
 - **Customizable**: Configurable primary color theme
 
 All sections except the OpenAlex ones work as soon as the plugin is enabled. The OpenAlex sections (Impact group and the citation/OA counters on the overview) need OJS to be processing background jobs. See [Background queue](#background-queue-required-only-for-the-impact-sections).
