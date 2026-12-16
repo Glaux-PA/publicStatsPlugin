@@ -48,6 +48,7 @@ class PublicStatsSettingsForm extends Form
     {
         $contextId = Application::get()->getRequest()->getContext()->getId();
 
+        $this->setData('openAlexApiKey', $this->plugin->getSetting($contextId, 'openAlexApiKey'));
         $this->setData('openAlexEmail', $this->plugin->getSetting($contextId, 'openAlexEmail'));
 
         $primaryColor = $this->plugin->getSetting($contextId, 'primaryColor');
@@ -61,7 +62,7 @@ class PublicStatsSettingsForm extends Form
      */
     public function readInputData()
     {
-        $this->readUserVars(['openAlexEmail', 'primaryColor', 'enabledSubsections']);
+        $this->readUserVars(['openAlexApiKey', 'openAlexEmail', 'primaryColor', 'enabledSubsections']);
     }
 
     /**
@@ -70,6 +71,9 @@ class PublicStatsSettingsForm extends Form
     public function execute(...$functionArgs)
     {
         $contextId = Application::get()->getRequest()->getContext()->getId();
+
+        $apiKey = trim((string) $this->getData('openAlexApiKey'));
+        $this->plugin->updateSetting($contextId, 'openAlexApiKey', preg_match('/^[\x21-\x7E]{1,255}$/', $apiKey) ? $apiKey : '');
 
         // Polite-pool requires a real address; invalid values stored as ''.
         $emailRaw = trim((string) $this->getData('openAlexEmail'));
@@ -106,6 +110,7 @@ class PublicStatsSettingsForm extends Form
         $templateMgr->assign([
             'pluginName'       => $this->plugin->getName(),
             'defaultPrimaryColor' => self::DEFAULT_PRIMARY_COLOR,
+            'openAlexApiKey'   => $this->getData('openAlexApiKey'),
             'openAlexEmail'    => $this->getData('openAlexEmail'),
             'primaryColor'     => $this->getData('primaryColor') ?: self::DEFAULT_PRIMARY_COLOR,
             'enabledSubsections' => $this->getData('enabledSubsections'),

@@ -671,11 +671,17 @@ msgstr "Variantes geradas"
 msgid "plugins.generic.publicStats.settings.description"
 msgstr "Configure as definições do plugin de estatísticas públicas."
 
+msgid "plugins.generic.publicStats.settings.openAlexApiKey"
+msgstr "Chave API do OpenAlex"
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyDescription"
+msgstr "Chave gratuita disponível em https://openalex.org/settings/api-key. Recomendada: sem chave, o OpenAlex aplica um limite diário muito inferior e alguns dados de citações podem não ser carregados."
+
 msgid "plugins.generic.publicStats.settings.openAlexEmail"
 msgstr "E-mail de contacto para o OpenAlex"
 
 msgid "plugins.generic.publicStats.settings.openAlexEmailDescription"
-msgstr "Endereço de e-mail utilizado para contactar a API do OpenAlex. É necessário para uma utilização correta da API."
+msgstr "Endereço de e-mail enviado ao OpenAlex apenas quando não existe chave API. Opcional."
 
 msgid "plugins.generic.publicStats.settings.primaryColor"
 msgstr "Cor principal"

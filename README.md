@@ -67,7 +67,8 @@ ojs/
 
 | Setting                    | Description                                                                                    |
 | -------------------------- | ---------------------------------------------------------------------------------------------- |
-| OpenAlex Email             | Contact email sent to OpenAlex on each API call (see note below). Optional.                    |
+| OpenAlex API key           | Free OpenAlex API key (see note below). Recommended.                                           |
+| OpenAlex Email             | Contact email sent to OpenAlex only when no API key is set. Optional.                          |
 | Active statistics sections | Visibility toggle for each subsection. See [Enable/disable sections](#enabledisable-sections). |
 | Primary Color              | Theme color for the dashboard. Optional.                                                       |
 
@@ -75,11 +76,13 @@ ojs/
 
 4. Click **Ok**
 
-#### About the OpenAlex Email
+#### About the OpenAlex API key
 
-The email field is optional. There's no OpenAlex account to register: the address is sent as a `mailto` query parameter so OpenAlex can route your requests through its polite pool, which is faster and more reliable than the anonymous one. Without an email the plugin still works, just less consistently under load.
+Since February 2026 OpenAlex uses API keys instead of the `mailto` polite pool. A key is free: sign in at [openalex.org](https://openalex.org/settings/api-key) and copy it into the plugin settings. It is sent in the `Authorization` header and only to OpenAlex.
 
-Use your journal's contact email or an institutional address. It is only sent to OpenAlex and is not shared with anyone else.
+Without a key the plugin still works, but OpenAlex applies a much lower daily limit shared by everyone on your server's network, so citation-based sections may load slowly or stay incomplete on larger journals.
+
+The email field is only used when no key is set. It no longer raises any limit; use your journal's contact email or an institutional address if you fill it in.
 
 ### Step 4: Add Navigation Menu Link
 
