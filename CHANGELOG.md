@@ -3,12 +3,24 @@
 The entries from before this file existed are reconstructed from the git
 history and from the release numbers in version.xml.
 
+## 2.1.0.0 - 2026-12-16
+
+For OJS 3.5. Branches main and stable-3_5_0.
+
+- French and Portuguese translations.
+
 ## 2.0.0.0 - 2026-09-21
 
 For OJS 3.5. Branches main and stable-3_5_0.
 
 - Support for OJS 3.5.
 - Annual editorial contributions section.
+
+## 1.2.0.0 - 2026-12-16
+
+For OJS 3.4. Branch stable-3_4_0.
+
+- French and Portuguese translations.
 
 ## 1.1.0.0 - 2026-09-21
 
