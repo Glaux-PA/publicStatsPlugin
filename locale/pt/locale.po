@@ -1,0 +1,921 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: publicStats\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: Portuguese\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2025-01-14T12:00:00+00:00\n"
+"PO-Revision-Date: 2025-01-14T12:00:00+00:00\n"
+"Language: pt_PT"
+
+msgid "manager.navigationMenus.statistics.conditionalWarning"
+msgstr "Esta ligação só aparecerá se o plugin de estatísticas públicas estiver ativado."
+
+msgid "manager.navigationMenus.statistics.description"
+msgstr "Ligação para a página de estatísticas públicas da revista."
+
+msgid "plugins.generic.publicStats.acceptancePublicationDays"
+msgstr "Dias entre a aceitação e a publicação"
+
+msgid "plugins.generic.publicStats.acceptancePublicationDaysDescription"
+msgstr "Análise do tempo decorrido entre a aceitação e a publicação final"
+
+msgid "plugins.generic.publicStats.acceptancePublicationDaysTitle"
+msgstr "Tempo entre a aceitação e a publicação"
+
+msgid "plugins.generic.publicStats.activity"
+msgstr "Atividade"
+
+msgid "plugins.generic.publicStats.affiliation"
+msgstr "Afiliação"
+
+msgid "plugins.generic.publicStats.all"
+msgstr "Todos"
+
+msgid "plugins.generic.publicStats.allCitingJournals"
+msgstr "Todas as revistas citantes"
+
+msgid "plugins.generic.publicStats.allTime"
+msgstr "Desde o início"
+
+msgid "plugins.generic.publicStats.allTimeSummary"
+msgstr "Resumo desde o início"
+
+msgid "plugins.generic.publicStats.annualActivity"
+msgstr "Atividade anual"
+
+msgid "plugins.generic.publicStats.annualContributions"
+msgstr "Contribuições anuais"
+
+msgid "plugins.generic.publicStats.annualOverview"
+msgstr "Visão geral anual"
+
+msgid "plugins.generic.publicStats.annualStats"
+msgstr "Estatísticas anuais"
+
+msgid "plugins.generic.publicStats.annualSubmissionActivity"
+msgstr "Atividade anual de submissões"
+
+msgid "plugins.generic.publicStats.annualSubmissionsOverview"
+msgstr "Visão geral anual das submissões"
+
+msgid "plugins.generic.publicStats.annualTrends"
+msgstr "Tendências anuais"
+
+msgid "plugins.generic.publicStats.areaDistribution"
+msgstr "Distribuição por área temática"
+
+msgid "plugins.generic.publicStats.articleCount"
+msgstr "Número de artigos"
+
+msgid "plugins.generic.publicStats.articleReach"
+msgstr "Alcance dos artigos"
+
+msgid "plugins.generic.publicStats.articleTitle"
+msgstr "Título do artigo"
+
+msgid "plugins.generic.publicStats.articles"
+msgstr "Artigos"
+
+msgid "plugins.generic.publicStats.articlesAnalyzed"
+msgstr "artigos analisados"
+
+msgid "plugins.generic.publicStats.articlesBy"
+msgstr "Artigos de"
+
+msgid "plugins.generic.publicStats.articlesInArea"
+msgstr "artigos nesta área"
+
+msgid "plugins.generic.publicStats.author"
+msgstr "Autor"
+
+msgid "plugins.generic.publicStats.authorArticles"
+msgstr "Artigos do autor"
+
+msgid "plugins.generic.publicStats.authorIndividualStats"
+msgstr "Estatísticas por autor"
+
+msgid "plugins.generic.publicStats.authorIndividualStatsDescription"
+msgstr "Estatísticas detalhadas de publicações, downloads e visualizações por autor"
+
+msgid "plugins.generic.publicStats.authorInformation"
+msgstr "Informação sobre o autor"
+
+msgid "plugins.generic.publicStats.authors"
+msgstr "Autores"
+
+msgid "plugins.generic.publicStats.authorsByCountry"
+msgstr "Autorias por país"
+
+msgid "plugins.generic.publicStats.authorsByCountryDescription"
+msgstr "Distribuição geográfica das autorias por país de afiliação. Uma autoria = um autor numa publicação; um autor com várias publicações conta uma vez por publicação."
+
+msgid "plugins.generic.publicStats.authorsByCountryTitle"
+msgstr "Autorias por país"
+
+msgid "plugins.generic.publicStats.authorsByInstitution"
+msgstr "Autorias por instituição"
+
+msgid "plugins.generic.publicStats.authorsByInstitutionDescription"
+msgstr "Distribuição das autorias por instituição de afiliação. Uma autoria = um autor numa publicação; um autor com várias publicações conta uma vez por publicação."
+
+msgid "plugins.generic.publicStats.authorsByInstitutionTitle"
+msgstr "Autorias por instituição"
+
+msgid "plugins.generic.publicStats.authorsWorldMap"
+msgstr "Mapa mundial de autores"
+
+msgid "plugins.generic.publicStats.averageDaysAll"
+msgstr "Média em dias (todas)"
+
+msgid "plugins.generic.publicStats.averageDaysReviewed"
+msgstr "Média em dias (avaliadas)"
+
+msgid "plugins.generic.publicStats.avgDaysAllPublications"
+msgstr "Média de todas as publicações"
+
+msgid "plugins.generic.publicStats.avgDaysReviewedPublications"
+msgstr "Média das publicações avaliadas"
+
+msgid "plugins.generic.publicStats.avgDownloadsPerArticle"
+msgstr "Média de downloads por artigo"
+
+msgid "plugins.generic.publicStats.avgViewsPerArticle"
+msgstr "Média de visualizações por artigo"
+
+msgid "plugins.generic.publicStats.citationEvolution"
+msgstr "Evolução das citações"
+
+msgid "plugins.generic.publicStats.citations"
+msgstr "Citações"
+
+msgid "plugins.generic.publicStats.citationsByCountry"
+msgstr "Citações por país"
+
+msgid "plugins.generic.publicStats.citationsByCountryDesc"
+msgstr "Distribuição geográfica das citações recebidas de fontes externas (OpenAlex)"
+
+msgid "plugins.generic.publicStats.citationsFromCountry"
+msgstr "Citações deste país"
+
+msgid "plugins.generic.publicStats.citationsFromJournal"
+msgstr "Citações desta revista"
+
+msgid "plugins.generic.publicStats.citationsMapTitle"
+msgstr "Mapa mundial de citações"
+
+msgid "plugins.generic.publicStats.citationsPerYear"
+msgstr "Citações por ano"
+
+msgid "plugins.generic.publicStats.citationsReceived"
+msgstr "Citações recebidas"
+
+msgid "plugins.generic.publicStats.citationsReceivedInYear"
+msgstr "Citações recebidas em "
+
+msgid "plugins.generic.publicStats.citedArticlesFromJournal"
+msgstr "Artigos citados por esta revista"
+
+msgid "plugins.generic.publicStats.citingJournals"
+msgstr "Revistas citantes"
+
+msgid "plugins.generic.publicStats.citingJournalsDesc"
+msgstr "Revistas que citam artigos desta revista"
+
+msgid "plugins.generic.publicStats.coAuthorName"
+msgstr "Nome do coautor"
+
+msgid "plugins.generic.publicStats.collaborations"
+msgstr "Colaborações"
+
+msgid "plugins.generic.publicStats.contributionsDownloads"
+msgstr "Contribuições (downloads)"
+
+msgid "plugins.generic.publicStats.contributionsViews"
+msgstr "Contribuições (visualizações)"
+
+msgid "plugins.generic.publicStats.country"
+msgstr "País"
+
+msgid "plugins.generic.publicStats.countryStats"
+msgstr "Estatísticas por país"
+
+msgid "plugins.generic.publicStats.dateDecided"
+msgstr "Data da decisão"
+
+msgid "plugins.generic.publicStats.datePublished"
+msgstr "Data de publicação"
+
+msgid "plugins.generic.publicStats.dateSubmitted"
+msgstr "Data de submissão"
+
+msgid "plugins.generic.publicStats.days"
+msgstr "dias"
+
+msgid "plugins.generic.publicStats.daysAverage"
+msgstr "dias em média"
+
+msgid "plugins.generic.publicStats.daysFirstDecision"
+msgstr "Dias até à primeira decisão"
+
+msgid "plugins.generic.publicStats.daysToPublication"
+msgstr "Dias até à publicação"
+
+msgid "plugins.generic.publicStats.decision.accepted"
+msgstr "Aceite"
+
+msgid "plugins.generic.publicStats.decision.declined"
+msgstr "Recusado"
+
+msgid "plugins.generic.publicStats.decision.other"
+msgstr "Outra"
+
+msgid "plugins.generic.publicStats.decision.revisions"
+msgstr "Revisões solicitadas"
+
+msgid "plugins.generic.publicStats.decision.sentToProduction"
+msgstr "Enviado para produção"
+
+msgid "plugins.generic.publicStats.decision.sentToReview"
+msgstr "Enviado para avaliação"
+
+msgid "plugins.generic.publicStats.declined"
+msgstr "Recusadas"
+
+msgid "plugins.generic.publicStats.description"
+msgstr "Plugin para mostrar as estatísticas públicas da revista."
+
+msgid "plugins.generic.publicStats.displayName"
+msgstr "Estatísticas públicas"
+
+msgid "plugins.generic.publicStats.distributionAcrossIssues"
+msgstr "Distribuição dos downloads pelas edições da revista"
+
+msgid "plugins.generic.publicStats.distributionAcrossSections"
+msgstr "Distribuição dos downloads pelas secções da revista"
+
+msgid "plugins.generic.publicStats.downloads"
+msgstr "Downloads"
+
+msgid "plugins.generic.publicStats.downloadsByIssue"
+msgstr "Downloads por edição"
+
+msgid "plugins.generic.publicStats.downloadsBySection"
+msgstr "Downloads por secção"
+
+msgid "plugins.generic.publicStats.downloadsViewsOverYear"
+msgstr "Downloads e visualizações ao longo do ano"
+
+msgid "plugins.generic.publicStats.editorialStatistics"
+msgstr "Estatísticas editoriais"
+
+msgid "plugins.generic.publicStats.editorialStats"
+msgstr "Estatísticas editoriais"
+
+msgid "plugins.generic.publicStats.errorLoading"
+msgstr "Erro ao carregar as estatísticas. Tente novamente."
+
+msgid "plugins.generic.publicStats.export"
+msgstr "Exportar"
+
+msgid "plugins.generic.publicStats.exportCsv"
+msgstr "Exportar CSV"
+
+msgid "plugins.generic.publicStats.exportOptions"
+msgstr "Opções de exportação"
+
+msgid "plugins.generic.publicStats.externalCitations"
+msgstr "Citações externas"
+
+msgid "plugins.generic.publicStats.rejectionRate"
+msgstr "Taxa de rejeição"
+
+msgid "plugins.generic.publicStats.rejectionRateTitle"
+msgstr "Taxa de rejeição por ano"
+
+msgid "plugins.generic.publicStats.rejectionRateDescription"
+msgstr "Percentagem de manuscritos submetidos rejeitados em cada ano"
+
+msgid "plugins.generic.publicStats.rejectionRatePercent"
+msgstr "Taxa de rejeição (%)"
+
+msgid "plugins.generic.publicStats.overallRejectionRate"
+msgstr "Taxa de rejeição global"
+
+msgid "plugins.generic.publicStats.peakRejectionYear"
+msgstr "Ano de pico de rejeição"
+
+msgid "plugins.generic.publicStats.firstDecisionDays"
+msgstr "Dias até à primeira decisão"
+
+msgid "plugins.generic.publicStats.firstDecisionDaysDescription"
+msgstr "Análise do tempo decorrido entre a submissão e a primeira decisão editorial"
+
+msgid "plugins.generic.publicStats.firstDecisionDaysTitle"
+msgstr "Tempo até à primeira decisão"
+
+msgid "plugins.generic.publicStats.frequentCoAuthors"
+msgstr "Coautores frequentes"
+
+msgid "plugins.generic.publicStats.fullReport"
+msgstr "Relatório completo"
+
+msgid "plugins.generic.publicStats.generalStatistics"
+msgstr "Estatísticas gerais"
+
+msgid "plugins.generic.publicStats.geographicDistribution"
+msgstr "Distribuição geográfica"
+
+msgid "plugins.generic.publicStats.impactAnalysis"
+msgstr "Análise de impacto"
+
+msgid "plugins.generic.publicStats.inProcess"
+msgstr "Em curso"
+
+msgid "plugins.generic.publicStats.institution"
+msgstr "Instituição"
+
+msgid "plugins.generic.publicStats.institutionDistribution"
+msgstr "Distribuição por instituição"
+
+msgid "plugins.generic.publicStats.issn"
+msgstr "ISSN"
+
+msgid "plugins.generic.publicStats.issue"
+msgstr "Edição"
+
+msgid "plugins.generic.publicStats.issueDistribution"
+msgstr "Distribuição por edição"
+
+msgid "plugins.generic.publicStats.issues"
+msgstr "Edições"
+
+msgid "plugins.generic.publicStats.journalName"
+msgstr "Revista"
+
+msgid "plugins.generic.publicStats.last60Days"
+msgstr "(últimos 60 dias)"
+
+msgid "plugins.generic.publicStats.legend.authors100plus"
+msgstr "≥100 autores"
+
+msgid "plugins.generic.publicStats.legend.authors10to19"
+msgstr "10-19 autores"
+
+msgid "plugins.generic.publicStats.legend.authors20to49"
+msgstr "20-49 autores"
+
+msgid "plugins.generic.publicStats.legend.authors50to99"
+msgstr "50-99 autores"
+
+msgid "plugins.generic.publicStats.legend.authorsLessThan10"
+msgstr "<10 autores"
+
+msgid "plugins.generic.publicStats.legend.bottomQuartile"
+msgstr "25% inferiores"
+
+msgid "plugins.generic.publicStats.legend.highAccess"
+msgstr "500-999 acessos"
+
+msgid "plugins.generic.publicStats.legend.lowAccess"
+msgstr "<100 acessos"
+
+msgid "plugins.generic.publicStats.legend.mediumAccess"
+msgstr "100-499 acessos"
+
+msgid "plugins.generic.publicStats.legend.reviewers100plus"
+msgstr "≥100 avaliadores"
+
+msgid "plugins.generic.publicStats.legend.reviewers10to19"
+msgstr "10-19 avaliadores"
+
+msgid "plugins.generic.publicStats.legend.reviewers20to49"
+msgstr "20-49 avaliadores"
+
+msgid "plugins.generic.publicStats.legend.reviewers50to99"
+msgstr "50-99 avaliadores"
+
+msgid "plugins.generic.publicStats.legend.reviewersLessThan10"
+msgstr "<10 avaliadores"
+
+msgid "plugins.generic.publicStats.legend.secondQuartile"
+msgstr "50-75%"
+
+msgid "plugins.generic.publicStats.legend.thirdQuartile"
+msgstr "25-50%"
+
+msgid "plugins.generic.publicStats.legend.topQuartile"
+msgstr "25% superiores"
+
+msgid "plugins.generic.publicStats.legend.veryHighAccess"
+msgstr "≥1000 acessos"
+
+msgid "plugins.generic.publicStats.loadingStats"
+msgstr "A carregar as estatísticas..."
+
+msgid "plugins.generic.publicStats.monthlyContributions"
+msgstr "Contribuições mensais"
+
+msgid "plugins.generic.publicStats.monthlyOverview"
+msgstr "Visão geral mensal"
+
+msgid "plugins.generic.publicStats.monthlyStats"
+msgstr "Estatísticas mensais"
+
+msgid "plugins.generic.publicStats.monthlySubmissionsTracking"
+msgstr "Acompanhamento mensal das submissões"
+
+msgid "plugins.generic.publicStats.monthlyTrends"
+msgstr "Tendências mensais"
+
+msgid "plugins.generic.publicStats.mostDownloaded60Days"
+msgstr "Mais descarregados (60 dias)"
+
+msgid "plugins.generic.publicStats.mostDownloadedArticles"
+msgstr "Artigos mais descarregados"
+
+msgid "plugins.generic.publicStats.mostViewed60Days"
+msgstr "Mais visualizados (60 dias)"
+
+msgid "plugins.generic.publicStats.mostViewedArticles"
+msgstr "Artigos mais visualizados"
+
+msgid "plugins.generic.publicStats.name"
+msgstr "Nome"
+
+msgid "plugins.generic.publicStats.no"
+msgstr "Não"
+
+msgid "plugins.generic.publicStats.noAnnualData"
+msgstr "Sem dados anuais disponíveis"
+
+msgid "plugins.generic.publicStats.noArticles"
+msgstr "Sem artigos para mostrar"
+
+msgid "plugins.generic.publicStats.noAuthorsData"
+msgstr "Sem dados de autores disponíveis"
+
+msgid "plugins.generic.publicStats.computingPlaceholder"
+msgstr "A calcular as estatísticas…"
+
+msgid "plugins.generic.publicStats.noCitationData"
+msgstr "Sem dados de citações disponíveis"
+
+msgid "plugins.generic.publicStats.noCitationMapData"
+msgstr "Ainda sem dados de citações disponíveis. As citações são obtidas do OpenAlex."
+
+msgid "plugins.generic.publicStats.noCitingJournalsData"
+msgstr "Sem dados de revistas citantes disponíveis"
+
+msgid "plugins.generic.publicStats.noCoAuthors"
+msgstr "Sem coautores para mostrar"
+
+msgid "plugins.generic.publicStats.noDataAvailable"
+msgstr "Sem dados disponíveis"
+
+msgid "plugins.generic.publicStats.noDataMessage"
+msgstr "Sem dados disponíveis para o período selecionado"
+
+msgid "plugins.generic.publicStats.noDecisionData"
+msgstr "Sem dados de decisões disponíveis"
+
+msgid "plugins.generic.publicStats.noDownloadsData"
+msgstr "Sem dados de downloads para este período"
+
+msgid "plugins.generic.publicStats.noEditorialAnnualData"
+msgstr "Sem dados editoriais anuais disponíveis"
+
+msgid "plugins.generic.publicStats.noEditorialData"
+msgstr "Sem dados editoriais disponíveis"
+
+msgid "plugins.generic.publicStats.noGeographicData"
+msgstr "Sem dados de distribuição geográfica disponíveis"
+
+msgid "plugins.generic.publicStats.noInstitutionData"
+msgstr "Sem dados de instituições disponíveis"
+
+msgid "plugins.generic.publicStats.noIssueData"
+msgstr "Sem dados de edições disponíveis"
+
+msgid "plugins.generic.publicStats.noMonthlyData"
+msgstr "Sem dados mensais disponíveis"
+
+msgid "plugins.generic.publicStats.noOaData"
+msgstr "Sem dados de acesso aberto disponíveis"
+
+msgid "plugins.generic.publicStats.noPublicationData"
+msgstr "Sem dados de publicação disponíveis"
+
+msgid "plugins.generic.publicStats.noRecentDownloadsData"
+msgstr "Sem downloads recentes nos últimos 60 dias"
+
+msgid "plugins.generic.publicStats.noRecentViewsData"
+msgstr "Sem visualizações recentes nos últimos 60 dias"
+
+msgid "plugins.generic.publicStats.noReviewersData"
+msgstr "Sem dados de avaliadores disponíveis"
+
+msgid "plugins.generic.publicStats.noSectionData"
+msgstr "Sem dados de secções disponíveis"
+
+msgid "plugins.generic.publicStats.noThematicData"
+msgstr "Sem dados temáticos disponíveis"
+
+msgid "plugins.generic.publicStats.noViewsData"
+msgstr "Sem dados de visualizações para este período"
+
+msgid "plugins.generic.publicStats.numberOfAuthors"
+msgstr "Número de autores"
+
+msgid "plugins.generic.publicStats.numberOfReviewers"
+msgstr "Número de avaliadores"
+
+msgid "plugins.generic.publicStats.oaBronze"
+msgstr "Bronze (leitura gratuita)"
+
+msgid "plugins.generic.publicStats.oaClosed"
+msgstr "Fechado"
+
+msgid "plugins.generic.publicStats.oaDiamond"
+msgstr "Diamante (sem taxas de publicação)"
+
+msgid "plugins.generic.publicStats.oaDistribution"
+msgstr "Distribuição por tipo de acesso"
+
+msgid "plugins.generic.publicStats.oaGold"
+msgstr "Ouro (revista de acesso aberto)"
+
+msgid "plugins.generic.publicStats.oaGreen"
+msgstr "Verde (repositório)"
+
+msgid "plugins.generic.publicStats.oaHybrid"
+msgstr "Híbrido (opção paga)"
+
+msgid "plugins.generic.publicStats.oaPercentage"
+msgstr "Percentagem em acesso aberto"
+
+msgid "plugins.generic.publicStats.oaUnknown"
+msgstr "Desconhecido"
+
+msgid "plugins.generic.publicStats.openAccess"
+msgstr "Acesso aberto"
+
+msgid "plugins.generic.publicStats.openAccessStats"
+msgstr "Estatísticas de acesso aberto"
+
+msgid "plugins.generic.publicStats.otherInstitutions"
+msgstr "Outras instituições"
+
+msgid "plugins.generic.publicStats.overview"
+msgstr "Visão geral"
+
+msgid "plugins.generic.publicStats.publications"
+msgstr "publicações"
+
+msgid "plugins.generic.publicStats.publicationsReviewed"
+msgstr "publicações avaliadas"
+
+msgid "plugins.generic.publicStats.published"
+msgstr "Publicadas"
+
+msgid "plugins.generic.publicStats.rank"
+msgstr "Posição"
+
+msgid "plugins.generic.publicStats.rankingByCitations"
+msgstr "Classificação por número de citações externas"
+
+msgid "plugins.generic.publicStats.rankingByDownloads"
+msgstr "Classificação dos artigos por número de downloads"
+
+msgid "plugins.generic.publicStats.rankingByRecentDownloads"
+msgstr "Classificação dos artigos por downloads nos últimos 60 dias"
+
+msgid "plugins.generic.publicStats.rankingByRecentViews"
+msgstr "Classificação dos artigos por visualizações nos últimos 60 dias"
+
+msgid "plugins.generic.publicStats.rankingByViews"
+msgstr "Classificação dos artigos por número de visualizações"
+
+msgid "plugins.generic.publicStats.received"
+msgstr "Recebidas"
+
+msgid "plugins.generic.publicStats.recentDecisions"
+msgstr "Decisões recentes"
+
+msgid "plugins.generic.publicStats.recentPublications"
+msgstr "Publicações recentes"
+
+msgid "plugins.generic.publicStats.recommendation"
+msgstr "Recomendação"
+
+msgid "plugins.generic.publicStats.researchAreas"
+msgstr "Áreas de investigação"
+
+msgid "plugins.generic.publicStats.resetZoom"
+msgstr "Repor o zoom"
+
+msgid "plugins.generic.publicStats.reviewerInstitutionDistribution"
+msgstr "Distribuição por instituição (avaliadores)"
+
+msgid "plugins.generic.publicStats.reviewers"
+msgstr "Avaliadores"
+
+msgid "plugins.generic.publicStats.reviewersByCountry"
+msgstr "Avaliadores por país"
+
+msgid "plugins.generic.publicStats.reviewersByCountryDescription"
+msgstr "Visualização geográfica da origem dos avaliadores"
+
+msgid "plugins.generic.publicStats.reviewersByCountryTitle"
+msgstr "Distribuição dos avaliadores por país"
+
+msgid "plugins.generic.publicStats.reviewersByInstitution"
+msgstr "Avaliadores por instituição"
+
+msgid "plugins.generic.publicStats.reviewersByInstitutionDescription"
+msgstr "Análise das afiliações institucionais dos avaliadores"
+
+msgid "plugins.generic.publicStats.reviewersByInstitutionTitle"
+msgstr "Distribuição dos avaliadores por instituição"
+
+msgid "plugins.generic.publicStats.reviewersWorldMap"
+msgstr "Mapa mundial de avaliadores"
+
+msgid "plugins.generic.publicStats.section"
+msgstr "Secção"
+
+msgid "plugins.generic.publicStats.sectionDistribution"
+msgstr "Distribuição por secção"
+
+msgid "plugins.generic.publicStats.sections"
+msgstr "Secções"
+
+msgid "plugins.generic.publicStats.selectAuthor"
+msgstr "Selecionar autor"
+
+msgid "plugins.generic.publicStats.selectAuthorPlaceholder"
+msgstr "Selecione um autor..."
+
+msgid "plugins.generic.publicStats.selectYear"
+msgstr "Selecionar o ano:"
+
+msgid "plugins.generic.publicStats.settings.colorAffectedElements"
+msgstr "Esta cor aplica-se a: itens ativos do menu, indicador de carregamento, botão de repor o zoom, valores das métricas, ligações das tabelas e botões de exportação."
+
+msgid "plugins.generic.publicStats.settings.colorVariants"
+msgstr "Variantes geradas"
+
+msgid "plugins.generic.publicStats.settings.description"
+msgstr "Configure as definições do plugin de estatísticas públicas."
+
+msgid "plugins.generic.publicStats.settings.openAlexEmail"
+msgstr "E-mail de contacto para o OpenAlex"
+
+msgid "plugins.generic.publicStats.settings.openAlexEmailDescription"
+msgstr "Endereço de e-mail utilizado para contactar a API do OpenAlex. É necessário para uma utilização correta da API."
+
+msgid "plugins.generic.publicStats.settings.primaryColor"
+msgstr "Cor principal"
+
+msgid "plugins.generic.publicStats.settings.primaryColorDescription"
+msgstr "Selecione a cor de destaque principal da interface de estatísticas. Esta cor será aplicada aos itens ativos do menu, botões, indicadores de carregamento e outros elementos da interface."
+
+msgid "plugins.generic.publicStats.settings.resetColor"
+msgstr "Repor"
+
+msgid "plugins.generic.publicStats.settings.enabledSections"
+msgstr "Secções de estatísticas ativadas"
+
+msgid "plugins.generic.publicStats.settings.toggleSubsections"
+msgstr "Mostrar ou ocultar as subsecções"
+
+msgid "plugins.generic.publicStats.settings.enabledSectionsDescription"
+msgstr "Selecione as secções que ficarão visíveis para os visitantes. Desative as que não sejam relevantes para a sua revista."
+
+msgid "plugins.generic.publicStats.settings.section.general"
+msgstr "Estatísticas gerais (acessos, tendências, distribuição geográfica)"
+
+msgid "plugins.generic.publicStats.settings.section.editorial"
+msgstr "Estatísticas editoriais (submissões, autores, avaliadores, tempos de decisão)"
+
+msgid "plugins.generic.publicStats.settings.section.reach"
+msgstr "Alcance dos artigos (mais descarregados/visualizados nos últimos 60 dias)"
+
+msgid "plugins.generic.publicStats.settings.section.impact"
+msgstr "Análise de impacto (citações, acesso aberto, perfil temático) — requer o OpenAlex"
+
+msgid "plugins.generic.publicStats.showTop"
+msgstr "Mostrar o top:"
+
+msgid "plugins.generic.publicStats.statistics"
+msgstr "Estatísticas"
+
+msgid "plugins.generic.publicStats.statsByIssue"
+msgstr "Estatísticas por edição"
+
+msgid "plugins.generic.publicStats.statsBySection"
+msgstr "Estatísticas por secção"
+
+msgid "plugins.generic.publicStats.submissionActivity"
+msgstr "Atividade de submissões"
+
+msgid "plugins.generic.publicStats.submissionId"
+msgstr "ID"
+
+msgid "plugins.generic.publicStats.submissions"
+msgstr "Submissões"
+
+msgid "plugins.generic.publicStats.submissionsOverview"
+msgstr "Visão geral das submissões"
+
+msgid "plugins.generic.publicStats.submissionsReviewed"
+msgstr "submissões avaliadas"
+
+msgid "plugins.generic.publicStats.summary"
+msgstr "Resumo"
+
+msgid "plugins.generic.publicStats.thematicProfile"
+msgstr "Perfil temático"
+
+msgid "plugins.generic.publicStats.timesCited"
+msgstr "Vezes citado"
+
+msgid "plugins.generic.publicStats.topArticlesByDownloads"
+msgstr "Artigos com mais downloads"
+
+msgid "plugins.generic.publicStats.topArticlesByRecentDownloads"
+msgstr "Artigos com mais downloads recentes"
+
+msgid "plugins.generic.publicStats.topArticlesByRecentViews"
+msgstr "Artigos com mais visualizações recentes"
+
+msgid "plugins.generic.publicStats.topArticlesByViews"
+msgstr "Artigos com mais visualizações"
+
+msgid "plugins.generic.publicStats.topCited"
+msgstr "Mais citados"
+
+msgid "plugins.generic.publicStats.topCitedArticles"
+msgstr "Artigos mais citados"
+
+msgid "plugins.generic.publicStats.topCitingCountries"
+msgstr "Principais países citantes"
+
+msgid "plugins.generic.publicStats.topCitingJournals"
+msgstr "Principais revistas citantes"
+
+msgid "plugins.generic.publicStats.topCountries"
+msgstr "Principais países"
+
+msgid "plugins.generic.publicStats.topCountriesByAccess"
+msgstr "Principais países por acessos"
+
+msgid "plugins.generic.publicStats.topCountriesByAuthors"
+msgstr "Principais países por autores"
+
+msgid "plugins.generic.publicStats.topCountriesByReviewers"
+msgstr "Principais países por avaliadores"
+
+msgid "plugins.generic.publicStats.topDownloaded"
+msgstr "Mais descarregados"
+
+msgid "plugins.generic.publicStats.topInstitutions"
+msgstr "Principais instituições"
+
+msgid "plugins.generic.publicStats.topResearchAreas"
+msgstr "Principais áreas de investigação"
+
+msgid "plugins.generic.publicStats.topReviewerInstitutions"
+msgstr "Principais instituições por avaliadores"
+
+msgid "plugins.generic.publicStats.topViewed"
+msgstr "Mais visualizados"
+
+msgid "plugins.generic.publicStats.total"
+msgstr "Total"
+
+msgid "plugins.generic.publicStats.totalAccesses"
+msgstr "Total de acessos"
+
+msgid "plugins.generic.publicStats.totalArticles"
+msgstr "Total de artigos"
+
+msgid "plugins.generic.publicStats.totalAuthors"
+msgstr "Total de autores"
+
+msgid "plugins.generic.publicStats.totalCitations"
+msgstr "Total de citações"
+
+msgid "plugins.generic.publicStats.totalCitationsReceived"
+msgstr "Total de citações recebidas"
+
+msgid "plugins.generic.publicStats.totalDownloads"
+msgstr "Total de downloads"
+
+msgid "plugins.generic.publicStats.totalPublications"
+msgstr "publicações no total"
+
+msgid "plugins.generic.publicStats.totalReceived"
+msgstr "Total recebidas"
+
+msgid "plugins.generic.publicStats.totalReviewers"
+msgstr "Total de avaliadores"
+
+msgid "plugins.generic.publicStats.totalSubmissions"
+msgstr "submissões no total"
+
+msgid "plugins.generic.publicStats.totalViews"
+msgstr "Total de visualizações"
+
+msgid "plugins.generic.publicStats.views"
+msgstr "Visualizações"
+
+msgid "plugins.generic.publicStats.worldAccessMap"
+msgstr "Mapa mundial de acessos"
+
+msgid "plugins.generic.publicStats.worldwideDistribution"
+msgstr "Distribuição mundial dos acessos aos artigos"
+
+msgid "plugins.generic.publicStats.year"
+msgstr "Ano"
+
+msgid "plugins.generic.publicStats.yearlyDownloadsViews"
+msgstr "Downloads e visualizações anuais desde a criação da revista"
+
+msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
+msgstr "Acompanhamento anual das submissões"
+
+msgid "plugins.publicStats.page.description"
+msgstr "Consulte as estatísticas públicas e as métricas de utilização da revista."
+
+msgid "plugins.publicStats.page.title"
+msgstr "Estatísticas da revista"
+
+msgid "plugins.publicStats.title.key"
+msgstr "Estatísticas públicas"
+
+msgid "plugins.generic.publicStats.languageDistribution"
+msgstr "Distribuição por idioma"
+
+msgid "plugins.generic.publicStats.languageDistributionDesc"
+msgstr "Artigos publicados agrupados por idioma. O idioma é inferido dos idiomas em que um título está disponível, e não do texto integral do artigo."
+
+msgid "plugins.generic.publicStats.articleLanguages"
+msgstr "Idiomas dos artigos"
+
+msgid "plugins.generic.publicStats.articlesByLanguage"
+msgstr "Artigos por idioma"
+
+msgid "plugins.generic.publicStats.language"
+msgstr "Idioma"
+
+msgid "plugins.generic.publicStats.noLanguageData"
+msgstr "Sem dados de idioma disponíveis"
+
+msgid "plugins.generic.publicStats.allIssues"
+msgstr "Todas as edições"
+
+msgid "plugins.generic.publicStats.filterByIssue"
+msgstr "Filtrar por edição"
+
+msgid "plugins.generic.publicStats.languageTrends"
+msgstr "Tendências de idioma"
+
+msgid "plugins.generic.publicStats.languageTrendsDesc"
+msgstr "Evolução dos idiomas dos artigos ao longo do tempo"
+
+msgid "plugins.generic.publicStats.languageTrendsChart"
+msgstr "Artigos por idioma e por ano"
+
+msgid "plugins.generic.publicStats.noLanguageTrendsData"
+msgstr "Sem dados de tendências de idioma disponíveis"
+
+msgid "plugins.generic.publicStats.languagesIdentified"
+msgstr "Idiomas identificados"
+
+msgid "plugins.generic.publicStats.leadingLanguage"
+msgstr "Idioma principal"
+
+msgid "plugins.generic.publicStats.dataPeriod"
+msgstr "Período dos dados"
+
+msgid "plugins.generic.publicStats.reviewerList"
+msgstr "Lista de avaliadores"
+
+msgid "plugins.generic.publicStats.reviewerListTitle"
+msgstr "Lista de avaliadores"
+
+msgid "plugins.generic.publicStats.reviewerListDescription"
+msgstr "A revista agradece o contributo dos seguintes avaliadores para o processo de avaliação por pares."
+
+msgid "plugins.generic.publicStats.reviewerListCardTitle"
+msgstr "Avaliadores"
+
+msgid "plugins.generic.publicStats.noReviewerListData"
+msgstr "Nenhum avaliador encontrado para o período selecionado."
+
+msgid "plugins.generic.publicStats.noArticlesData"
+msgstr "Sem dados de artigos disponíveis"
