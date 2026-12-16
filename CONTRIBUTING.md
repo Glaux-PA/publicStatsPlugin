@@ -34,9 +34,27 @@ will port it.
   the dashboard scripts in `templates/js/`.
 - User-visible text goes in `locale/<code>/locale.po`, never in the code.
 
-Before sending a pull request, run `php -l` on the files you changed and open
-the statistics page of a journal to check the sections you touched. There is
-no test suite yet.
+Before sending a pull request, run `php -l` on the files you changed, run the
+tests and open the statistics page of a journal to check the sections you
+touched.
+
+## Tests
+
+The tests use PHPUnit and need PHP 8.2 or newer. They run against the OJS
+installation that contains the plugin, without a database.
+
+```
+cd tests
+composer install
+vendor/bin/phpunit
+```
+
+If the plugin is not inside an OJS installation, or is a symbolic link, set
+`OJS_ROOT`:
+
+```
+OJS_ROOT=/path/to/ojs vendor/bin/phpunit
+```
 
 README.md explains how to add a new section and how to add a translation.
 

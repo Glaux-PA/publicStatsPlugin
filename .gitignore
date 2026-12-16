@@ -4,3 +4,6 @@
 Thumbs.db
 .idea/
 .vscode/
+tests/vendor/
+tests/composer.lock
+tests/.phpunit.cache/
