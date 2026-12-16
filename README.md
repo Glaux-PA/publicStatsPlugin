@@ -269,10 +269,15 @@ Each module attaches itself to `window.PublicStats.*`; the orchestrator picks th
 5. Add the sidebar item and the content section to `templates/publicStats.tpl`, plus a handler entry in `Navigation.initializeSectionContent` (`statistics.js`). If the new section needs an i18n string in JS, add it to the bag built by `PublicStatisticsHandler::buildJsI18nJson()`.
 6. Add translation keys to `locale/<code>/locale.po` for each supported language.
 7. If the data is expensive to compute (per-DOI OpenAlex calls or similar), wire it through the chunked-job pattern instead: add a `TYPE_*` constant to `ComputeOpenAlexAggregateJob`, register it in `CHUNKED_TYPES`, and expose the wrapper via `readOrAdvanceChunked`.
+8. Run the [tests](#tests).
 
 ### Adding a translation
 
 Copy `locale/en/locale.po` to `locale/<your-code>/locale.po` and translate the `msgstr` lines. The locale code must match an OJS-supported locale (e.g. `pt_BR`, `de`, `fr_CA`).
+
+### Tests
+
+The tests are in `tests/`. See [CONTRIBUTING.md](CONTRIBUTING.md#tests) to run them.
 
 ## Credits
 
