@@ -65,7 +65,8 @@ ojs/
 
 | Setting                    | Description                                                                                    |
 | -------------------------- | ---------------------------------------------------------------------------------------------- |
-| OpenAlex Email             | Contact email sent to OpenAlex on each API call (see note below). Optional.                    |
+| OpenAlex API key           | Free OpenAlex API key (see note below). Recommended.                                           |
+| OpenAlex Email             | Contact email sent to OpenAlex only when no API key is set. Optional.                          |
 | Active statistics sections | Visibility toggle for each subsection. See [Enable/disable sections](#enabledisable-sections). |
 | Primary Color              | Theme color for the dashboard. Optional.                                                       |
 
@@ -73,11 +74,11 @@ ojs/
 
 4. Click **Ok**
 
-#### About the OpenAlex Email
+#### About the OpenAlex API key
 
-The email field is optional. There's no OpenAlex account to register: the address is sent as a `mailto` query parameter so OpenAlex can route your requests through its polite pool, which is faster and more reliable than the anonymous one. Without an email the plugin still works, just less consistently under load.
+OpenAlex now works with API keys. The key is free: get it at [openalex.org](https://openalex.org/settings/api-key) and paste it in the plugin settings.
 
-Use your journal's contact email or an institutional address. It is only sent to OpenAlex and is not shared with anyone else.
+Without a key the plugin still works, but OpenAlex allows far fewer requests per day, so the Impact sections may stay incomplete on large journals.
 
 ### Step 4: Add Navigation Menu Link
 
@@ -266,10 +267,15 @@ Each module attaches itself to `window.PublicStats.*`; the orchestrator picks th
 5. Add the sidebar item and the content section to `templates/publicStats.tpl`, plus a handler entry in `Navigation.initializeSectionContent` (`statistics.js`). If the new section needs an i18n string in JS, add it to the bag built by `PublicStatisticsHandler::buildJsI18nJson()`.
 6. Add translation keys to `locale/<code>/locale.po` for each supported language.
 7. If the data is expensive to compute (per-DOI OpenAlex calls or similar), wire it through the chunked-job pattern instead: add a `TYPE_*` constant to `ComputeOpenAlexAggregateJob`, register it in `CHUNKED_TYPES`, and expose the wrapper via `readOrAdvanceChunked`.
+8. Run the [tests](#tests).
 
 ### Adding a translation
 
 Copy `locale/en/locale.po` to `locale/<your-code>/locale.po` and translate the `msgstr` lines. The locale code must match an OJS-supported locale (e.g. `pt_BR`, `de`, `fr_CA`).
+
+### Tests
+
+The tests are in `tests/`. See [CONTRIBUTING.md](CONTRIBUTING.md#tests) to run them.
 
 ## Credits
 

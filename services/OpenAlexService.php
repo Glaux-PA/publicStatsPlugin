@@ -37,12 +37,34 @@ class OpenAlexService
 
     private const CITING_BATCH_MAX_PAGES = 25;
 
+    private const PER_PAGE = 200;
+
     private const API_BASE = 'https://api.openalex.org';
     private ?string $contactEmail;
+    private ?string $apiKey;
+    private ?int $lastStatus = null;
 
-    public function __construct(?string $contactEmail = null)
+    public function __construct(?string $contactEmail = null, ?string $apiKey = null)
     {
         $this->contactEmail = $contactEmail ?? $this->getContactEmail();
+        $this->apiKey = ($apiKey ?? $this->getApiKey()) ?: null;
+    }
+
+    private function getApiKey(): ?string
+    {
+        try {
+            $context = Application::get()->getRequest()?->getContext();
+            if (!$context) {
+                return null;
+            }
+
+            $plugin = \PKP\plugins\PluginRegistry::getPlugin('generic', 'publicstatsplugin');
+
+            return $plugin?->getSetting($context->getId(), 'openAlexApiKey') ?: null;
+        } catch (\Exception $e) {
+            Logger::error('OpenAlex: could not resolve API key', $e);
+            return null;
+        }
     }
 
     private function getContactEmail(): ?string
@@ -86,20 +108,25 @@ class OpenAlexService
         int $timeout = 10,
         string $context = ''
     ): ?array {
+        $this->lastStatus = null;
         $attempts = 3;
         $backoffMs = [250, 1000, 2000]; // exponential-ish: 250ms, 1s, 2s.
 
-        // Polite-pool routing requires `mailto` as a query param; headers are ignored.
-        if ($this->contactEmail && !isset($query['mailto'])) {
+        if (!$this->apiKey && $this->contactEmail && !isset($query['mailto'])) {
             $query['mailto'] = $this->contactEmail;
         }
 
         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
             try {
-                $response = Http::timeout($timeout)
-                    ->get($url, $query);
+                $request = Http::timeout($timeout);
+                if ($this->apiKey) {
+                    $request = $request->withToken($this->apiKey);
+                }
+
+                $response = $request->get($url, $query);
 
                 $status = $response->status();
+                $this->lastStatus = $status;
 
                 if ($response->successful()) {
                     return $response->json();
@@ -108,7 +135,10 @@ class OpenAlexService
                 // 4xx (other than 429) are permanent, so don't retry.
                 $isTransient = $status === 429 || $status >= 500;
                 if (!$isTransient) {
-                    Logger::error("OpenAlex {$context}: non-retryable HTTP {$status}");
+                    $json = $response->json();
+                    $error = is_array($json) && is_string($json['error'] ?? null) ? $json['error'] : '';
+                    $hint = in_array($status, [401, 403], true) ? ' (check the OpenAlex API key in the plugin settings)' : '';
+                    Logger::error("OpenAlex {$context}: non-retryable HTTP {$status}" . ($error !== '' ? ": {$error}" : '') . $hint);
                     return null;
                 }
 
@@ -330,7 +360,7 @@ class OpenAlexService
 
         if ($work !== null) {
             Cache::put($cacheKey, $work, PublicStatsConstants::CACHE_TTL_EXTERNAL);
-        } else {
+        } elseif ($this->lastStatus === 404) {
             Cache::put($cacheKey, self::WORK_NOT_FOUND, PublicStatsConstants::CACHE_TTL_INTERNAL);
         }
 
@@ -400,20 +430,19 @@ class OpenAlexService
         }
 
         $citingByWork = array_fill_keys($openalexIds, []);
-        $cursor = '*';
 
-        for ($page = 0; $page < self::CITING_BATCH_MAX_PAGES; $page++) {
+        for ($page = 1; $page <= self::CITING_BATCH_MAX_PAGES; $page++) {
             usleep(PublicStatsConstants::OPENALEX_RATE_LIMIT_DELAY);
 
             $body = $this->httpGetWithRetry(
                 self::API_BASE . '/works',
                 [
                     'filter' => 'cites:' . implode('|', $shortIds),
-                    'per_page' => 200,
-                    'cursor' => $cursor,
+                    'per_page' => self::PER_PAGE,
+                    'page' => $page,
                 ],
                 20,
-                'citing batch of ' . count($shortIds) . ' works, page ' . ($page + 1)
+                'citing batch of ' . count($shortIds) . ' works, page ' . $page
             );
 
             if ($body === null) {
@@ -428,8 +457,7 @@ class OpenAlexService
                 }
             }
 
-            $cursor = $body['meta']['next_cursor'] ?? null;
-            if (!$cursor) {
+            if ($this->isLastPage($body, $page)) {
                 foreach ($citingByWork as $id => $results) {
                     Cache::put(
                         $this->citingCacheKey((string) $id),
@@ -441,6 +469,14 @@ class OpenAlexService
                 return;
             }
         }
+    }
+
+    private function isLastPage(array $body, int $page): bool
+    {
+        $count = $body['meta']['count'] ?? null;
+
+        return count($body['results'] ?? []) < self::PER_PAGE
+            || (is_numeric($count) && $page * self::PER_PAGE >= (int) $count);
     }
 
     private function citingCacheKey(string $openalexId): string
@@ -457,18 +493,17 @@ class OpenAlexService
         }
 
         $results   = [];
-        $cursor    = '*';
         $maxPages  = 5; // safety cap: up to 1 000 citing works
         $anyFailed = false;
 
-        for ($page = 0; $page < $maxPages; $page++) {
+        for ($page = 1; $page <= $maxPages; $page++) {
             usleep(PublicStatsConstants::OPENALEX_RATE_LIMIT_DELAY);
 
             $body = $this->httpGetWithRetry(
                 self::API_BASE . '/works',
-                ['filter' => 'cites:' . $openalexId, 'per_page' => 200, 'cursor' => $cursor],
+                ['filter' => 'cites:' . $openalexId, 'per_page' => self::PER_PAGE, 'page' => $page],
                 10,
-                "citing {$openalexId} page " . ($page + 1)
+                "citing {$openalexId} page {$page}"
             );
 
             if ($body === null) {
@@ -478,8 +513,7 @@ class OpenAlexService
 
             $results = array_merge($results, $body['results'] ?? []);
 
-            $cursor = $body['meta']['next_cursor'] ?? null;
-            if (!$cursor) break;
+            if ($this->isLastPage($body, $page)) break;
         }
 
         if ($anyFailed) {

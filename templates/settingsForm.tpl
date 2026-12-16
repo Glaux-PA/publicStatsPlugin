@@ -221,6 +221,11 @@
 
     {fbvFormArea id="publicStatsSettingsFormArea"}
 
+    {fbvFormSection title="plugins.generic.publicStats.settings.openAlexApiKey"}
+    {fbvElement type="text" password="true" autocomplete="new-password" id="openAlexApiKey" value=$openAlexApiKey}
+    <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.openAlexApiKeyDescription"}</p>
+    {/fbvFormSection}
+
     {fbvFormSection title="plugins.generic.publicStats.settings.openAlexEmail"}
     {fbvElement type="text" id="openAlexEmail" value=$openAlexEmail}
     <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.openAlexEmailDescription"}</p>
