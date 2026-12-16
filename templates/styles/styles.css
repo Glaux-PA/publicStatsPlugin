@@ -560,14 +560,6 @@
   border-radius: 8px;
   text-align: center;
   border: 2px solid #e9ecef;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-}
-
-.page_statistics .metric-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .page_statistics .metric-value {
@@ -585,7 +577,7 @@
 }
 
 .page_statistics .export-csv-btn {
-  background: linear-gradient(135deg, #28a745 0%, #20883a 100%);
+  background: var(--ps-primary);
   color: white;
   border: none;
   padding: 6px 14px;
@@ -599,18 +591,11 @@
   gap: 4px;
   margin-left: 10px;
   font-weight: 500;
-  box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+  box-shadow: 0 2px 4px rgba(var(--ps-primary-rgb), 0.2);
 }
 
 .page_statistics .export-csv-btn:hover {
-  background: linear-gradient(135deg, #218838 0%, #1a6e2e 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
-}
-
-.page_statistics .export-csv-btn:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+  background: var(--ps-primary-dark);
 }
 
 .page_statistics .export-csv-btn i {
@@ -629,7 +614,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #28a745 0%, #20883a 100%);
+  background: var(--ps-primary);
   color: white;
   border: none;
   padding: 2px 12px;
@@ -638,7 +623,7 @@
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+  box-shadow: 0 2px 4px rgba(var(--ps-primary-rgb), 0.2);
   transition: all 0.2s ease;
   width: auto;
   height: auto;
@@ -646,8 +631,7 @@
 }
 
 .page_statistics .export-menu-toggle:hover {
-  background: linear-gradient(135deg, #218838 0%, #1a6e2e 100%);
-  box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+  background: var(--ps-primary-dark);
 }
 
 .page_statistics .export-menu-dropdown {
