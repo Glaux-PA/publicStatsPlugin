@@ -78,11 +78,9 @@ ojs/
 
 #### About the OpenAlex API key
 
-Since February 2026 OpenAlex uses API keys instead of the `mailto` polite pool. A key is free: sign in at [openalex.org](https://openalex.org/settings/api-key) and copy it into the plugin settings. It is sent in the `Authorization` header and only to OpenAlex.
+OpenAlex now works with API keys. The key is free: get it at [openalex.org](https://openalex.org/settings/api-key) and paste it in the plugin settings.
 
-Without a key the plugin still works, but OpenAlex applies a much lower daily limit shared by everyone on your server's network, so citation-based sections may load slowly or stay incomplete on larger journals.
-
-The email field is only used when no key is set. It no longer raises any limit; use your journal's contact email or an institutional address if you fill it in.
+Without a key the plugin still works, but OpenAlex allows far fewer requests per day, so the Impact sections may stay incomplete on large journals.
 
 ### Step 4: Add Navigation Menu Link
 
