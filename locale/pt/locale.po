@@ -132,7 +132,7 @@ msgid "plugins.generic.publicStats.averageDaysAll"
 msgstr "Dias até à primeira decisão (todas)"
 
 msgid "plugins.generic.publicStats.averageDaysReviewed"
-msgstr "Média em dias (avaliadas)"
+msgstr "Dias até à decisão após a revisão"
 
 msgid "plugins.generic.publicStats.avgDaysAllPublications"
 msgstr "Média de todas as publicações"
@@ -429,7 +429,7 @@ msgid "plugins.generic.publicStats.monthlyStats"
 msgstr "Estatísticas mensais"
 
 msgid "plugins.generic.publicStats.monthlySubmissionsTracking"
-msgstr "Acompanhamento mensal das submissões"
+msgstr "Acompanhamento mensal das submissões. Recebidas por data de submissão, rejeitadas por data de decisão e publicadas por data de publicação."
 
 msgid "plugins.generic.publicStats.monthlyTrends"
 msgstr "Tendências mensais"
@@ -855,7 +855,7 @@ msgid "plugins.generic.publicStats.yearlyDownloadsViews"
 msgstr "Downloads e visualizações anuais desde a criação da revista"
 
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
-msgstr "Acompanhamento anual das submissões"
+msgstr "Acompanhamento anual das submissões. Recebidas por data de submissão, rejeitadas por data de decisão e publicadas por data de publicação."
 
 msgid "plugins.publicStats.page.description"
 msgstr "Consulte as estatísticas públicas e as métricas de utilização da revista."
