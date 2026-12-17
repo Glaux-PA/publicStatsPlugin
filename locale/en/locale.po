@@ -19,13 +19,13 @@ msgid "manager.navigationMenus.statistics.description"
 msgstr "Link to the public statistics page of the journal."
 
 msgid "plugins.generic.publicStats.acceptancePublicationDays"
-msgstr "Days from acceptance to publication"
+msgstr "Days from submission to publication"
 
 msgid "plugins.generic.publicStats.acceptancePublicationDaysDescription"
-msgstr "Analysis of time elapsed between acceptance and final publication"
+msgstr "Analysis of time elapsed between submission and first publication"
 
 msgid "plugins.generic.publicStats.acceptancePublicationDaysTitle"
-msgstr "Time from acceptance to publication"
+msgstr "Time from submission to publication"
 
 msgid "plugins.generic.publicStats.activity"
 msgstr "Activity"
@@ -135,7 +135,7 @@ msgid "plugins.generic.publicStats.authorsWorldMap"
 msgstr "World authors map"
 
 msgid "plugins.generic.publicStats.averageDaysAll"
-msgstr "Average days (all)"
+msgstr "Days to first decision (all)"
 
 msgid "plugins.generic.publicStats.averageDaysReviewed"
 msgstr "Average days (reviewed)"
@@ -232,6 +232,9 @@ msgstr "days average"
 msgid "plugins.generic.publicStats.daysFirstDecision"
 msgstr "Days to first decision"
 
+msgid "plugins.generic.publicStats.daysForMostSubmissions"
+msgstr "days for 80% of submissions"
+
 msgid "plugins.generic.publicStats.daysToPublication"
 msgstr "Days to publication"
 
@@ -313,7 +316,7 @@ msgid "plugins.generic.publicStats.rejectionRateTitle"
 msgstr "Rejection rate by year"
 
 msgid "plugins.generic.publicStats.rejectionRateDescription"
-msgstr "Percentage of submitted manuscripts rejected each year"
+msgstr "Percentage of each year's submissions that were rejected, out of those with a decision"
 
 msgid "plugins.generic.publicStats.rejectionRatePercent"
 msgstr "Rejection rate (%)"

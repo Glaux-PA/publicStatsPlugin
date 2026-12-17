@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats\services;
 
-use APP\facades\Repo;
 use Illuminate\Support\Facades\DB;
 use PKP\submission\PKPSubmission;
 use PKP\decision\Decision;
@@ -26,10 +25,15 @@ use APP\plugins\generic\publicStats\services\BaseStatsService;
 
 class EditorialStatsService extends BaseStatsService
 {
+    private const ACCEPT_DECISIONS = [
+        Decision::ACCEPT,
+        Decision::SKIP_EXTERNAL_REVIEW,
+        Decision::SEND_TO_PRODUCTION,
+    ];
+
     private const DECLINE_DECISIONS = [
-        Decision::DECLINE,
         Decision::INITIAL_DECLINE,
-        Decision::DECLINE_INTERNAL,
+        Decision::DECLINE,
     ];
 
     public function getStats(
@@ -38,22 +42,16 @@ class EditorialStatsService extends BaseStatsService
         ?string $dateEnd = null
     ): ?array {
         $dateRange = $this->getDateRange($dateStart, $dateEnd);
-        $dateStart = $dateRange['start'];
-        $dateEnd = $dateRange['end'];
+        $startTime = strtotime($dateRange['start']);
+        $endTime = strtotime($dateRange['end']);
 
-        $startTime = strtotime($dateStart);
-        $endTime = strtotime($dateEnd);
-
-        $monthlyStats = $this->initializeMonthlyStats($startTime, $endTime);
-        $submissions = $this->getAllSubmissions($contextId, $dateStart, $dateEnd);
-
-        $decisionsBySubmission = $this->getDecisionsForSubmissions(
-            array_map(fn($s) => (int) $s->submissionId, $submissions)
+        $monthlyStats = $this->aggregate(
+            $contextId,
+            $this->initializeMonthlyStats($startTime, $endTime),
+            'Y-m',
+            date('Y-m-d', $startTime),
+            date('Y-m-d', $endTime)
         );
-
-        foreach ($submissions as $submission) {
-            $this->processSubmission($submission, $monthlyStats, $startTime, $endTime, $decisionsBySubmission);
-        }
 
         return array_values($monthlyStats);
     }
@@ -63,24 +61,13 @@ class EditorialStatsService extends BaseStatsService
         $startYear = PublicStatsConstants::MIN_YEAR;
         $endYear = (int)date('Y');
 
-        $annualStats = $this->initializeAnnualStats($startYear, $endYear);
-        $submissions = $this->getAllSubmissions($contextId, "{$startYear}-01-01", "{$endYear}-12-31");
-
-        $decisionsBySubmission = $this->getDecisionsForSubmissions(
-            array_map(fn($s) => (int) $s->submissionId, $submissions)
+        $annualStats = $this->aggregate(
+            $contextId,
+            $this->initializeAnnualStats($startYear, $endYear),
+            'Y',
+            "{$startYear}-01-01",
+            "{$endYear}-12-31"
         );
-
-        foreach ($submissions as $submission) {
-            $this->processSubmissionAnnual($submission, $annualStats, $startYear, $endYear, $decisionsBySubmission);
-        }
-
-        foreach ($annualStats as &$yearData) {
-            $received = $yearData['received'];
-            $yearData['rejectionRate'] = $received > 0
-                ? round($yearData['declined'] / $received * 100, 1)
-                : 0.0;
-        }
-        unset($yearData);
 
         return array_values($annualStats);
     }
@@ -125,247 +112,100 @@ class EditorialStatsService extends BaseStatsService
         return $annualStats;
     }
 
-    /**
-     * Submissions for a context in all statuses (editorial stats need the
-     * full workflow). When a date range is given, filter at SQL level instead
-     * of dragging every draft and old reject into PHP.
-     *
-     * @param string|null $dateStart  Inclusive lower bound for date_submitted
-     * @param string|null $dateEnd    Inclusive upper bound for date_submitted
-     */
-    private function getAllSubmissions(
-        int $contextId,
-        ?string $dateStart = null,
-        ?string $dateEnd = null
-    ): array {
-        $query = DB::table('submissions as s')
-            ->leftJoin('publications as p', 'p.publication_id', '=', 's.current_publication_id')
-            ->where('s.context_id', $contextId)
-            ->select([
-                's.submission_id as submissionId',
-                's.status as status',
-                's.date_submitted as dateSubmitted',
-                'p.date_published as datePublished',
-            ]);
-
-        if ($dateStart !== null) {
-            $query->where('s.date_submitted', '>=', date('Y-m-d 00:00:00', strtotime($dateStart)));
-        }
-        if ($dateEnd !== null) {
-            $query->where('s.date_submitted', '<=', date('Y-m-d 23:59:59', strtotime($dateEnd)));
-        }
-
-        return $query->orderByDesc('s.date_submitted')->get()->all();
-    }
-
-    /**
-     * One query per call instead of one per submission. Returns
-     * `submissionId => decisions[]`.
-     *
-     * @param int[] $submissionIds
-     */
-    private function getDecisionsForSubmissions(array $submissionIds): array
+    private function aggregate(int $contextId, array $stats, string $format, string $from, string $to): array
     {
-        if (empty($submissionIds)) {
-            return [];
-        }
+        $inRange = fn(?string $date) => $date && substr($date, 0, 10) >= $from && substr($date, 0, 10) <= $to;
+        $period = fn(string $date) => date($format, strtotime($date));
 
-        $allDecisions = Repo::decision()
-            ->getCollector()
-            ->filterBySubmissionIds($submissionIds)
-            ->getMany();
+        $submissions = $this->getSubmissions($contextId);
+        foreach ($submissions as $submission) {
+            $status = (int) $submission->status;
 
-        $decisionsBySubmission = [];
-        foreach ($allDecisions as $decision) {
-            $subId = $decision->getData('submissionId');
-            if (!isset($decisionsBySubmission[$subId])) {
-                $decisionsBySubmission[$subId] = [];
+            if ($inRange($submission->date_submitted) && isset($stats[$key = $period($submission->date_submitted)])) {
+                $stats[$key]['received']++;
+                if (in_array($status, [PKPSubmission::STATUS_QUEUED, PKPSubmission::STATUS_SCHEDULED], true)) {
+                    $stats[$key]['inProcess']++;
+                }
             }
-            $decisionsBySubmission[$subId][] = $decision;
+
+            if ($status === PKPSubmission::STATUS_PUBLISHED
+                && $inRange($submission->date_published)
+                && isset($stats[$key = $period($submission->date_published)])
+            ) {
+                $stats[$key]['published']++;
+            }
         }
 
-        return $decisionsBySubmission;
-    }
-
-    private function processSubmission(
-        object $submission,
-        array &$monthlyStats,
-        int $startTime,
-        int $endTime,
-        array $decisionsBySubmission = []
-    ): void {
-        $dateSubmitted = $submission->dateSubmitted;
-        if (!$dateSubmitted) {
-            return;
-        }
-
-        $submissionTime = strtotime($dateSubmitted);
-
-        if ($submissionTime < $startTime || $submissionTime > $endTime) {
-            return;
-        }
-
-        $monthKey = date('Y-m', $submissionTime);
-        if (!isset($monthlyStats[$monthKey])) {
-            return;
-        }
-
-        $monthlyStats[$monthKey]['received']++;
-
-        $status = (int) $submission->status;
-
-        if ($status === PKPSubmission::STATUS_PUBLISHED) {
-            $this->processPublished($submission, $monthlyStats, $startTime, $endTime);
-            return;
-        }
-
-        if ($status === PKPSubmission::STATUS_DECLINED) {
-            $decisions = $decisionsBySubmission[(int) $submission->submissionId] ?? [];
-            $this->processDeclined($monthlyStats, $startTime, $endTime, $decisions);
-            return;
-        }
-
-        if (in_array($status, [PKPSubmission::STATUS_QUEUED, PKPSubmission::STATUS_SCHEDULED])) {
-            $monthlyStats[$monthKey]['inProcess']++;
-        }
-    }
-
-    private function processPublished(
-        object $submission,
-        array &$monthlyStats,
-        int $startTime,
-        int $endTime
-    ): void {
-        // Visible publication, not latest draft.
-        $datePublished = $submission->datePublished;
-        if (!$datePublished) {
-            return;
-        }
-
-        $publishedTime = strtotime($datePublished);
-        if ($publishedTime < $startTime || $publishedTime > $endTime) {
-            return;
-        }
-
-        $publishedMonthKey = date('Y-m', $publishedTime);
-        if (isset($monthlyStats[$publishedMonthKey])) {
-            $monthlyStats[$publishedMonthKey]['published']++;
-        }
-    }
-
-    private function processDeclined(
-        array &$monthlyStats,
-        int $startTime,
-        int $endTime,
-        array $decisions = []
-    ): void {
-        $latestDeclineDate = null;
-        $latestDeclineTime = 0;
-
-        foreach ($decisions as $decision) {
-            if (!in_array($decision->getData('decision'), self::DECLINE_DECISIONS)) {
+        $declined = [];
+        $decided = [];
+        foreach ($this->getDecisions($contextId) as $decision) {
+            $submission = $submissions[$decision->submission_id] ?? null;
+            if (!$submission) {
                 continue;
             }
 
-            $dateDecided = $decision->getData('dateDecided');
-            if (!$dateDecided) {
+            $type = (int) $decision->decision;
+            $isDecline = in_array($type, self::DECLINE_DECISIONS, true);
+            if ($isDecline !== ((int) $submission->status === PKPSubmission::STATUS_DECLINED)) {
                 continue;
             }
 
-            $decidedTime = strtotime($dateDecided);
+            if ($isDecline && $inRange($decision->date_decided) && isset($stats[$key = $period($decision->date_decided)])) {
+                $declined[$key][$type][$decision->submission_id] = true;
+            }
 
-            if ($decidedTime > $latestDeclineTime) {
-                $latestDeclineTime = $decidedTime;
-                $latestDeclineDate = $dateDecided;
+            if ($inRange($submission->date_submitted) && isset($stats[$key = $period($submission->date_submitted)])) {
+                $decided[$key][$isDecline ? $type : 'accepted'][$decision->submission_id] = true;
             }
         }
 
-        if ($latestDeclineDate && $latestDeclineTime >= $startTime && $latestDeclineTime <= $endTime) {
-            $declinedMonthKey = date('Y-m', $latestDeclineTime);
-            if (isset($monthlyStats[$declinedMonthKey])) {
-                $monthlyStats[$declinedMonthKey]['declined']++;
+        foreach ($declined as $key => $byType) {
+            $stats[$key]['declined'] = array_sum(array_map('count', $byType));
+        }
+
+        foreach ($stats as $key => &$periodStats) {
+            if (!array_key_exists('rejectionRate', $periodStats)) {
+                continue;
             }
+            $counts = array_map('count', $decided[$key] ?? []);
+            $total = array_sum($counts);
+            $periodStats['rejectionRate'] = $total > 0
+                ? round(($total - ($counts['accepted'] ?? 0)) / $total * 100)
+                : 0.0;
         }
+        unset($periodStats);
+
+        return $stats;
     }
 
-    private function processSubmissionAnnual(
-        object $submission,
-        array &$annualStats,
-        int $startYear,
-        int $endYear,
-        array $decisionsBySubmission = []
-    ): void {
-        $dateSubmitted = $submission->dateSubmitted;
-        if (!$dateSubmitted) {
-            return;
-        }
-
-        $submissionYear = (int)date('Y', strtotime($dateSubmitted));
-
-        if ($submissionYear < $startYear || $submissionYear > $endYear) {
-            return;
-        }
-
-        if (!isset($annualStats[$submissionYear])) {
-            return;
-        }
-
-        $annualStats[$submissionYear]['received']++;
-
-        $status = (int) $submission->status;
-
-        if ($status === PKPSubmission::STATUS_PUBLISHED) {
-            $this->processPublishedAnnual($submission, $annualStats, $startYear, $endYear);
-            return;
-        }
-
-        if ($status === PKPSubmission::STATUS_DECLINED) {
-            $decisions = $decisionsBySubmission[(int) $submission->submissionId] ?? [];
-            $this->processDeclinedAnnual($annualStats, $submissionYear, $decisions);
-            return;
-        }
-
-        if (in_array($status, [PKPSubmission::STATUS_QUEUED, PKPSubmission::STATUS_SCHEDULED])) {
-            $annualStats[$submissionYear]['inProcess']++;
-        }
+    private function getSubmissions(int $contextId): array
+    {
+        return DB::table('submissions as s')
+            ->leftJoin('publications as pi', fn($q) => $q->where(
+                'pi.publication_id',
+                fn($q) => $q->from('publications as pi2')
+                    ->whereColumn('pi2.submission_id', '=', 's.submission_id')
+                    ->where('pi2.status', '=', PKPSubmission::STATUS_PUBLISHED)
+                    ->orderBy('pi2.date_published', 'ASC')
+                    ->limit(1)
+                    ->select('pi2.publication_id')
+            ))
+            ->where('s.context_id', $contextId)
+            ->where('s.submission_progress', '=', '')
+            ->where(fn($q) => $q->whereNull('pi.date_published')
+                ->orWhere(DB::raw('CAST(s.date_submitted AS DATE)'), '<=', DB::raw('pi.date_published')))
+            ->get(['s.submission_id', 's.status', 's.date_submitted', 'pi.date_published'])
+            ->keyBy('submission_id')
+            ->all();
     }
 
-    private function processPublishedAnnual(
-        object $submission,
-        array &$annualStats,
-        int $startYear,
-        int $endYear
-    ): void {
-        // Visible publication, not latest draft.
-        $datePublished = $submission->datePublished;
-        if (!$datePublished) {
-            return;
-        }
-
-        $publishedYear = (int)date('Y', strtotime($datePublished));
-        if ($publishedYear >= $startYear &&
-            $publishedYear <= $endYear &&
-            isset($annualStats[$publishedYear])
-        ) {
-            $annualStats[$publishedYear]['published']++;
-        }
-    }
-
-    private function processDeclinedAnnual(
-        array &$annualStats,
-        int $submissionYear,
-        array $decisions = []
-    ): void {
-        $hasDeclineDecision = false;
-        foreach ($decisions as $decision) {
-            if (in_array($decision->getData('decision'), self::DECLINE_DECISIONS)) {
-                $hasDeclineDecision = true;
-                break;
-            }
-        }
-
-        if ($hasDeclineDecision && isset($annualStats[$submissionYear])) {
-            $annualStats[$submissionYear]['declined']++;
-        }
+    private function getDecisions(int $contextId): array
+    {
+        return DB::table('edit_decisions as ed')
+            ->join('submissions as s', 's.submission_id', '=', 'ed.submission_id')
+            ->where('s.context_id', $contextId)
+            ->whereIn('ed.decision', array_merge(self::ACCEPT_DECISIONS, self::DECLINE_DECISIONS))
+            ->get(['ed.submission_id', 'ed.decision', 'ed.date_decided'])
+            ->all();
     }
 }

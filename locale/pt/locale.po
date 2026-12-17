@@ -18,13 +18,13 @@ msgid "manager.navigationMenus.statistics.description"
 msgstr "Ligação para a página de estatísticas públicas da revista."
 
 msgid "plugins.generic.publicStats.acceptancePublicationDays"
-msgstr "Dias entre a aceitação e a publicação"
+msgstr "Dias entre a submissão e a publicação"
 
 msgid "plugins.generic.publicStats.acceptancePublicationDaysDescription"
-msgstr "Análise do tempo decorrido entre a aceitação e a publicação final"
+msgstr "Análise do tempo decorrido entre a submissão e a primeira publicação"
 
 msgid "plugins.generic.publicStats.acceptancePublicationDaysTitle"
-msgstr "Tempo entre a aceitação e a publicação"
+msgstr "Tempo entre a submissão e a publicação"
 
 msgid "plugins.generic.publicStats.activity"
 msgstr "Atividade"
@@ -129,7 +129,7 @@ msgid "plugins.generic.publicStats.authorsWorldMap"
 msgstr "Mapa mundial de autores"
 
 msgid "plugins.generic.publicStats.averageDaysAll"
-msgstr "Média em dias (todas)"
+msgstr "Dias até à primeira decisão (todas)"
 
 msgid "plugins.generic.publicStats.averageDaysReviewed"
 msgstr "Média em dias (avaliadas)"
@@ -221,6 +221,9 @@ msgstr "dias em média"
 msgid "plugins.generic.publicStats.daysFirstDecision"
 msgstr "Dias até à primeira decisão"
 
+msgid "plugins.generic.publicStats.daysForMostSubmissions"
+msgstr "dias para 80% das submissões"
+
 msgid "plugins.generic.publicStats.daysToPublication"
 msgstr "Dias até à publicação"
 
@@ -297,7 +300,7 @@ msgid "plugins.generic.publicStats.rejectionRateTitle"
 msgstr "Taxa de rejeição por ano"
 
 msgid "plugins.generic.publicStats.rejectionRateDescription"
-msgstr "Percentagem de manuscritos submetidos rejeitados em cada ano"
+msgstr "Percentagem das submissões de cada ano rejeitadas, entre as que já têm decisão"
 
 msgid "plugins.generic.publicStats.rejectionRatePercent"
 msgstr "Taxa de rejeição (%)"

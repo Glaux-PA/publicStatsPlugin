@@ -34,10 +34,7 @@ class AuthorReviewerStatsService
     {
         $countryStats = [];
 
-        $authors = Repo::author()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->getMany();
+        $authors = $this->getPublishedAuthors($contextId);
 
         foreach ($authors as $author) {
             $country = $author->getCountry();
@@ -60,10 +57,7 @@ class AuthorReviewerStatsService
     {
         $institutionStats = [];
 
-        $authors = Repo::author()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->getMany();
+        $authors = $this->getPublishedAuthors($contextId);
 
         foreach ($authors as $author) {
             foreach ($author->getLocalizedAffiliationNames() as $affiliation) {
@@ -85,6 +79,20 @@ class AuthorReviewerStatsService
         arsort($institutionStats);
 
         return $this->formatInstitutionData($institutionStats);
+    }
+
+    private function getPublishedAuthors(int $contextId): iterable
+    {
+        $publicationIds = DB::table('submissions')
+            ->where('context_id', $contextId)
+            ->where('status', PKPSubmission::STATUS_PUBLISHED)
+            ->pluck('current_publication_id')
+            ->all();
+
+        return Repo::author()
+            ->getCollector()
+            ->filterByPublicationIds($publicationIds)
+            ->getMany();
     }
 
     /**
