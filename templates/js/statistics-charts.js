@@ -671,11 +671,11 @@
       }
 
       const withData = data.filter((d) => d.received > 0);
-      const totalReceived = withData.reduce((s, d) => s + d.received, 0);
-      const totalDeclined = withData.reduce((s, d) => s + d.declined, 0);
+      const totalDecided = withData.reduce((s, d) => s + d.decided, 0);
+      const totalRejected = withData.reduce((s, d) => s + d.decidedRejected, 0);
       const overallRate =
-        totalReceived > 0
-          ? ((totalDeclined / totalReceived) * 100).toFixed(1)
+        totalDecided > 0
+          ? Math.round((totalRejected / totalDecided) * 100)
           : "—";
 
       const peak = withData.reduce(

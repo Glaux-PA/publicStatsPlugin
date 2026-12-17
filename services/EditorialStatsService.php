@@ -106,6 +106,8 @@ class EditorialStatsService extends BaseStatsService
                 'published' => 0,
                 'inProcess' => 0,
                 'rejectionRate' => 0.0,
+                'decided' => 0,
+                'decidedRejected' => 0,
             ];
         }
 
@@ -168,9 +170,10 @@ class EditorialStatsService extends BaseStatsService
                 continue;
             }
             $counts = array_map('count', $decided[$key] ?? []);
-            $total = array_sum($counts);
-            $periodStats['rejectionRate'] = $total > 0
-                ? round(($total - ($counts['accepted'] ?? 0)) / $total * 100)
+            $periodStats['decided'] = array_sum($counts);
+            $periodStats['decidedRejected'] = $periodStats['decided'] - ($counts['accepted'] ?? 0);
+            $periodStats['rejectionRate'] = $periodStats['decided'] > 0
+                ? round($periodStats['decidedRejected'] / $periodStats['decided'] * 100)
                 : 0.0;
         }
         unset($periodStats);

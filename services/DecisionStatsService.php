@@ -32,6 +32,13 @@ class DecisionStatsService extends BaseStatsService
         Decision::DECLINE_INTERNAL,
     ];
 
+    private const AFTER_REVIEW_DECISIONS = [
+        Decision::ACCEPT,
+        Decision::PENDING_REVISIONS,
+        Decision::RESUBMIT,
+        Decision::DECLINE,
+    ];
+
     public function getFirstDecisionStats(
         int $contextId,
         ?string $dateStart = null,
@@ -63,8 +70,8 @@ class DecisionStatsService extends BaseStatsService
         );
 
         return array_merge(
-            $this->calculateAverages($decisionsData),
-            $this->getOjsDaysToDecision($contextId, $startTime, $endTime)
+            $this->getOjsDaysToDecision($contextId, $startTime, $endTime),
+            ['decisions' => $decisionsData]
         );
     }
 
@@ -396,39 +403,23 @@ class DecisionStatsService extends BaseStatsService
         return $publicationData;
     }
 
-    private function calculateAverages(array $decisionsData): array
-    {
-        $totalDaysReviewed = 0;
-        $countReviewed = 0;
-
-        foreach ($decisionsData as $data) {
-            if ($data['has_review']) {
-                $totalDaysReviewed += $data['days_to_decision'];
-                $countReviewed++;
-            }
-        }
-
-        return [
-            'average_days_reviewed' => $countReviewed > 0
-                ? round($totalDaysReviewed / $countReviewed, 1)
-                : 0,
-            'count_reviewed' => $countReviewed,
-            'decisions' => $decisionsData
-        ];
-    }
-
     private function getOjsDaysToDecision(int $contextId, int $startTime, int $endTime): array
     {
         $editorialStats = Services::get('editorialStats');
-        $days = $editorialStats->getDaysToDecisions([], [
+        $args = [
             'contextIds' => [$contextId],
             'dateStart' => date('Y-m-d', $startTime),
             'dateEnd' => date('Y-m-d', $endTime),
-        ]);
+        ];
+        $all = $editorialStats->getDaysToDecisions([], $args);
+        $reviewed = $editorialStats->getDaysToDecisions(self::AFTER_REVIEW_DECISIONS, $args);
+        $daysForMost = fn(array $days) => empty($days) ? 0 : (int) $editorialStats->calculateDaysToDecisionRate($days, 0.8);
 
         return [
-            'average_days_all' => empty($days) ? 0 : (int) $editorialStats->calculateDaysToDecisionRate($days, 0.8),
-            'count_all' => count($days),
+            'days_reviewed' => $daysForMost($reviewed),
+            'days_all' => $daysForMost($all),
+            'count_reviewed' => count($reviewed),
+            'count_all' => count($all),
         ];
     }
 
@@ -464,8 +455,8 @@ class DecisionStatsService extends BaseStatsService
     private function getEmptyDecisionStats(): array
     {
         return [
-            'average_days_reviewed' => 0,
-            'average_days_all' => 0,
+            'days_reviewed' => 0,
+            'days_all' => 0,
             'count_reviewed' => 0,
             'count_all' => 0,
             'decisions' => []

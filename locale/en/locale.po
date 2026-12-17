@@ -138,7 +138,7 @@ msgid "plugins.generic.publicStats.averageDaysAll"
 msgstr "Days to first decision (all)"
 
 msgid "plugins.generic.publicStats.averageDaysReviewed"
-msgstr "Average days (reviewed)"
+msgstr "Days to decision after review"
 
 msgid "plugins.generic.publicStats.avgDaysAllPublications"
 msgstr "Average for all publications"
@@ -454,7 +454,7 @@ msgid "plugins.generic.publicStats.monthlyStats"
 msgstr "Monthly statistics"
 
 msgid "plugins.generic.publicStats.monthlySubmissionsTracking"
-msgstr "Monthly submissions tracking"
+msgstr "Monthly submissions tracking. Received by submission date, declined by decision date, published by publication date."
 
 # Trends and timelines
 msgid "plugins.generic.publicStats.monthlyTrends"
@@ -887,7 +887,7 @@ msgid "plugins.generic.publicStats.yearlyDownloadsViews"
 msgstr "Annual downloads and views since journal inception"
 
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
-msgstr "Yearly submissions tracking"
+msgstr "Yearly submissions tracking. Received by submission date, declined by decision date, published by publication date."
 
 msgid "plugins.publicStats.page.description"
 msgstr "Consult public statistics and usage metrics of the journal."

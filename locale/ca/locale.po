@@ -141,7 +141,7 @@ msgid "plugins.generic.publicStats.averageDaysAll"
 msgstr "Dies fins a la primera decisió (tots)"
 
 msgid "plugins.generic.publicStats.averageDaysReviewed"
-msgstr "Dies mitjans (amb revisió)"
+msgstr "Dies fins a la decisió després de la revisió"
 
 msgid "plugins.generic.publicStats.avgDaysAllPublications"
 msgstr "Mitjana per a totes les publicacions"
@@ -456,7 +456,7 @@ msgid "plugins.generic.publicStats.monthlyStats"
 msgstr "Estadístiques mensuals"
 
 msgid "plugins.generic.publicStats.monthlySubmissionsTracking"
-msgstr "Seguiment mensual de trameses"
+msgstr "Seguiment mensual de trameses. Rebudes per data de tramesa, rebutjades per data de decisió i publicades per data de publicació."
 
 # Trends and timelines
 msgid "plugins.generic.publicStats.monthlyTrends"
@@ -889,7 +889,7 @@ msgid "plugins.generic.publicStats.yearlyDownloadsViews"
 msgstr "Descàrregues i visualitzacions anuals des de l'inici de la revista"
 
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
-msgstr "Seguiment anual de trameses"
+msgstr "Seguiment anual de trameses. Rebudes per data de tramesa, rebutjades per data de decisió i publicades per data de publicació."
 
 msgid "plugins.publicStats.page.description"
 msgstr "Consulteu les estadístiques públiques i mètriques d'ús de la revista."

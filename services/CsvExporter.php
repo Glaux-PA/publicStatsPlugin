@@ -207,9 +207,9 @@ class CsvExporter
         $rows = [
             [
                 'SUMMARY',
-                'Avg Days (with review): ' . ($data['average_days_reviewed'] ?? 0),
-                'Days for 80% (all): ' . ($data['average_days_all'] ?? 0),
-                'Count with review: ' . ($data['count_reviewed'] ?? 0),
+                'Days for 80% (after review): ' . ($data['days_reviewed'] ?? 0),
+                'Days for 80% (all): ' . ($data['days_all'] ?? 0),
+                'Count after review: ' . ($data['count_reviewed'] ?? 0),
                 'Total count: ' . ($data['count_all'] ?? 0),
                 '',
             ],
