@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats\services;
 
+use APP\core\Services;
 use APP\facades\Repo;
 use Illuminate\Support\Facades\DB;
 use PKP\decision\Decision;
@@ -61,7 +62,10 @@ class DecisionStatsService extends BaseStatsService
             $endTime
         );
 
-        return $this->calculateAverages($decisionsData);
+        return array_merge(
+            $this->calculateAverages($decisionsData),
+            $this->getOjsDaysToDecision($contextId, $startTime, $endTime)
+        );
     }
 
     public function getAcceptancePublicationStats(
@@ -343,12 +347,11 @@ class DecisionStatsService extends BaseStatsService
                 continue;
             }
 
-            $publication = $submission->getLatestPublication();
-            if (!$publication) {
-                continue;
-            }
-
-            $datePublished = $publication->getData('datePublished');
+            $datePublished = collect($submission->getData('publications'))
+                ->filter(fn($publication) => $publication->getData('status') === \APP\submission\Submission::STATUS_PUBLISHED)
+                ->map(fn($publication) => $publication->getData('datePublished'))
+                ->filter()
+                ->min();
             if (!$datePublished) {
                 continue;
             }
@@ -397,12 +400,8 @@ class DecisionStatsService extends BaseStatsService
     {
         $totalDaysReviewed = 0;
         $countReviewed = 0;
-        $totalDaysAll = 0;
-        $countAll = count($decisionsData);
 
         foreach ($decisionsData as $data) {
-            $totalDaysAll += $data['days_to_decision'];
-
             if ($data['has_review']) {
                 $totalDaysReviewed += $data['days_to_decision'];
                 $countReviewed++;
@@ -413,12 +412,23 @@ class DecisionStatsService extends BaseStatsService
             'average_days_reviewed' => $countReviewed > 0
                 ? round($totalDaysReviewed / $countReviewed, 1)
                 : 0,
-            'average_days_all' => $countAll > 0
-                ? round($totalDaysAll / $countAll, 1)
-                : 0,
             'count_reviewed' => $countReviewed,
-            'count_all' => $countAll,
             'decisions' => $decisionsData
+        ];
+    }
+
+    private function getOjsDaysToDecision(int $contextId, int $startTime, int $endTime): array
+    {
+        $editorialStats = Services::get('editorialStats');
+        $days = $editorialStats->getDaysToDecisions([], [
+            'contextIds' => [$contextId],
+            'dateStart' => date('Y-m-d', $startTime),
+            'dateEnd' => date('Y-m-d', $endTime),
+        ]);
+
+        return [
+            'average_days_all' => empty($days) ? 0 : (int) $editorialStats->calculateDaysToDecisionRate($days, 0.8),
+            'count_all' => count($days),
         ];
     }
 

@@ -22,13 +22,13 @@ msgid "manager.navigationMenus.statistics.description"
 msgstr "Enllaç a la pàgina d'estadístiques públiques de la revista."
 
 msgid "plugins.generic.publicStats.acceptancePublicationDays"
-msgstr "Dies des de l'acceptació fins a la publicació"
+msgstr "Dies des de la tramesa fins a la publicació"
 
 msgid "plugins.generic.publicStats.acceptancePublicationDaysDescription"
-msgstr "Anàlisi del temps transcorregut entre l'acceptació i la publicació final"
+msgstr "Anàlisi del temps transcorregut entre la tramesa i la primera publicació"
 
 msgid "plugins.generic.publicStats.acceptancePublicationDaysTitle"
-msgstr "Temps des de l'acceptació fins a la publicació"
+msgstr "Temps des de la tramesa fins a la publicació"
 
 msgid "plugins.generic.publicStats.activity"
 msgstr "Activitat"
@@ -138,7 +138,7 @@ msgid "plugins.generic.publicStats.authorsWorldMap"
 msgstr "Mapa mundial d'autors"
 
 msgid "plugins.generic.publicStats.averageDaysAll"
-msgstr "Dies mitjans (tots)"
+msgstr "Dies fins a la primera decisió (tots)"
 
 msgid "plugins.generic.publicStats.averageDaysReviewed"
 msgstr "Dies mitjans (amb revisió)"
@@ -234,6 +234,9 @@ msgstr "dies de mitjana"
 msgid "plugins.generic.publicStats.daysFirstDecision"
 msgstr "Dies fins a la primera decisió"
 
+msgid "plugins.generic.publicStats.daysForMostSubmissions"
+msgstr "dies per al 80 % de les trameses"
+
 msgid "plugins.generic.publicStats.daysToPublication"
 msgstr "Dies fins a la publicació"
 
@@ -315,7 +318,7 @@ msgid "plugins.generic.publicStats.rejectionRateTitle"
 msgstr "Taxa de rebuig per any"
 
 msgid "plugins.generic.publicStats.rejectionRateDescription"
-msgstr "Percentatge de manuscrits rebutjats cada any respecte als rebuts"
+msgstr "Percentatge de trameses de cada any rebutjades, sobre les que ja tenen decisió"
 
 msgid "plugins.generic.publicStats.rejectionRatePercent"
 msgstr "Taxa de rebuig (%)"

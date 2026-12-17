@@ -453,6 +453,7 @@ class PublicStatisticsHandler extends Handler
             'countryStats' => __('plugins.generic.publicStats.countryStats'),
             'days' => __('plugins.generic.publicStats.days'),
             'daysAverage' => __('plugins.generic.publicStats.daysAverage'),
+            'daysForMostSubmissions' => __('plugins.generic.publicStats.daysForMostSubmissions'),
             'editorialStats' => __('plugins.generic.publicStats.editorialStats'),
             'export' => __('plugins.generic.publicStats.export'),
             'exportCsv' => __('plugins.generic.publicStats.exportCsv'),

@@ -200,9 +200,9 @@ The dashboard groups statistics into four categories (General, Editorial, Reach,
 - **Authors by country / institution**: where your contributors come from
 - **Reviewers by country / institution**: where your reviewers come from
 - **Reviewer list**: alphabetical public list of reviewers who completed reviews each year
-- **First-decision time**: average days from submission to first decision
-- **Acceptance-to-publication time**: average days from accepted to published
-- **Rejection rate**: declined/received ratio per year, with an overall rate and the peak year
+- **First-decision time**: days to the first editorial decision, as in OJS
+- **Submission-to-publication time**: days from submission to publication
+- **Rejection rate**: rejected submissions per year, as in OJS, with an overall rate and the peak year
 
 ### Reach
 

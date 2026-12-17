@@ -19,13 +19,13 @@ msgid "manager.navigationMenus.statistics.description"
 msgstr "Enlace a la página de estadísticas públicas de la revista."
 
 msgid "plugins.generic.publicStats.acceptancePublicationDays"
-msgstr "Días de aceptación a publicación"
+msgstr "Días de envío a publicación"
 
 msgid "plugins.generic.publicStats.acceptancePublicationDaysDescription"
-msgstr "Tiempo promedio desde la aceptación hasta la publicación"
+msgstr "Tiempo promedio desde el envío hasta la primera publicación"
 
 msgid "plugins.generic.publicStats.acceptancePublicationDaysTitle"
-msgstr "Días desde aceptación hasta publicación"
+msgstr "Días desde el envío hasta la publicación"
 
 msgid "plugins.generic.publicStats.activity"
 msgstr "Actividad"
@@ -132,7 +132,7 @@ msgid "plugins.generic.publicStats.authorsWorldMap"
 msgstr "Mapa mundial de autores"
 
 msgid "plugins.generic.publicStats.averageDaysAll"
-msgstr "Promedio de días (todos)"
+msgstr "Días hasta la primera decisión (todos)"
 
 msgid "plugins.generic.publicStats.averageDaysReviewed"
 msgstr "Promedio de días (revisados)"
@@ -226,6 +226,9 @@ msgstr "Promedio de días"
 msgid "plugins.generic.publicStats.daysFirstDecision"
 msgstr "Días hasta primera decisión"
 
+msgid "plugins.generic.publicStats.daysForMostSubmissions"
+msgstr "días para el 80 % de los envíos"
+
 msgid "plugins.generic.publicStats.daysToPublication"
 msgstr "Días hasta la publicación"
 
@@ -305,7 +308,7 @@ msgid "plugins.generic.publicStats.rejectionRateTitle"
 msgstr "Tasa de rechazo por año"
 
 msgid "plugins.generic.publicStats.rejectionRateDescription"
-msgstr "Porcentaje de manuscritos rechazados cada año respecto a los recibidos"
+msgstr "Porcentaje de envíos de cada año rechazados, sobre los que ya tienen decisión"
 
 msgid "plugins.generic.publicStats.rejectionRatePercent"
 msgstr "Tasa de rechazo (%)"
@@ -320,7 +323,7 @@ msgid "plugins.generic.publicStats.firstDecisionDays"
 msgstr "Días hasta primera decisión"
 
 msgid "plugins.generic.publicStats.firstDecisionDaysDescription"
-msgstr "Tiempo promedio desde el envío hasta la primera decisión editorial"
+msgstr "Tiempo desde el envío hasta la primera decisión editorial"
 
 msgid "plugins.generic.publicStats.firstDecisionDaysTitle"
 msgstr "Días hasta primera decisión"
