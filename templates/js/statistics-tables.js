@@ -575,10 +575,10 @@
       if (reviewedDiv) {
         reviewedDiv.innerHTML = `
                     <div class="ps-stat-value-large ps-color-blue">
-                        ${data.average_days_reviewed.toFixed(1)}
+                        ${data.days_reviewed}
                     </div>
                     <div class="ps-stat-label-sm">
-                        ${i18n.daysAverage || "days average"} (${
+                        ${i18n.daysForMostSubmissions || "days for 80% of submissions"} (${
                           data.count_reviewed
                         } ${i18n.submissionsReviewed || "reviewed submissions"})
                     </div>
@@ -588,7 +588,7 @@
       if (allDiv) {
         allDiv.innerHTML = `
                     <div class="ps-stat-value-large ps-color-green">
-                        ${data.average_days_all}
+                        ${data.days_all}
                     </div>
                     <div class="ps-stat-label-sm">
                         ${i18n.daysForMostSubmissions || "days for 80% of submissions"} (${
