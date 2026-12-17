@@ -68,9 +68,10 @@ class ComputeOpenAlexAggregateJob extends BaseJob
         app()->instance(OpenAlexService::class, $openAlexService);
         $enrichedService = app(EnrichedStatsService::class);
 
+        $keepLock = false;
         try {
             if (in_array($this->type, self::CHUNKED_TYPES, true)) {
-                $this->handleChunked($openAlexService, $enrichedService);
+                $keepLock = $this->handleChunked($openAlexService, $enrichedService);
                 return;
             }
 
@@ -88,19 +89,21 @@ class ComputeOpenAlexAggregateJob extends BaseJob
 
             $openAlexService->putResult($this->type, $this->contextId, $data);
         } finally {
-            Cache::forget(OpenAlexService::lockKeyFor($this->type, $this->contextId));
+            if (!$keepLock) {
+                Cache::forget(OpenAlexService::lockKeyFor($this->type, $this->contextId));
+            }
         }
     }
 
     private function handleChunked(
         OpenAlexService $openAlexService,
         EnrichedStatsService $enrichedService
-    ): void {
+    ): bool {
         $state = $openAlexService->getChunkedState($this->type, $this->contextId)
             ?? ['processed' => 0, 'total' => 0, 'accumulator' => null, 'is_complete' => false];
 
         if (!empty($state['is_complete'])) {
-            return;
+            return false;
         }
 
         // Refresh the dispatch lock; chains over 5 min can spawn duplicates.
@@ -131,12 +134,14 @@ class ComputeOpenAlexAggregateJob extends BaseJob
         if (empty($newState['is_complete'])) {
             $openAlexService->dispatchNextChunk($this->type, $this->contextId);
 
-            return;
+            return true;
         }
 
         if (is_array($newState['accumulator'] ?? null)) {
             $openAlexService->putResult($this->type, $this->contextId, $newState['accumulator']);
         }
+
+        return false;
     }
 
     private function resolveContactEmail(): ?string

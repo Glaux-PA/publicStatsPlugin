@@ -182,23 +182,19 @@ class CsvExporter
 
         $rows = [];
         foreach ($data as $item) {
-            $received = (int)($item['received'] ?? 0);
-            $published = (int)($item['published'] ?? 0);
-            $acceptanceRate = $received > 0 ? round(($published / $received) * 100, 1) : 0;
-
             $rows[] = [
                 $item['year'] ?? '',
-                $received,
+                $item['received'] ?? 0,
                 $item['declined'] ?? 0,
-                $published,
+                $item['published'] ?? 0,
                 $item['inProcess'] ?? 0,
-                $acceptanceRate,
+                $item['rejectionRate'] ?? 0,
             ];
         }
 
         return [
             'filename' => 'editorial_annual_stats_' . date('Y-m-d') . '.csv',
-            'headers' => ['Year', 'Received', 'Declined', 'Published', 'In Process', 'Acceptance Rate (%)'],
+            'headers' => ['Year', 'Received', 'Declined', 'Published', 'In Process', 'Rejection Rate (%)'],
             'rows' => $rows,
         ];
     }
@@ -212,7 +208,7 @@ class CsvExporter
             [
                 'SUMMARY',
                 'Avg Days (with review): ' . ($data['average_days_reviewed'] ?? 0),
-                'Avg Days (all): ' . ($data['average_days_all'] ?? 0),
+                'Days for 80% (all): ' . ($data['average_days_all'] ?? 0),
                 'Count with review: ' . ($data['count_reviewed'] ?? 0),
                 'Total count: ' . ($data['count_all'] ?? 0),
                 '',
