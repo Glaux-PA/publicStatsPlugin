@@ -43,6 +43,10 @@ namespace {
         define('PKP_STRICT_MODE', true);
     }
 
+    if (!defined('INDEX_FILE_LOCATION')) {
+        define('INDEX_FILE_LOCATION', rtrim($ojsRoot, '/\\') . '/index.php');
+    }
+
     spl_autoload_register(static function (string $class) use ($pluginRoot): void {
         $prefix = 'APP\\plugins\\generic\\publicStats\\';
         if (!str_starts_with($class, $prefix)) {

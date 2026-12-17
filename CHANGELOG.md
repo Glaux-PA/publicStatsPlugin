@@ -12,6 +12,9 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - Citation data loads again for works with more than 200 citations.
 - Temporary OpenAlex errors are no longer cached as missing DOIs.
 - Export buttons use the configured color.
+- Editorial statistics now match the OJS editorial statistics.
+- Author statistics only count published articles.
+- Small fixes.
 - Test suite.
 
 ## 2.0.0.0 - 2026-09-21
@@ -30,6 +33,9 @@ For OJS 3.4. Branch stable-3_4_0.
 - Citation data loads again for works with more than 200 citations.
 - Temporary OpenAlex errors are no longer cached as missing DOIs.
 - Export buttons use the configured color.
+- Editorial statistics now match the OJS editorial statistics.
+- Author statistics only count published articles.
+- Small fixes.
 - Test suite.
 
 ## 1.1.0.0 - 2026-09-21

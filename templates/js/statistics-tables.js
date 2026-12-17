@@ -588,10 +588,10 @@
       if (allDiv) {
         allDiv.innerHTML = `
                     <div class="ps-stat-value-large ps-color-green">
-                        ${data.average_days_all.toFixed(1)}
+                        ${data.average_days_all}
                     </div>
                     <div class="ps-stat-label-sm">
-                        ${i18n.daysAverage || "days average"} (${
+                        ${i18n.daysForMostSubmissions || "days for 80% of submissions"} (${
                           data.count_all
                         } ${i18n.totalSubmissions || "total submissions"})
                     </div>
