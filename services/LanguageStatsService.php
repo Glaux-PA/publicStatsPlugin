@@ -51,15 +51,18 @@ class LanguageStatsService
                     ->where('s.status', '=', PKPSubmission::STATUS_PUBLISHED);
             })
             ->where('p.status', '=', PKPSubmission::STATUS_PUBLISHED)
-            ->select('pg.locale', DB::raw('COUNT(DISTINCT p.submission_id) as article_count'))
-            ->groupBy('pg.locale');
+            ->distinct()
+            ->select('p.submission_id', 'pg.locale');
 
         if ($issueId !== null) {
             $query->where('p.issue_id', '=', $issueId);
         }
 
-        $rows = $query->orderByDesc('article_count')->get();
+        return $this->countByLanguage($query->get());
+    }
 
+    private function countByLanguage(iterable $rows): array
+    {
         $uiLocale = Locale::getLocale();
 
         // Normalize locale variants to primary language (es_ES + es_MX => es).
@@ -71,14 +74,18 @@ class LanguageStatsService
                 $name = $displayName
                     ? mb_strtoupper(mb_substr($displayName, 0, 1)) . mb_substr($displayName, 1)
                     : $langCode;
-                $merged[$langCode] = ['code' => $langCode, 'name' => $name, 'count' => 0];
+                $merged[$langCode] = ['code' => $langCode, 'name' => $name, 'articles' => []];
             }
-            $merged[$langCode]['count'] += (int) $row->article_count;
+            $merged[$langCode]['articles'][(int) $row->submission_id] = true;
         }
 
-        usort($merged, fn($a, $b) => $b['count'] - $a['count']);
+        $result = array_map(
+            fn($language) => ['code' => $language['code'], 'name' => $language['name'], 'count' => count($language['articles'])],
+            array_values($merged)
+        );
+        usort($result, fn($a, $b) => [$b['count'], $a['code']] <=> [$a['count'], $b['code']]);
 
-        return array_values($merged);
+        return $result;
     }
 
     /**
@@ -118,27 +125,31 @@ class LanguageStatsService
             ->where('p.status', '=', PKPSubmission::STATUS_PUBLISHED)
             ->whereNotNull('i.date_published')
             ->select(
+                'p.submission_id',
                 'pg.locale',
-                DB::raw("{$yearExpr} as pub_year"),
-                DB::raw('COUNT(DISTINCT p.submission_id) as article_count')
+                DB::raw("{$yearExpr} as pub_year")
             )
-            ->groupBy('pg.locale', DB::raw($yearExpr))
-            ->orderBy(DB::raw($yearExpr))
+            ->distinct()
             ->get();
 
-        if ($rows->isEmpty()) {
+        return $this->buildTrends($rows->all());
+    }
+
+    private function buildTrends(array $rows): array
+    {
+        if (empty($rows)) {
             return ['labels' => [], 'series' => []];
         }
 
         $uiLocale = Locale::getLocale();
-        $yearLangMap = [];
+        $yearLangArticles = [];
         $langNames = [];
 
         foreach ($rows as $row) {
             $langCode = \Locale::getPrimaryLanguage($row->locale) ?: $row->locale;
             $year = (string)$row->pub_year;
 
-            $yearLangMap[$year][$langCode] = ($yearLangMap[$year][$langCode] ?? 0) + (int)$row->article_count;
+            $yearLangArticles[$year][$langCode][(int) $row->submission_id] = true;
 
             if (!isset($langNames[$langCode])) {
                 $displayName = \Locale::getDisplayLanguage($row->locale, $uiLocale);
@@ -148,6 +159,7 @@ class LanguageStatsService
             }
         }
 
+        $yearLangMap = array_map(fn($languages) => array_map('count', $languages), $yearLangArticles);
         $allYears = array_keys($yearLangMap);
         sort($allYears);
 

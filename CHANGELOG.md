@@ -19,6 +19,10 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - Articles are looked up in OpenAlex in batches instead of one by one, and requests only ask for the fields that are used.
 - The Impact sections refresh on their own while the data is being computed.
 - Settings: the OpenAlex API key can be replaced or removed, invalid values show an error, and the impact data can be recalculated.
+- The geographic distribution covers every country, as the OJS statistics do, instead of the first 50, and the maps can draw all of them.
+- The most cited ranking by year looks at every article instead of the 100 most cited ones.
+- An article with galleys in two variants of a language, such as es_ES and es_MX, counts once for that language.
+- Author links no longer depend on the language of the page.
 - The README explains that the plugin folder must be named publicStats.
 
 ## 2.1.0.0 - 2026-12-16

@@ -151,8 +151,8 @@ class EnrichedStatsService extends BaseStatsService
 
 
     /**
-     * Top cited articles. The job builds a top-100 list once across the
-     * journal; this wrapper applies the year filter and slices to $limit.
+     * Top cited articles. The job builds the list of cited articles once across
+     * the journal; this wrapper applies the year filter and slices to $limit.
      */
     public function getTopCitedArticles(
         PKPRequest $request,
@@ -261,7 +261,6 @@ class EnrichedStatsService extends BaseStatsService
 
         if (!empty($state['is_complete'])) {
             usort($state['accumulator']['articles'], fn($a, $b) => $b['citations'] - $a['citations']);
-            $state['accumulator']['articles'] = array_slice($state['accumulator']['articles'], 0, 100);
         }
 
         return $state;
