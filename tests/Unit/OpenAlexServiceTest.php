@@ -95,7 +95,7 @@ final class OpenAlexServiceTest extends TestCase
     public function testDoiLookupIsCachedIncludingMisses(): void
     {
         Http::fake([
-            'api.openalex.org/works/doi:10.1234%2Ffound' => Http::response(self::WORK),
+            'api.openalex.org/works/doi:10.1234%2Ffound?*' => Http::response(self::WORK),
             '*' => Http::response(['error' => 'Not found'], 404),
         ]);
         $service = new OpenAlexService('', 'key');
@@ -131,6 +131,14 @@ final class OpenAlexServiceTest extends TestCase
         $this->assertSame(self::WORK, $service->getWorkByDOI('10.1234/abc'));
     }
 
+    public function testUnknownDoiIsNotLoggedAsAnError(): void
+    {
+        Http::fake(['*' => Http::response(['error' => 'Not found'], 404)]);
+
+        $this->assertNull((new OpenAlexService('', 'key'))->getWorkByDOI('10.1234/missing'));
+        $this->assertSame('', (string) file_get_contents($this->logFile));
+    }
+
     public function testBlankDoiNeverReachesTheApi(): void
     {
         $this->assertNull((new OpenAlexService('', 'key'))->getWorkByDOI(" \r\n\x00 "));
@@ -144,7 +152,8 @@ final class OpenAlexServiceTest extends TestCase
         (new OpenAlexService('', 'key'))->getWorkByDOI("10.1234/a\r\nX-Injected: yes");
 
         [$request] = $this->recorded();
-        $this->assertStringEndsWith('/works/doi:10.1234%2FaX-Injected%3A+yes', $request->url());
+        $this->assertStringEndsWith('/works/doi:10.1234%2FaX-Injected%3A+yes', parse_url($request->url(), PHP_URL_PATH));
+        $this->assertSame('id,cited_by_count,counts_by_year,topics,open_access', self::query($request)['select']);
     }
 
     public static function citingTotals(): array

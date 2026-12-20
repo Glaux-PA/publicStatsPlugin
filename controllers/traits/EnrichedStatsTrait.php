@@ -66,7 +66,7 @@ trait EnrichedStatsTrait
             'citations-map',
             fn(int $contextId) => $this->enrichedService->getCitationsByCountry($contextId),
             'citations_by_country',
-            PublicStatsConstants::CACHE_TTL_EXTERNAL,
+            PublicStatsConstants::CACHE_TTL_INTERNAL,
             fn($data) => is_array($data) && empty($data['is_computing'])
         );
     }
@@ -78,7 +78,7 @@ trait EnrichedStatsTrait
             'citing-journals',
             fn(int $contextId) => $this->enrichedService->getCitingJournals($request, $contextId),
             'citing_journals',
-            PublicStatsConstants::CACHE_TTL_EXTERNAL,
+            PublicStatsConstants::CACHE_TTL_INTERNAL,
             fn($data) => $data !== null && empty($data['is_computing'])
         );
     }

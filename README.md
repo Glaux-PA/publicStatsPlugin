@@ -82,9 +82,11 @@ ojs/
 
 #### About the OpenAlex API key
 
-OpenAlex now works with API keys. The key is free: get it at [openalex.org](https://openalex.org/settings/api-key) and paste it in the plugin settings.
+A key is strongly recommended. It is free: get it at [openalex.org](https://openalex.org/settings/api) and paste it in the plugin settings.
 
-Without a key the plugin still works, but OpenAlex allows far fewer requests per day, so the Impact sections may stay incomplete on large journals.
+Without a key, OpenAlex shares a small daily quota among every site on the same IP address, so the Impact sections may stay incomplete or stop updating.
+
+Once saved, the key is never shown again in the settings form. Leave the field empty to keep it, or tick "Remove the saved key" to delete it.
 
 ### Step 4: Add Navigation Menu Link
 
@@ -137,23 +139,23 @@ Building these aggregates over a whole journal can take several minutes on large
 
 #### Background queue: required only for the Impact sections
 
-The six Impact sections (plus the OpenAlex counters on the overview) need an active queue worker. Everything else in the plugin (usage stats, editorial, geographic, reviewer list, language trends, author dashboard, etc.) is computed on demand inside the HTTP request and cached locally, so it works without a worker.
+The six Impact sections are computed by background jobs, in chunks of 10 articles; each chunk queues the next one 15 seconds later. Everything else in the plugin (usage stats, editorial, geographic, reviewer list, language trends, author dashboard, etc.) is computed on demand inside the HTTP request and cached locally.
 
-The simplest way to activate a worker in OJS is the bundled Acron plugin:
+By default OJS runs pending jobs at the end of ordinary web requests (`job_runner = On` in the `[queues]` section of `config.inc.php`). This needs no setup, but the visitor whose request picks up a chunk waits while it runs, which can take several seconds while the OpenAlex data is not cached yet. On journals with regular traffic, prefer a dedicated worker and turn the in-request runner off:
 
-1. Go to Settings > Website > Plugins > Generic Plugins.
-2. Find Acron and tick its checkbox.
-3. From then on, Acron will dispatch pending jobs on every HTTP request to the journal.
-
-If Acron is not a good fit (very low traffic, or you'd rather run a dedicated worker), add a cron entry on the server:
-
-```bash
-* * * * * php /path/to/ojs/tools/jobs.php run
+```ini
+; config.inc.php
+[queues]
+job_runner = Off
 ```
 
-You only need one of the two.
+```bash
+* * * * * php /path/to/ojs/lib/pkp/tools/jobs.php run
+```
 
-If you don't plan to run any worker, open the plugin settings and disable the six Impact subsections. The rest of the dashboard keeps working untouched. The OpenAlex counters on the overview will still try to compute on first load and stay on "computing…"; disable them via settings if you want them gone.
+If jobs never run, the Impact sections stay on "computing…". In that case, disable the six Impact subsections in the plugin settings; the rest of the dashboard keeps working.
+
+After a failed computation (for example, OpenAlex being down), the plugin waits 30 minutes before trying again. To force a new computation, tick "Delete the stored OpenAlex data and compute it again in the background" in the plugin settings.
 
 To check whether jobs are actually being processed, look at the OJS `jobs` table in the database. If rows accumulate and never disappear, no worker is running.
 

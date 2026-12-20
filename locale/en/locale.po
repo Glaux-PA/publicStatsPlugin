@@ -707,13 +707,31 @@ msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "OpenAlex API key"
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKeyDescription"
-msgstr "Free key from https://openalex.org/settings/api-key. Without a key, some citation data may not load."
+msgstr "Strongly recommended. Get a free key at https://openalex.org/settings/api. Without a key, OpenAlex shares a small daily quota with every site on the same IP address, and the impact sections may stop updating."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeySaved"
+msgstr "A key is saved. Leave the field empty to keep it."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyRemove"
+msgstr "Remove the saved key"
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyInvalid"
+msgstr "The OpenAlex API key can only contain visible characters, without spaces."
 
 msgid "plugins.generic.publicStats.settings.openAlexEmail"
 msgstr "OpenAlex contact email"
 
 msgid "plugins.generic.publicStats.settings.openAlexEmailDescription"
 msgstr "Email address sent to OpenAlex only when no API key is set. Optional."
+
+msgid "plugins.generic.publicStats.settings.openAlexEmailInvalid"
+msgstr "Enter a valid OpenAlex contact email or leave the field empty."
+
+msgid "plugins.generic.publicStats.settings.recalculateImpact"
+msgstr "Impact data"
+
+msgid "plugins.generic.publicStats.settings.recalculateImpactDescription"
+msgstr "Delete the stored OpenAlex data and compute it again in the background"
 
 msgid "plugins.generic.publicStats.settings.primaryColor"
 msgstr "Primary Color"
