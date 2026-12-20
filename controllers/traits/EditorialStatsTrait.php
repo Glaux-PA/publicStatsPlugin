@@ -59,7 +59,7 @@ trait EditorialStatsTrait
         $this->respond(
             $request,
             'acceptance-publication-stats',
-            fn(int $contextId) => $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end']),
+            fn(int $contextId) => $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end'], $request),
             "acceptance_publication_{$range['start']}_{$range['end']}",
             PublicStatsConstants::CACHE_TTL_INTERNAL * 2
         );

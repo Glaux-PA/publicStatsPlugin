@@ -7,7 +7,7 @@ history and from the release numbers in version.xml.
 
 For OJS 3.5. Branches main and stable-3_5_0.
 
-- The first decision and acceptance to publication sections only show aggregate figures. The per-submission tables, which included reviewer recommendations, are removed from the page, the JSON endpoints and the CSV exports.
+- The first decision and acceptance to publication sections show summary figures and anonymous lists of decisions and published articles.
 - The most downloaded and most viewed rankings only list published articles.
 - Changed how authors are identified in the author statistics.
 - The full CSV report only includes the sections that are enabled.
@@ -38,7 +38,7 @@ For OJS 3.5. Branches main and stable-3_5_0.
 
 For OJS 3.4. Branch stable-3_4_0.
 
-- The first decision and acceptance to publication sections only show aggregate figures. The per-submission tables, which included reviewer recommendations, are removed from the page, the JSON endpoints and the CSV exports.
+- The first decision and acceptance to publication sections show summary figures and anonymous lists of decisions and published articles.
 - The most downloaded and most viewed rankings only list published articles.
 - Changed how authors are identified in the author statistics.
 - The full CSV report only includes the sections that are enabled.
