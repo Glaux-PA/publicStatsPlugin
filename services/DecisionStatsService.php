@@ -17,9 +17,11 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats\services;
 
-use APP\facades\Repo;
+use APP\core\Application;
 use Illuminate\Support\Facades\DB;
+use PKP\core\PKPRequest;
 use PKP\decision\Decision;
+use PKP\submission\PKPSubmission;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use APP\plugins\generic\publicStats\services\BaseStatsService;
 
@@ -41,302 +43,194 @@ class DecisionStatsService extends BaseStatsService
     public function getFirstDecisionStats(
         int $contextId,
         ?string $dateStart = null,
-        ?string $dateEnd = null
+        ?string $dateEnd = null,
+        ?int $limit = 30
     ): array {
         $dateRange = $this->getDateRange($dateStart, $dateEnd);
-        $dateStart = $dateRange['start'];
-        $dateEnd = $dateRange['end'];
-
-        $startTime = strtotime($dateStart);
-        $endTime = strtotime($dateEnd);
-
-        $submissions = $this->getSubmissionsInRange($contextId, $startTime, $endTime);
-
-        if (empty($submissions)) {
-            return $this->getEmptyDecisionStats();
-        }
-
-        $submissionIds = array_keys($submissions);
-        $decisions = $this->getDecisionsForSubmissions($submissionIds);
-        $reviewStatus = $this->getReviewStatusForSubmissions($submissionIds);
-
-        $decisionsData = $this->processFirstDecisions(
-            $submissions,
-            $decisions,
-            $reviewStatus,
-            $startTime,
-            $endTime
-        );
+        $startTime = strtotime($dateRange['start']);
+        $endTime = strtotime($dateRange['end']);
 
         return array_merge(
             $this->getOjsDaysToDecision($contextId, $startTime, $endTime),
-            ['decisions' => $decisionsData]
+            ['decisions' => $this->firstDecisionRows($this->getDecisionRows($contextId, $startTime, $endTime), $limit)]
         );
     }
 
     public function getAcceptancePublicationStats(
         int $contextId,
         ?string $dateStart = null,
-        ?string $dateEnd = null
+        ?string $dateEnd = null,
+        ?PKPRequest $request = null,
+        ?int $limit = 30
     ): array {
         $dateRange = $this->getDateRange($dateStart, $dateEnd);
-        $dateStart = $dateRange['start'];
-        $dateEnd = $dateRange['end'];
-
-        $startTime = strtotime($dateStart);
-        $endTime = strtotime($dateEnd);
-
-        $submissions = Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([\APP\submission\Submission::STATUS_PUBLISHED])
-            ->getMany();
-
-        $submissionIds = [];
-        foreach ($submissions as $s) {
-            $submissionIds[] = $s->getId();
-        }
-        $reviewStatus = $this->getReviewStatusForSubmissions($submissionIds);
+        $startTime = strtotime($dateRange['start']);
+        $endTime = strtotime($dateRange['end']);
 
         $publicationData = $this->processPublications(
-            $submissions,
-            $reviewStatus,
+            $this->getPublishedSubmissionRows($contextId),
+            $this->getReviewStatus($contextId),
             $startTime,
             $endTime
         );
 
-        return $this->calculatePublicationAverages($publicationData);
+        return array_merge(
+            $this->calculatePublicationAverages($publicationData),
+            ['publications' => $this->publicationRows($publicationData, $request, $limit)]
+        );
     }
 
-    private function getSubmissionsInRange(
-        int $contextId,
-        int $startTime,
-        int $endTime
-    ): array {
-        $submissions = Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->getMany();
+    private function getPublishedSubmissionRows(int $contextId): array
+    {
+        $rows = DB::table('submissions as s')
+            ->join('publications as p', 'p.submission_id', '=', 's.submission_id')
+            ->where('s.context_id', $contextId)
+            ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+            ->orderByDesc('s.date_submitted')
+            ->get(['s.submission_id', 's.date_submitted', 'p.status', 'p.date_published']);
 
-        $submissionsInRange = [];
+        $submissions = [];
+        foreach ($rows as $row) {
+            $id = (int) $row->submission_id;
+            $submissions[$id] ??= ['submission_id' => $id, 'date_submitted' => $row->date_submitted, 'publications' => []];
+            $submissions[$id]['publications'][] = ['status' => (int) $row->status, 'date_published' => $row->date_published];
+        }
 
-        foreach ($submissions as $submission) {
-            $dateSubmitted = $submission->getData('dateSubmitted');
-            if (!$dateSubmitted) {
+        return $submissions;
+    }
+
+    private function getReviewStatus(int $contextId): array
+    {
+        $reviewed = DB::table('review_rounds as rr')
+            ->join('submissions as s', 's.submission_id', '=', 'rr.submission_id')
+            ->where('s.context_id', $contextId)
+            ->distinct()
+            ->pluck('rr.submission_id')
+            ->all();
+
+        return ['hasReview' => array_fill_keys(array_map('intval', $reviewed), true)];
+    }
+
+    private function publicationRows(array $publicationData, ?PKPRequest $request, ?int $limit): array
+    {
+        $publicationData = $limit === null ? $publicationData : array_slice($publicationData, 0, $limit);
+        $ids = array_column($publicationData, 'submission_id');
+        $titles = $this->resolveTitles($ids);
+        $urlPaths = $request && $ids
+            ? DB::table('submissions as s')
+                ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+                ->whereIn('s.submission_id', $ids)
+                ->pluck('p.url_path', 's.submission_id')
+                ->all()
+            : [];
+
+        $rows = [];
+        foreach ($publicationData as $data) {
+            $id = $data['submission_id'];
+            $rows[] = [
+                'title' => $titles[$id] ?? '',
+                'url' => $request
+                    ? $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'article', 'view', [($urlPaths[$id] ?? null) ?: $id])
+                    : null,
+                'date_submitted' => $data['date_submitted'],
+                'date_published' => $data['date_published'],
+                'days_to_publication' => $data['days_to_publication'],
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function getDecisionRows(int $contextId, int $startTime, int $endTime): array
+    {
+        return DB::table('edit_decisions as ed')
+            ->join('submissions as s', 's.submission_id', '=', 'ed.submission_id')
+            ->leftJoin('publications as pi', fn($q) => $q->where(
+                'pi.publication_id',
+                fn($q) => $q->from('publications as pi2')
+                    ->whereColumn('pi2.submission_id', '=', 's.submission_id')
+                    ->where('pi2.status', '=', PKPSubmission::STATUS_PUBLISHED)
+                    ->orderBy('pi2.date_published', 'ASC')
+                    ->limit(1)
+                    ->select('pi2.publication_id')
+            ))
+            ->where('s.context_id', $contextId)
+            ->where('s.submission_progress', '=', '')
+            ->where(fn($q) => $q->whereNull('pi.date_published')
+                ->orWhere(DB::raw('CAST(s.date_submitted AS DATE)'), '<=', DB::raw('pi.date_published')))
+            ->whereBetween('s.date_submitted', [date('Y-m-d 00:00:00', $startTime), date('Y-m-d 23:59:59', $endTime)])
+            ->whereNotNull('ed.date_decided')
+            ->get(['ed.submission_id', 'ed.decision', 'ed.date_decided', 's.date_submitted'])
+            ->all();
+    }
+
+    private function firstDecisionRows(iterable $rows, ?int $limit): array
+    {
+        $first = [];
+        foreach ($rows as $row) {
+            $current = $first[$row->submission_id] ?? null;
+            if ($current === null || $row->date_decided < $current->date_decided) {
+                $first[$row->submission_id] = $row;
+            }
+        }
+
+        $result = [];
+        foreach ($first as $row) {
+            $submitted = new \DateTimeImmutable(substr((string) $row->date_submitted, 0, 10));
+            $decided = new \DateTimeImmutable(substr((string) $row->date_decided, 0, 10));
+            $interval = $submitted->diff($decided);
+            if ($interval->invert) {
                 continue;
             }
-
-            $submissionTime = strtotime($dateSubmitted);
-            if ($submissionTime >= $startTime && $submissionTime <= $endTime) {
-                $submissionsInRange[$submission->getId()] = $submission;
-            }
+            $result[] = [
+                'date_submitted' => $submitted->format('Y-m-d'),
+                'date_decided' => $decided->format('Y-m-d'),
+                'days_to_decision' => (int) $interval->days,
+                'decision_type' => $this->getDecisionTypeName((int) $row->decision),
+            ];
         }
 
-        return $submissionsInRange;
+        usort($result, fn($a, $b) => strcmp($b['date_decided'], $a['date_decided']));
+
+        return $limit === null ? $result : array_slice($result, 0, $limit);
     }
 
-    private function getDecisionsForSubmissions(array $submissionIds): array
+    private function getDecisionTypeName(int $decisionType): string
     {
-        $allDecisions = Repo::decision()
-            ->getCollector()
-            ->filterBySubmissionIds($submissionIds)
-            ->getMany();
-
-        $decisionsBySubmission = [];
-        foreach ($allDecisions as $decision) {
-            $subId = $decision->getData('submissionId');
-            if (!isset($decisionsBySubmission[$subId])) {
-                $decisionsBySubmission[$subId] = [];
-            }
-            $decisionsBySubmission[$subId][] = $decision;
-        }
-
-        return $decisionsBySubmission;
-    }
-
-    /**
-     * Two queries total instead of two per submission. Returns raw rows;
-     * OJS 3.4 has no public Repo for ReviewAssignment.
-     *
-     * @return array{hasReview: array<int, bool>, reviews: array<int, array<object>>}
-     */
-    private function getReviewStatusForSubmissions(array $submissionIds): array
-    {
-        $hasReviewBySubmission = array_fill_keys($submissionIds, false);
-        $reviewsBySubmission = [];
-
-        if (empty($submissionIds)) {
-            return ['hasReview' => $hasReviewBySubmission, 'reviews' => $reviewsBySubmission];
-        }
-
-        $roundRows = DB::table('review_rounds')
-            ->whereIn('submission_id', $submissionIds)
-            ->get(['submission_id']);
-
-        foreach ($roundRows as $row) {
-            $hasReviewBySubmission[(int) $row->submission_id] = true;
-        }
-
-        $submissionsWithRounds = array_keys(array_filter($hasReviewBySubmission));
-        if (empty($submissionsWithRounds)) {
-            return ['hasReview' => $hasReviewBySubmission, 'reviews' => $reviewsBySubmission];
-        }
-
-        $assignmentRows = DB::table('review_assignments')
-            ->whereIn('submission_id', $submissionsWithRounds)
-            ->where('declined', '<>', 1)
-            ->where('cancelled', '<>', 1)
-            ->get(['submission_id', 'date_completed', 'recommendation']);
-
-        foreach ($assignmentRows as $row) {
-            $subId = (int) $row->submission_id;
-            if (!isset($reviewsBySubmission[$subId])) {
-                $reviewsBySubmission[$subId] = [];
-            }
-            $reviewsBySubmission[$subId][] = $row;
-        }
-
-        return [
-            'hasReview' => $hasReviewBySubmission,
-            'reviews' => $reviewsBySubmission,
+        $acceptDecisions = [
+            Decision::ACCEPT,
+            Decision::ACCEPT_INTERNAL,
+            Decision::SKIP_EXTERNAL_REVIEW,
+            Decision::SKIP_INTERNAL_REVIEW,
         ];
-    }
 
-    private function processFirstDecisions(
-        array $submissions,
-        array $decisionsBySubmission,
-        array $reviewStatus,
-        int $startTime,
-        int $endTime
-    ): array {
-        $decisionsData = [];
-
-        foreach ($submissions as $submissionId => $submission) {
-            if (
-                !isset($decisionsBySubmission[$submissionId]) ||
-                empty($decisionsBySubmission[$submissionId])
-            ) {
-                continue;
-            }
-
-            $firstDecision = $this->getFirstDecision(
-                $decisionsBySubmission[$submissionId]
-            );
-
-            if (!$firstDecision) {
-                continue;
-            }
-
-            $decisionData = $this->buildDecisionData(
-                $submission,
-                $firstDecision,
-                $reviewStatus,
-                $submissionId
-            );
-
-            if ($decisionData !== null) {
-                $decisionsData[] = $decisionData;
-            }
-        }
-
-        usort(
-            $decisionsData,
-            fn($a, $b) =>
-            strtotime($b['date_decided']) - strtotime($a['date_decided'])
-        );
-
-        return $decisionsData;
-    }
-
-    private function getFirstDecision(array $decisions): ?object
-    {
-        $firstDecision = null;
-        $minDate = null;
-
-        foreach ($decisions as $decision) {
-            $decisionDate = $decision->getData('dateDecided');
-            if (!$decisionDate) {
-                continue;
-            }
-
-            $decisionTime = strtotime($decisionDate);
-            if ($minDate === null || $decisionTime < $minDate) {
-                $minDate = $decisionTime;
-                $firstDecision = $decision;
-            }
-        }
-
-        return $firstDecision;
-    }
-
-    private function buildDecisionData(
-        object $submission,
-        object $decision,
-        array $reviewStatus,
-        int $submissionId
-    ): ?array {
-        $dateSubmitted = $submission->getData('dateSubmitted');
-        $dateDecided = $decision->getData('dateDecided');
-
-        if (!$dateSubmitted || !$dateDecided) {
-            return null;
-        }
-
-        $submissionTime = strtotime($dateSubmitted);
-        $dateDecidedTime = strtotime($dateDecided);
-
-        // Normalize to midnight for accurate day calculation
-        $submissionTimeNormalized = strtotime(date('Y-m-d 00:00:00', $submissionTime));
-        $dateDecidedTimeNormalized = strtotime(date('Y-m-d 00:00:00', $dateDecidedTime));
-
-        $daysToDecision = (int) floor(
-            ($dateDecidedTimeNormalized - $submissionTimeNormalized) / (60 * 60 * 24)
-        );
-
-        if ($daysToDecision < 0) {
-            return null;
-        }
-
-        $hasReview = $reviewStatus['hasReview'][$submissionId] ?? false;
-        $recommendation = $this->getRecommendation(
-            $hasReview,
-            $reviewStatus['reviews'][$submissionId] ?? [],
-            $dateDecidedTime
-        );
-
-        $decisionType = $decision->getData('decision');
-
-        return [
-            'submission_id' => $submissionId,
-            'date_submitted' => date('Y-m-d', $submissionTime),
-            'date_decided' => date('Y-m-d', $dateDecidedTime),
-            'days_to_decision' => $daysToDecision,
-            'decision_type' => $this->getDecisionTypeName($decisionType),
-            'recommendation' => $recommendation,
-            'has_review' => $hasReview
+        $revisionDecisions = [
+            Decision::PENDING_REVISIONS,
+            Decision::RESUBMIT,
+            Decision::PENDING_REVISIONS_INTERNAL,
+            Decision::RESUBMIT_INTERNAL,
         ];
-    }
 
-    /**
-     * @param array<object> $reviewAssignments Raw rows from getReviewStatusForSubmissions
-     */
-    private function getRecommendation(
-        bool $hasReview,
-        array $reviewAssignments,
-        int $dateDecidedTime
-    ): int|null {
-        if (!$hasReview || empty($reviewAssignments)) {
-            return null;
+        $reviewDecisions = [
+            Decision::EXTERNAL_REVIEW,
+            Decision::INTERNAL_REVIEW,
+            Decision::NEW_EXTERNAL_ROUND,
+            Decision::NEW_INTERNAL_ROUND,
+        ];
+
+        if (in_array($decisionType, $acceptDecisions)) {
+            return __('plugins.generic.publicStats.decision.accepted');
+        } elseif (in_array($decisionType, self::DECLINE_DECISIONS)) {
+            return __('plugins.generic.publicStats.decision.declined');
+        } elseif (in_array($decisionType, $revisionDecisions)) {
+            return __('plugins.generic.publicStats.decision.revisions');
+        } elseif (in_array($decisionType, $reviewDecisions)) {
+            return __('plugins.generic.publicStats.decision.sentToReview');
+        } elseif ($decisionType === Decision::SEND_TO_PRODUCTION) {
+            return __('plugins.generic.publicStats.decision.sentToProduction');
         }
 
-        foreach ($reviewAssignments as $row) {
-            $dateCompleted = $row->date_completed ?? null;
-            if ($dateCompleted && strtotime($dateCompleted) <= $dateDecidedTime) {
-                return $row->recommendation ?? null;
-            }
-        }
-
-        return null;
+        return __('plugins.generic.publicStats.decision.other');
     }
 
     private function processPublications(
@@ -348,14 +242,14 @@ class DecisionStatsService extends BaseStatsService
         $publicationData = [];
 
         foreach ($submissions as $submission) {
-            $dateSubmitted = $submission->getData('dateSubmitted');
+            $dateSubmitted = $submission['date_submitted'];
             if (!$dateSubmitted) {
                 continue;
             }
 
-            $datePublished = collect($submission->getData('publications'))
-                ->filter(fn($publication) => $publication->getData('status') === \APP\submission\Submission::STATUS_PUBLISHED)
-                ->map(fn($publication) => $publication->getData('datePublished'))
+            $datePublished = collect($submission['publications'])
+                ->filter(fn($publication) => $publication['status'] === PKPSubmission::STATUS_PUBLISHED)
+                ->map(fn($publication) => $publication['date_published'])
                 ->filter()
                 ->min();
             if (!$datePublished) {
@@ -381,7 +275,7 @@ class DecisionStatsService extends BaseStatsService
                 continue;
             }
 
-            $submissionId = $submission->getId();
+            $submissionId = $submission['submission_id'];
             $hasReview = $reviewStatus['hasReview'][$submissionId] ?? false;
 
             $publicationData[] = [
@@ -447,54 +341,6 @@ class DecisionStatsService extends BaseStatsService
                 : 0,
             'count_reviewed' => $countReviewed,
             'count_all' => $countAll,
-            'publications' => $publicationData
         ];
-    }
-
-    private function getEmptyDecisionStats(): array
-    {
-        return [
-            'days_reviewed' => 0,
-            'days_all' => 0,
-            'count_reviewed' => 0,
-            'count_all' => 0,
-            'decisions' => []
-        ];
-    }
-
-    private function getDecisionTypeName(int $decisionType): string
-    {
-        $acceptDecisions = [
-            Decision::ACCEPT,
-            Decision::ACCEPT_INTERNAL,
-        ];
-
-        $revisionDecisions = [
-            Decision::PENDING_REVISIONS,
-            Decision::RESUBMIT,
-            Decision::PENDING_REVISIONS_INTERNAL,
-            Decision::RESUBMIT_INTERNAL,
-        ];
-
-        $reviewDecisions = [
-            Decision::EXTERNAL_REVIEW,
-            Decision::INTERNAL_REVIEW,
-            Decision::NEW_EXTERNAL_ROUND,
-            Decision::NEW_INTERNAL_ROUND,
-        ];
-
-        if (in_array($decisionType, $acceptDecisions)) {
-            return __('plugins.generic.publicStats.decision.accepted');
-        } elseif (in_array($decisionType, self::DECLINE_DECISIONS)) {
-            return __('plugins.generic.publicStats.decision.declined');
-        } elseif (in_array($decisionType, $revisionDecisions)) {
-            return __('plugins.generic.publicStats.decision.revisions');
-        } elseif (in_array($decisionType, $reviewDecisions)) {
-            return __('plugins.generic.publicStats.decision.sentToReview');
-        } elseif ($decisionType === Decision::SEND_TO_PRODUCTION) {
-            return __('plugins.generic.publicStats.decision.sentToProduction');
-        }
-
-        return __('plugins.generic.publicStats.decision.other');
     }
 }

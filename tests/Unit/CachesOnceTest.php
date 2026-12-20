@@ -36,7 +36,28 @@ final class CachesOnceTest extends TestCase
             {
                 return $this->cachedOnce($key, 60, $compute, $shouldCache);
             }
+
+            public function key(string $key): string
+            {
+                return self::versionedKey($key);
+            }
         };
+    }
+
+    private function key(string $key): string
+    {
+        return $this->subject->key($key);
+    }
+
+    public function testKeysIncludeThePluginVersion(): void
+    {
+        $release = (string) simplexml_load_file(dirname(__DIR__, 2) . '/version.xml')->release;
+
+        $this->subject->run('stats', fn() => 'value');
+
+        $this->assertSame('stats_v' . $release, $this->key('stats'));
+        $this->assertSame('value', Cache::get('stats_v' . $release));
+        $this->assertNull(Cache::get('stats'));
     }
 
     public function testComputesOnceAndServesFromCache(): void
@@ -56,7 +77,7 @@ final class CachesOnceTest extends TestCase
     {
         $this->subject->run('stats', fn() => 'value');
 
-        $this->assertNull(Cache::get('stats_lock'));
+        $this->assertNull(Cache::get($this->key('stats') . '_lock'));
     }
 
     public function testRejectedValuesAreReturnedButNotCached(): void
@@ -72,16 +93,25 @@ final class CachesOnceTest extends TestCase
         $this->subject->run('stats', $compute, $onlyFinished);
 
         $this->assertSame(2, $calls);
-        $this->assertNull(Cache::get('stats'));
+        $this->assertNull(Cache::get($this->key('stats')));
     }
 
     public function testComputesWithoutCachingWhenAnotherRequestHoldsTheLock(): void
     {
-        Cache::put('stats_lock', 1, 60);
+        Cache::put($this->key('stats') . '_lock', 1, 60);
 
         $this->assertSame('fresh', $this->subject->run('stats', fn() => 'fresh'));
-        $this->assertNull(Cache::get('stats'));
-        $this->assertSame(1, Cache::get('stats_lock'));
+        $this->assertNull(Cache::get($this->key('stats')));
+        $this->assertSame(1, Cache::get($this->key('stats') . '_lock'));
+    }
+
+    public function testServesTheStaleCopyWhileAnotherRequestRecomputes(): void
+    {
+        $this->subject->run('stats', fn() => 'old');
+        Cache::forget($this->key('stats'));
+        Cache::put($this->key('stats') . '_lock', 1, 60);
+
+        $this->assertSame('old', $this->subject->run('stats', fn() => $this->fail('Must not recompute')));
     }
 
     public function testLockIsReleasedWhenComputationFails(): void
@@ -93,7 +123,7 @@ final class CachesOnceTest extends TestCase
             $this->assertSame('database down', $e->getMessage());
         }
 
-        $this->assertNull(Cache::get('stats_lock'));
+        $this->assertNull(Cache::get($this->key('stats') . '_lock'));
         $this->assertSame('recovered', $this->subject->run('stats', fn() => 'recovered'));
     }
 }

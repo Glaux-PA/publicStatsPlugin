@@ -21,6 +21,7 @@ use APP\core\Services;
 use APP\statistics\StatisticsHelper;
 use APP\core\Application;
 use APP\facades\Repo;
+use Illuminate\Support\Facades\DB;
 use PKP\core\PKPRequest;
 use APP\plugins\generic\publicStats\services\BaseStatsService;
 use APP\plugins\generic\publicStats\helpers\StatsAggregationHelper;
@@ -50,31 +51,42 @@ class IssueStatsService extends BaseStatsService
             array_merge($baseParams, ['assocTypes' => [Application::ASSOC_TYPE_SUBMISSION]])
         );
 
-        $issueStats = StatsAggregationHelper::aggregateByIssue(
+        $issues = [];
+        foreach (Repo::issue()->getCollector()->filterByContextIds([$contextId])->getMany() as $issue) {
+            $issues[$issue->getId()] = $issue;
+        }
+
+        $issueStats = StatsAggregationHelper::aggregate(
             $downloadRecords,
             $viewRecords,
-            $contextId
+            $this->getIssueBySubmission($contextId),
+            array_map(fn($issue) => ['issueId' => $issue->getId(), 'issueTitle' => $issue->getIssueIdentification()], $issues)
         );
 
-        return $this->enrichWithUrls($issueStats, $request);
+        foreach ($issueStats as &$stats) {
+            $stats['urlPublished'] = $request->getDispatcher()->url(
+                $request,
+                Application::ROUTE_PAGE,
+                null,
+                'issue',
+                'view',
+                [$issues[$stats['issueId']]->getBestIssueId()]
+            );
+        }
+        unset($stats);
+
+        return $issueStats;
     }
 
-    private function enrichWithUrls(array $issueStats, PKPRequest $request): array
+    private function getIssueBySubmission(int $contextId): array
     {
-        foreach ($issueStats as &$stats) {
-            $issue = Repo::issue()->get($stats['issueId']);
-            if ($issue) {
-                $stats['urlPublished'] = $request->getDispatcher()->url(
-                    $request,
-                    Application::ROUTE_PAGE,
-                    null,
-                    'issue',
-                    'view',
-                    [$issue->getBestIssueId()]
-                );
-            }
-        }
-        return $issueStats;
+        return DB::table('submissions as s')
+            ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+            ->where('s.context_id', $contextId)
+            ->whereNotNull('p.issue_id')
+            ->pluck('p.issue_id', 's.submission_id')
+            ->map(fn($id) => (int) $id)
+            ->all();
     }
 
 

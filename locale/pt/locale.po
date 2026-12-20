@@ -227,6 +227,9 @@ msgstr "dias para 80% das submissões"
 msgid "plugins.generic.publicStats.daysToPublication"
 msgstr "Dias até à publicação"
 
+msgid "plugins.generic.publicStats.decision"
+msgstr "Decisão"
+
 msgid "plugins.generic.publicStats.decision.accepted"
 msgstr "Aceite"
 
@@ -611,9 +614,6 @@ msgstr "Decisões recentes"
 msgid "plugins.generic.publicStats.recentPublications"
 msgstr "Publicações recentes"
 
-msgid "plugins.generic.publicStats.recommendation"
-msgstr "Recomendação"
-
 msgid "plugins.generic.publicStats.researchAreas"
 msgstr "Áreas de investigação"
 
@@ -666,7 +666,7 @@ msgid "plugins.generic.publicStats.selectYear"
 msgstr "Selecionar o ano:"
 
 msgid "plugins.generic.publicStats.settings.colorAffectedElements"
-msgstr "Esta cor aplica-se a: itens ativos do menu, indicador de carregamento, botão de repor o zoom, valores das métricas, ligações das tabelas e botões de exportação."
+msgstr "Esta cor aplica-se a: gráficos, mapas de autores e revisores, itens ativos do menu, indicador de carregamento, botão de repor o zoom, valores das métricas, ligações das tabelas e botões de exportação."
 
 msgid "plugins.generic.publicStats.settings.colorVariants"
 msgstr "Variantes geradas"
@@ -674,17 +674,50 @@ msgstr "Variantes geradas"
 msgid "plugins.generic.publicStats.settings.description"
 msgstr "Configure as definições do plugin de estatísticas públicas."
 
+msgid "plugins.generic.publicStats.settings.mapTileAttribution"
+msgstr "Créditos do mapa"
+
+msgid "plugins.generic.publicStats.settings.mapTileAttributionDescription"
+msgstr "Créditos mostrados no mapa, conforme exigido pelo fornecedor do servidor acima. Aceita ligações. Não é usado com o OpenStreetMap."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrl"
+msgstr "Servidor de mapas"
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlDescription"
+msgstr "Endereço das imagens do mapa, com {z}, {x} e {y}. Deixe-o vazio para usar o OpenStreetMap. O navegador de cada visitante pede as imagens a este servidor, que recebe assim o seu endereço IP."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlInvalid"
+msgstr "Introduza um endereço que comece por http:// ou https:// e contenha {z}, {x} e {y}, ou deixe o campo vazio."
+
 msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "Chave API do OpenAlex"
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKeyDescription"
-msgstr "Chave gratuita em https://openalex.org/settings/api-key. Sem chave, alguns dados de citações podem não ser carregados."
+msgstr "Muito recomendado. Obtenha uma chave gratuita em https://openalex.org/settings/api. Sem chave, o OpenAlex reparte uma pequena quota diária entre todos os sites com o mesmo endereço IP, e as secções de impacto podem deixar de ser atualizadas."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeySaved"
+msgstr "Existe uma chave guardada. Deixe o campo vazio para a manter."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyRemove"
+msgstr "Eliminar a chave guardada"
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyInvalid"
+msgstr "A chave API do OpenAlex só pode conter caracteres visíveis, sem espaços."
 
 msgid "plugins.generic.publicStats.settings.openAlexEmail"
 msgstr "E-mail de contacto para o OpenAlex"
 
 msgid "plugins.generic.publicStats.settings.openAlexEmailDescription"
 msgstr "Endereço de e-mail enviado ao OpenAlex apenas quando não existe chave API. Opcional."
+
+msgid "plugins.generic.publicStats.settings.openAlexEmailInvalid"
+msgstr "Introduza um email de contacto do OpenAlex válido ou deixe o campo vazio."
+
+msgid "plugins.generic.publicStats.settings.recalculateImpact"
+msgstr "Dados de impacto"
+
+msgid "plugins.generic.publicStats.settings.recalculateImpactDescription"
+msgstr "Apagar os dados guardados do OpenAlex e voltar a calculá-los em segundo plano"
 
 msgid "plugins.generic.publicStats.settings.primaryColor"
 msgstr "Cor principal"
@@ -730,9 +763,6 @@ msgstr "Estatísticas por secção"
 
 msgid "plugins.generic.publicStats.submissionActivity"
 msgstr "Atividade de submissões"
-
-msgid "plugins.generic.publicStats.submissionId"
-msgstr "ID"
 
 msgid "plugins.generic.publicStats.submissions"
 msgstr "Submissões"
@@ -857,15 +887,6 @@ msgstr "Downloads e visualizações anuais desde a criação da revista"
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
 msgstr "Acompanhamento anual das submissões. Recebidas por data de submissão, rejeitadas por data de decisão e publicadas por data de publicação."
 
-msgid "plugins.publicStats.page.description"
-msgstr "Consulte as estatísticas públicas e as métricas de utilização da revista."
-
-msgid "plugins.publicStats.page.title"
-msgstr "Estatísticas da revista"
-
-msgid "plugins.publicStats.title.key"
-msgstr "Estatísticas públicas"
-
 msgid "plugins.generic.publicStats.languageDistribution"
 msgstr "Distribuição por idioma"
 
@@ -928,3 +949,12 @@ msgstr "Nenhum avaliador encontrado para o período selecionado."
 
 msgid "plugins.generic.publicStats.noArticlesData"
 msgstr "Sem dados de artigos disponíveis"
+
+msgid "plugins.generic.publicStats.showAll"
+msgstr "Mostrar tudo"
+
+msgid "plugins.generic.publicStats.searchAuthor"
+msgstr "Procurar autor"
+
+msgid "plugins.generic.publicStats.retry"
+msgstr "Tentar novamente"

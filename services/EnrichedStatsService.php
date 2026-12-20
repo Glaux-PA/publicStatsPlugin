@@ -25,7 +25,6 @@ namespace APP\plugins\generic\publicStats\services;
 use APP\core\Application;
 use APP\facades\Repo;
 use Illuminate\Support\Facades\DB;
-use PKP\facades\Locale;
 use PKP\core\PKPRequest;
 use PKP\submission\PKPSubmission;
 use PKP\userGroup\UserGroup;
@@ -46,29 +45,6 @@ class EnrichedStatsService extends BaseStatsService
     ) {
         $this->openAlexService = $openAlexService;
         $this->articleStatsService = $articleStatsService;
-    }
-
-    public function getEnrichedContextStats(int $contextId): array
-    {
-        $localStats = $this->getBaseContextStats($contextId);
-        $externalStats = $this->getExternalEnrichmentStats($contextId);
-
-        // Combined metrics need external keys not ready while computing.
-        if (!empty($externalStats['is_computing'])) {
-            return [
-                'local'    => $localStats,
-                'external' => $externalStats,
-                'combined' => ['is_computing' => true],
-            ];
-        }
-
-        $combined = $this->combineContextStats($localStats, $externalStats);
-
-        return [
-            'local'    => $localStats,
-            'external' => $externalStats,
-            'combined' => $combined,
-        ];
     }
 
     /**
@@ -115,13 +91,15 @@ class EnrichedStatsService extends BaseStatsService
     private function loadNextChunk(int $contextId, array $state): array
     {
         if (!isset($state['submission_ids'])) {
-            $ids = [];
-            foreach ($this->getPublishedSubmissions($contextId) as $submission) {
-                $publication = $submission->getCurrentPublication();
-                if (!$publication) continue;
-                if (!$publication->getDoi()) continue;
-                $ids[] = (int) $submission->getId();
-            }
+            $ids = DB::table('submissions as s')
+                ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+                ->where('s.context_id', $contextId)
+                ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+                ->whereNotNull('p.doi_id')
+                ->orderByDesc('s.date_submitted')
+                ->pluck('s.submission_id')
+                ->map(fn($id) => (int) $id)
+                ->all();
             $state['submission_ids'] = $ids;
             $state['total'] = count($ids);
             $state['processed'] = 0;
@@ -163,124 +141,18 @@ class EnrichedStatsService extends BaseStatsService
             }
         }
 
+        $this->openAlexService->warmWorks(array_map(
+            fn($submission) => $submission->getCurrentPublication()?->getDoi(),
+            $submissions
+        ));
+
         return ['submissions' => $submissions, 'state' => $state];
-    }
-
-    private function getBaseTopArticles(
-        PKPRequest $request,
-        int $contextId,
-        string $metricType,
-        int $limit,
-        ?string $dateStart,
-        ?string $dateEnd
-    ): array {
-        if ($metricType === 'views') {
-            return $this->articleStatsService->getTopViewedArticles(
-                $request,
-                $contextId,
-                $limit,
-                $dateStart,
-                $dateEnd
-            );
-        }
-
-        return $this->articleStatsService->getTopDownloadedArticles(
-            $request,
-            $contextId,
-            $limit,
-            $dateStart,
-            $dateEnd
-        );
-    }
-
-    private function enrichArticleWithExternalData(array &$article): void
-    {
-        $submission = Repo::submission()->get($article['submissionId']);
-        if (!$submission) {
-            $this->addEmptyExternalMetrics($article);
-            return;
-        }
-
-        $publication = $submission->getCurrentPublication();
-        if (!$publication) {
-            $this->addEmptyExternalMetrics($article);
-            return;
-        }
-
-        $doi = $publication->getDoi();
-        if (!$doi) {
-            $this->addEmptyExternalMetrics($article);
-            return;
-        }
-
-        $externalMetrics = $this->openAlexService->getWorkMetrics($doi);
-
-        if ($externalMetrics) {
-            $article['citations'] = $externalMetrics['cited_by_count'] ?? 0;
-            $article['fwci'] = $externalMetrics['fwci'];
-            $article['is_oa'] = $externalMetrics['is_oa'] ?? false;
-            $article['oa_status'] = $externalMetrics['oa_status'] ?? 'closed';
-            $article['has_external_data'] = true;
-        } else {
-            $this->addEmptyExternalMetrics($article);
-        }
-
-        $article['doi'] = $doi;
-    }
-
-    private function addEmptyExternalMetrics(array &$article): void
-    {
-        $article['citations'] = 0;
-        $article['fwci'] = null;
-        $article['is_oa'] = false;
-        $article['oa_status'] = null;
-        $article['has_external_data'] = false;
-        $article['doi'] = null;
-    }
-
-    private function getBaseContextStats(int $contextId): array
-    {
-        $totalArticles = Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
-            ->getCount();
-
-        return [
-            'total_articles' => $totalArticles,
-        ];
-    }
-
-    private function combineContextStats(array $local, array $external): array
-    {
-        $totalArticles = $local['total_articles'];
-        $worksWithData = $external['works_with_data'];
-        
-        $enrichmentRate = $totalArticles > 0 
-            ? round(($worksWithData / $totalArticles) * 100, 1) 
-            : 0;
-        
-        $avgCitationsPerArticle = $worksWithData > 0
-            ? round($external['total_external_citations'] / $worksWithData, 2)
-            : 0;
-
-        return [
-            'total_external_citations' => $external['total_external_citations'],
-            'avg_fwci' => $external['avg_fwci'],
-            'enrichment_rate' => $enrichmentRate,
-            'articles_with_external_data' => $worksWithData,
-            'avg_citations_per_article' => $avgCitationsPerArticle,
-            'funded_works_count' => $external['funded_works'],
-            'funded_works_percentage' => $totalArticles > 0 
-                ? round(($external['funded_works'] / $totalArticles) * 100, 1) 
-                : 0,
-        ];
     }
 
 
     /**
-     * Top cited articles. The job builds a top-100 list once across the
-     * journal; this wrapper applies the year filter and slices to $limit.
+     * Top cited articles. The job builds the list of cited articles once across
+     * the journal; this wrapper applies the year filter and slices to $limit.
      */
     public function getTopCitedArticles(
         PKPRequest $request,
@@ -358,7 +230,7 @@ class EnrichedStatsService extends BaseStatsService
         $accumulator = $state['accumulator'] ?? ['articles' => []];
 
         if (!empty($chunk['submissions'])) {
-            $userGroups = UserGroup::withContextIds([$contextId])->get();
+            $userGroups = $this->getUserGroups($contextId);
 
             foreach ($chunk['submissions'] as $submission) {
                 $publication = $submission->getCurrentPublication();
@@ -389,7 +261,6 @@ class EnrichedStatsService extends BaseStatsService
 
         if (!empty($state['is_complete'])) {
             usort($state['accumulator']['articles'], fn($a, $b) => $b['citations'] - $a['citations']);
-            $state['accumulator']['articles'] = array_slice($state['accumulator']['articles'], 0, 100);
         }
 
         return $state;
@@ -585,96 +456,6 @@ class EnrichedStatsService extends BaseStatsService
         return $state;
     }
 
-    public function getExternalEnrichmentStats(int $contextId): array
-    {
-        $result = $this->readOrAdvanceChunked(
-            ComputeOpenAlexAggregateJob::TYPE_ENRICH_CONTEXT,
-            $contextId
-        );
-        if (empty($result['__complete__'])) {
-            return $result;
-        }
-        return array_merge($result['accumulator'], ['is_computing' => false]);
-    }
-
-    public function enrichContextStatisticsChunk(int $contextId, array $state): array
-    {
-        if (!empty($state['is_complete']) && isset($state['accumulator']['total_external_citations'])) {
-            return $state;
-        }
-
-        $chunk = $this->loadNextChunk($contextId, $state);
-        $state = $chunk['state'];
-
-        $accumulator = $state['accumulator'] ?? [
-            'total_external_citations' => 0,
-            'fwci_sum'                 => 0.0,
-            'fwci_count'               => 0,
-            'works_with_data'          => 0,
-            'topics_count'             => [],
-            'sdgs_count'               => [],
-            'retracted_count'          => 0,
-            'funded_works'             => 0,
-        ];
-
-        foreach ($chunk['submissions'] as $submission) {
-            $publication = $submission->getCurrentPublication();
-            if (!$publication) continue;
-            $doi = $publication->getDoi();
-            if (!$doi) continue;
-
-            $metrics = $this->openAlexService->getWorkMetrics($doi);
-            if (!$metrics) continue;
-
-            $accumulator['works_with_data']++;
-            $accumulator['total_external_citations'] += (int)($metrics['cited_by_count'] ?? 0);
-
-            // 0.0 is a valid FWCI; only null means OpenAlex hasn't computed it.
-            if (isset($metrics['fwci']) && $metrics['fwci'] !== null) {
-                $accumulator['fwci_sum'] += (float)$metrics['fwci'];
-                $accumulator['fwci_count']++;
-            }
-            if (!empty($metrics['is_retracted'])) {
-                $accumulator['retracted_count']++;
-            }
-            if (!empty($metrics['grants'])) {
-                $accumulator['funded_works']++;
-            }
-            foreach ($metrics['topics'] ?? [] as $topic) {
-                $name = $topic['display_name'] ?? 'Unknown';
-                $accumulator['topics_count'][$name] = ($accumulator['topics_count'][$name] ?? 0) + 1;
-            }
-            foreach ($metrics['sustainable_development_goals'] ?? [] as $sdg) {
-                $name = $sdg['display_name'] ?? 'Unknown';
-                $accumulator['sdgs_count'][$name] = ($accumulator['sdgs_count'][$name] ?? 0) + 1;
-            }
-        }
-
-        $state['accumulator'] = $accumulator;
-
-        if (!empty($state['is_complete'])) {
-            $acc = $state['accumulator'];
-            arsort($acc['topics_count']);
-            arsort($acc['sdgs_count']);
-            $state['accumulator'] = [
-                'total_external_citations' => $acc['total_external_citations'],
-                'avg_fwci'                 => ($acc['fwci_count'] ?? 0) > 0
-                    ? round($acc['fwci_sum'] / $acc['fwci_count'], 2)
-                    : 0,
-                'works_with_data'          => $acc['works_with_data'],
-                'top_topics'               => array_slice($acc['topics_count'], 0, 10, true),
-                'top_sdgs'                 => array_slice($acc['sdgs_count'], 0, 10, true),
-                'retracted_count'          => $acc['retracted_count'],
-                'funded_works'             => $acc['funded_works'],
-                'processed_count'          => $state['processed'] ?? 0,
-                'total_submissions'        => $state['total'] ?? 0,
-                'is_partial'               => false,
-            ];
-        }
-
-        return $state;
-    }
-
     /**
      * Citations-by-country (chunked). Returns the formatted array once the
      * chunked job is complete, or an `is_computing` placeholder while the
@@ -703,8 +484,6 @@ class EnrichedStatsService extends BaseStatsService
 
         $accumulator = $state['accumulator'] ?? ['country_counts' => []];
 
-        $failed = 0;
-
         $this->openAlexService->warmCitingWorksForDois(array_map(
             fn($submission) => $submission->getCurrentPublication()?->getDoi(),
             $chunk['submissions']
@@ -720,14 +499,7 @@ class EnrichedStatsService extends BaseStatsService
             if (!$work || empty($work['id'])) continue;
 
             $citingWorks = $this->openAlexService->getCitingWorks($work['id']);
-            if ($citingWorks === null) {
-                $failed++;
-                if ($failed > PublicStatsConstants::MAX_CITING_FAILURES) {
-                    throw new \RuntimeException('OpenAlex unavailable: ' . $failed . ' failed citing lookups');
-                }
-
-                continue;
-            }
+            if ($citingWorks === null) continue;
 
             foreach ($citingWorks as $citingWork) {
                 if (empty($citingWork['authorships'])) continue;
@@ -787,54 +559,14 @@ class EnrichedStatsService extends BaseStatsService
 
         return $ids;
     }
-    private function resolveTitles(array $submissionIds): array
-    {
-        $submissionIds = array_values(array_unique(array_filter(array_map('intval', $submissionIds))));
-        if (empty($submissionIds)) {
-            return [];
-        }
-
-        $locale = Locale::getLocale();
-
-        $rows = DB::table('submissions as s')
-            ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
-            ->join('publication_settings as ps', function ($join) {
-                $join->on('ps.publication_id', '=', 'p.publication_id')
-                    ->where('ps.setting_name', '=', 'title');
-            })
-            ->whereIn('s.submission_id', $submissionIds)
-            ->select('s.submission_id', 's.locale as submission_locale', 'ps.locale', 'ps.setting_value')
-            ->get();
-
-        $titles = [];
-        foreach ($rows as $row) {
-            $value = trim((string) $row->setting_value);
-            if ($value === '') {
-                continue;
-            }
-
-            $rank = match (true) {
-                $row->locale === $locale => 3,
-                $row->locale === $row->submission_locale => 2,
-                default => 1,
-            };
-
-            $id = (int) $row->submission_id;
-            if (($titles[$id]['rank'] ?? 0) < $rank) {
-                $titles[$id] = ['rank' => $rank, 'title' => $value];
-            }
-        }
-
-        return array_map(fn($entry) => $entry['title'], $titles);
-    }
     public function getCitingJournals(PKPRequest $request, int $contextId): ?array
     {
         try {
-            $journals = $this->openAlexService->getCitingJournals($contextId);
-
-            if ($journals === null) {
-                return ['is_computing' => true];
+            $result = $this->readOrAdvanceChunked(ComputeOpenAlexAggregateJob::TYPE_CITING_JOURNALS, $contextId);
+            if (empty($result['__complete__'])) {
+                return $result;
             }
+            $journals = $result['accumulator']['data'] ?? [];
 
             if (empty($journals)) {
                 return null;
@@ -898,88 +630,93 @@ class EnrichedStatsService extends BaseStatsService
         }
     }
 
-    public function getCitingInstitutions(PKPRequest $request, int $contextId): ?array
+    public function getCitingJournalsChunk(int $contextId, array $state): array
     {
-        try {
-            $institutions = $this->openAlexService->getCitingInstitutions($contextId);
-
-            if ($institutions === null) {
-                return ['is_computing' => true];
-            }
-
-            if (empty($institutions)) {
-                return null;
-            }
-            
-            $isoCodes = app(\Sokil\IsoCodes\IsoCodesFactory::class);
-            $formattedData = [];
-            $allYears = [];
-            
-            $titles = $this->resolveTitles($this->collectArticleIds($institutions));
-
-            
-            foreach ($institutions as $institution) {
-                $countryCode = $institution['country_code'] ?? null;
-                $countryName = null;
-                
-                if ($countryCode && strlen($countryCode) === 2) {
-                    try {
-                        $country = $isoCodes->getCountries()->getByAlpha2($countryCode);
-                        $countryName = $country ? $country->getLocalName() : $countryCode;
-                    } catch (\Exception $e) {
-                        $countryName = $countryCode;
-                    }
-                }
-                
-                $citedArticles = [];
-                foreach ($institution['cited_articles'] ?? [] as $article) {
-                    $citationYear = $article['citation_year'] ?? null;
-                    if ($citationYear) {
-                        $allYears[$citationYear] = true;
-                    }
-                    
-                    $citedArticles[] = [
-                        'id' => $article['id'],
-                        'title' => $titles[(int) $article['id']] ?? $article['title'],
-                        'authors' => $article['authors'],
-                        'year' => $article['year'],
-                        'citation_year' => $citationYear,
-                        'times_cited' => $article['times_cited'],
-                        'url' => $request->getDispatcher()->url(
-                            $request,
-                            Application::ROUTE_PAGE,
-                            null,
-                            'article',
-                            'view',
-                            [$article['bestId']]
-                        )
-                    ];
-                }
-                
-                $formattedData[] = [
-                    'id' => $institution['id'],
-                    'name' => $institution['name'],
-                    'country_code' => $countryCode,
-                    'country_name' => $countryName,
-                    'type' => $institution['type'],
-                    'ror' => $institution['ror'],
-                    'citations' => $institution['citations'],
-                    'citations_by_year' => $institution['citations_by_year'] ?? [],
-                    'cited_articles' => $citedArticles
-                ];
-            }
-            
-            $sortedYears = array_keys($allYears);
-            rsort($sortedYears);
-            
-            return [
-                'institutions' => $formattedData,
-                'available_years' => $sortedYears
-            ];
-            
-        } catch (\Exception $e) {
-            Logger::error("Error getting citing institutions", $e);
-            return null;
+        if (!empty($state['is_complete']) && isset($state['accumulator']['data'])) {
+            return $state;
         }
+
+        $chunk = $this->loadNextChunk($contextId, $state);
+        $state = $chunk['state'];
+        $journals = $state['accumulator']['journals'] ?? [];
+
+        $this->openAlexService->warmCitingWorksForDois(array_map(
+            fn($submission) => $submission->getCurrentPublication()?->getDoi(),
+            $chunk['submissions']
+        ));
+
+        $userGroups = $this->getUserGroups($contextId);
+
+        foreach ($chunk['submissions'] as $submission) {
+            $publication = $submission->getCurrentPublication();
+            $doi = $publication?->getDoi();
+            if (!$doi) continue;
+
+            $work = $this->openAlexService->getWorkByDOI($doi);
+            if (!$work || empty($work['id'])) continue;
+
+            $citingWorks = $this->openAlexService->getCitingWorks($work['id']);
+            if ($citingWorks === null) continue;
+
+            $datePublished = $publication->getData('datePublished');
+            $article = [
+                'id' => $submission->getId(),
+                'bestId' => $publication->getData('urlPath') ?: $submission->getId(),
+                'title' => $publication->getLocalizedTitle(),
+                'authors' => $publication->getAuthorString($userGroups),
+                'year' => $datePublished ? date('Y', strtotime($datePublished)) : null,
+                'doi' => $doi,
+            ];
+
+            foreach ($citingWorks as $citingWork) {
+                $source = $citingWork['primary_location']['source'] ?? null;
+                if (!is_array($source) || empty($source['id']) || trim((string) ($source['display_name'] ?? '')) === '') {
+                    continue;
+                }
+
+                $sourceId = $source['id'];
+                $citationYear = $citingWork['publication_year'] ?? null;
+
+                $journals[$sourceId] ??= [
+                    'id' => $sourceId,
+                    'name' => trim((string) $source['display_name']),
+                    'issn' => $source['issn_l'] ?? null,
+                    'type' => $source['type'] ?? 'unknown',
+                    'host_organization' => $source['host_organization_name'] ?? null,
+                    'citations' => 0,
+                    'citations_by_year' => [],
+                    'cited_articles' => [],
+                ];
+                $journals[$sourceId]['citations']++;
+                if ($citationYear) {
+                    $journals[$sourceId]['citations_by_year'][$citationYear] = ($journals[$sourceId]['citations_by_year'][$citationYear] ?? 0) + 1;
+                }
+
+                $articleKey = $article['id'] . '_' . $citationYear;
+                $journals[$sourceId]['cited_articles'][$articleKey] ??= $article + ['citation_year' => $citationYear, 'times_cited' => 0];
+                $journals[$sourceId]['cited_articles'][$articleKey]['times_cited']++;
+            }
+        }
+
+        if (empty($state['is_complete'])) {
+            $state['accumulator'] = ['journals' => $journals];
+            return $state;
+        }
+
+        foreach ($journals as &$journal) {
+            $journal['cited_articles'] = array_values($journal['cited_articles']);
+            usort($journal['cited_articles'], fn($a, $b) => $b['times_cited'] - $a['times_cited']);
+        }
+        unset($journal);
+        usort($journals, fn($a, $b) => $b['citations'] - $a['citations']);
+
+        $state['accumulator'] = ['data' => array_values($journals)];
+
+        return $state;
+    }
+
+    private function getUserGroups(int $contextId): iterable
+    {
+        return UserGroup::withContextIds([$contextId])->get();
     }
 }

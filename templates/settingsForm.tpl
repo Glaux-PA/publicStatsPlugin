@@ -222,13 +222,26 @@
     {fbvFormArea id="publicStatsSettingsFormArea"}
 
     {fbvFormSection title="plugins.generic.publicStats.settings.openAlexApiKey"}
-    {fbvElement type="text" password="true" autocomplete="new-password" id="openAlexApiKey" value=$openAlexApiKey}
+    {fbvElement type="text" password="true" autocomplete="new-password" id="openAlexApiKey" value=""}
     <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.openAlexApiKeyDescription"}</p>
+    {if $hasOpenAlexApiKey}
+        <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.openAlexApiKeySaved"}</p>
+    {/if}
     {/fbvFormSection}
+
+    {if $hasOpenAlexApiKey}
+        {fbvFormSection list=true}
+        {fbvElement type="checkbox" id="removeOpenAlexApiKey" label="plugins.generic.publicStats.settings.openAlexApiKeyRemove"}
+        {/fbvFormSection}
+    {/if}
 
     {fbvFormSection title="plugins.generic.publicStats.settings.openAlexEmail"}
     {fbvElement type="text" id="openAlexEmail" value=$openAlexEmail}
     <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.openAlexEmailDescription"}</p>
+    {/fbvFormSection}
+
+    {fbvFormSection title="plugins.generic.publicStats.settings.recalculateImpact" list=true}
+    {fbvElement type="checkbox" id="recalculateImpact" label="plugins.generic.publicStats.settings.recalculateImpactDescription"}
     {/fbvFormSection}
 
     {fbvFormSection title="plugins.generic.publicStats.settings.enabledSections"}
@@ -272,6 +285,16 @@
             notificationStyleClass="notifyInfo"
             notificationContents="plugins.generic.publicStats.settings.colorAffectedElements"|translate}
     </div>
+    {/fbvFormSection}
+
+    {fbvFormSection title="plugins.generic.publicStats.settings.mapTileUrl"}
+    {fbvElement type="text" id="mapTileUrl" value=$mapTileUrl}
+    <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.mapTileUrlDescription"}</p>
+    {/fbvFormSection}
+
+    {fbvFormSection title="plugins.generic.publicStats.settings.mapTileAttribution"}
+    {fbvElement type="text" id="mapTileAttribution" value=$mapTileAttribution}
+    <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.mapTileAttributionDescription"}</p>
     {/fbvFormSection}
 
     {/fbvFormArea}

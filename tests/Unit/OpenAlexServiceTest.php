@@ -95,7 +95,7 @@ final class OpenAlexServiceTest extends TestCase
     public function testDoiLookupIsCachedIncludingMisses(): void
     {
         Http::fake([
-            'api.openalex.org/works/doi:10.1234%2Ffound' => Http::response(self::WORK),
+            'api.openalex.org/works/doi:10.1234%2Ffound?*' => Http::response(self::WORK),
             '*' => Http::response(['error' => 'Not found'], 404),
         ]);
         $service = new OpenAlexService('', 'key');
@@ -131,6 +131,75 @@ final class OpenAlexServiceTest extends TestCase
         $this->assertSame(self::WORK, $service->getWorkByDOI('10.1234/abc'));
     }
 
+    public function testUnknownDoiIsNotLoggedAsAnError(): void
+    {
+        Http::fake(['*' => Http::response(['error' => 'Not found'], 404)]);
+
+        $this->assertNull((new OpenAlexService('', 'key'))->getWorkByDOI('10.1234/missing'));
+        $this->assertSame('', (string) file_get_contents($this->logFile));
+    }
+
+    public function testDoisAreLookedUpInOneBatch(): void
+    {
+        Http::fake(['*' => Http::response([
+            'meta' => ['count' => 1],
+            'results' => [['id' => 'W1', 'doi' => 'https://doi.org/10.1234/found']],
+        ])]);
+        $service = new OpenAlexService('', 'key');
+
+        $service->warmWorks(['10.1234/Found', '10.1234/missing', null]);
+
+        $this->assertSame('W1', $service->getWorkByDOI('10.1234/Found')['id']);
+        $this->assertNull($service->getWorkByDOI('10.1234/missing'));
+        $this->assertCount(1, $this->recorded());
+        $this->assertSame('doi:10.1234/found|10.1234/missing', self::query($this->recorded()[0])['filter']);
+    }
+
+    public function testBatchMatchesWorksMergedUnderAnotherDoi(): void
+    {
+        Http::fake(['*' => Http::response([
+            'meta' => ['count' => 1],
+            'results' => [[
+                'id' => 'W1',
+                'doi' => 'https://doi.org/10.9999/copy',
+                'locations' => [['id' => 'doi:10.1234/ours', 'landing_page_url' => 'https://doi.org/10.1234/ours']],
+            ]],
+        ])]);
+        $service = new OpenAlexService('', 'key');
+
+        $service->warmWorks(['10.1234/ours', '10.1234/missing']);
+
+        $this->assertSame(['id' => 'W1', 'doi' => 'https://doi.org/10.9999/copy'], $service->getWorkByDOI('10.1234/ours'));
+        $this->assertNull($service->getWorkByDOI('10.1234/missing'));
+        $this->assertCount(1, $this->recorded());
+    }
+
+    public function testUnmatchedWorkInTheBatchForcesIndividualLookups(): void
+    {
+        Http::fake([
+            '*works?filter*' => Http::response(['meta' => ['count' => 1], 'results' => [['id' => 'W9', 'doi' => 'https://doi.org/10.9999/other']]]),
+            '*' => Http::response(self::WORK),
+        ]);
+        $service = new OpenAlexService('', 'key');
+
+        $service->warmWorks(['10.1234/a', '10.1234/b']);
+
+        $this->assertSame(self::WORK, $service->getWorkByDOI('10.1234/a'));
+    }
+
+    public function testFailedBatchDoesNotMarkDoisAsMissing(): void
+    {
+        Http::fake([
+            '*works?filter*' => Http::response(['error' => 'Bad request'], 400),
+            '*' => Http::response(self::WORK),
+        ]);
+        $service = new OpenAlexService('', 'key');
+
+        $service->warmWorks(['10.1234/a', '10.1234/b']);
+
+        $this->assertSame(self::WORK, $service->getWorkByDOI('10.1234/a'));
+    }
+
     public function testBlankDoiNeverReachesTheApi(): void
     {
         $this->assertNull((new OpenAlexService('', 'key'))->getWorkByDOI(" \r\n\x00 "));
@@ -144,7 +213,8 @@ final class OpenAlexServiceTest extends TestCase
         (new OpenAlexService('', 'key'))->getWorkByDOI("10.1234/a\r\nX-Injected: yes");
 
         [$request] = $this->recorded();
-        $this->assertStringEndsWith('/works/doi:10.1234%2FaX-Injected%3A+yes', $request->url());
+        $this->assertStringEndsWith('/works/doi:10.1234%2FaX-Injected%3A+yes', parse_url($request->url(), PHP_URL_PATH));
+        $this->assertSame('id,cited_by_count,counts_by_year,topics,open_access', self::query($request)['select']);
     }
 
     public static function citingTotals(): array

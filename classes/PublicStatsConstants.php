@@ -19,32 +19,48 @@ namespace APP\plugins\generic\publicStats\classes;
 
 class PublicStatsConstants
 {
+    public const DEFAULT_MAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+    public const DEFAULT_MAP_TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+
+    public const MAP_TILE_URL_PATTERN = '~^(?=.*\{z\})(?=.*\{x\})(?=.*\{y\})https?://(?:[^\s{}"\'<>\\\\]|\{[szxyr]\})+$~';
+
     /** Lower bound for year-based filters and selectors. */
-    public const MIN_YEAR = 2010;
+    public const MIN_YEAR = 1990;
 
     /** Cache TTL for local stats (1 hour). */
     public const CACHE_TTL_INTERNAL = 3600;
+
+    public const CSV_LIMIT_DEFAULT = 100;
+
+    public const CSV_LIMIT_MAX = 500;
+
+    public const RATE_LIMIT_JSON = 300;
+
+    public const RATE_LIMIT_CSV = 10;
 
     /** Cache TTL for OpenAlex aggregates (7 days). */
     public const CACHE_TTL_EXTERNAL = 604800;
 
     public const CACHE_TTL_RESULT = 2592000;
 
-    public const TIMELINE_RATE_LIMIT = 30;
-
-    public const MAX_CITING_FAILURES = 10;
+    public const MAX_OPENALEX_FAILURES = 3;
 
     public const CACHE_LOCK_TTL = 180;
 
-    public const CACHE_LOCK_WAIT_TRIES = 20;
+    public const CACHE_LOCK_WAIT_TRIES = 5;
 
-    public const CACHE_LOCK_WAIT_DELAY = 500000;
+    public const CACHE_LOCK_WAIT_DELAY = 200000;
 
-    /**
-     * Submissions processed per chunked OpenAlex job invocation.
-     * Sized for async workers (~30-60s per chunk). Drop to 50 if jobs run inline.
-     */
+    public const CACHE_STALE_FACTOR = 24;
+
     public const MAX_INLINE_JOB_SUBMISSIONS = 100;
+
+    public const JOB_CHUNK_DELAY = 3;
+
+    public const JOB_LOCK_TTL = 600;
+
+    public const JOB_FAILURE_COOLDOWN = 1800;
 
     /** Microsecond delay between OpenAlex API calls (~10 req/s, polite-pool safe). */
     public const OPENALEX_RATE_LIMIT_DELAY = 100000;

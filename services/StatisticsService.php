@@ -78,7 +78,7 @@ class StatisticsService extends BaseStatsService
             $views = $viewsAssoc[$month] ?? 0;
 
             $timestamp = strtotime($month . '-01');
-            $label = date('M Y', $timestamp);
+            $label = $this->monthLabel($timestamp);
 
             $results[] = [
                 'month' => $month,
@@ -103,12 +103,12 @@ class StatisticsService extends BaseStatsService
         ?string $dateEnd = null,
         ?int $minYear = null
     ): array {
-        $minYear ??= PublicStatsConstants::MIN_YEAR;
+        $minYear ??= $this->firstYear($contextId);
         $statsService = Services::get('publicationStats');
 
         $baseParams = [
             'contextIds' => [$contextId],
-            'dateStart' => $dateStart ?? StatisticsHelper::STATISTICS_EARLIEST_DATE,
+            'dateStart' => $dateStart ?? $minYear . '0101',
             'dateEnd' => $dateEnd ?? date('Ymd', strtotime('yesterday'))
         ];
 
@@ -170,18 +170,7 @@ class StatisticsService extends BaseStatsService
                 'dateStart' => StatisticsHelper::STATISTICS_EARLIEST_DATE,
                 'dateEnd' => date('Ymd', strtotime('yesterday')),
                 'orderDirection' => StatisticsHelper::STATISTICS_ORDER_DESC,
-                'count' => 50,
-                'offset' => 0
             ];
-
-            $totalCountries = $geoStatsService->getCount(
-                $params,
-                StatisticsHelper::STATISTICS_DIMENSION_COUNTRY
-            );
-
-            if ($totalCountries == 0) {
-                return [];
-            }
 
             $countriesData = $geoStatsService->getTotals(
                 $params,

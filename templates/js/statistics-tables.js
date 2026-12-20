@@ -1,16 +1,14 @@
 /**
  * Public Statistics - Table renderers.
  *
- * Registers window.PublicStats.Tables. Depends on
- * window.PublicStatsHelpers (escapeHtml, Utils) and window.PublicStats.API
- * (for lazy top-downloaded / top-viewed fetches). Template globals:
- * statsData, selectedYear, i18n.
+ * Registers window.PublicStats.Tables. Depends on statistics-helpers.js and on
+ * window.PublicStats.API (for lazy top-downloaded / top-viewed fetches).
  */
 (function () {
   "use strict";
 
-  const { escapeHtml, Utils } = window.PublicStatsHelpers;
-  const PS = (window.PublicStats = window.PublicStats || {});
+  const PS = window.PublicStats;
+  const { escapeHtml, Utils, i18n, state, data: statsData } = PS;
 
   const Tables = {
     renderArticlesTable(bodyId, articles, key) {
@@ -33,66 +31,56 @@
       const body = document.getElementById("topArticlesByDownloadsTableBody");
       if (!body) return;
 
-      try {
-        await PS.API.getTopDownloaded(selectedYear);
-        const localArticles = statsData.topArticlesByDownloads;
+      await PS.API.getTopDownloaded(state.year);
+      const localArticles = statsData.topArticlesByDownloads;
 
-        if (!localArticles || localArticles.length === 0) {
-          body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-            i18n.noDownloadsData || "No data available"
-          }</td></tr>`;
-          return;
-        }
-
-        body.innerHTML = "";
-        localArticles.forEach((article, index) => {
-          const row = body.insertRow();
-          row.insertCell(0).textContent = index + 1;
-          row.insertCell(1).innerHTML = `<a href="${escapeHtml(
-            article.urlPublished,
-          )}">${escapeHtml(article.title)}</a>`;
-          row.insertCell(2).textContent = article.authors || "-";
-          row.insertCell(3).textContent = (
-            article.downloads || 0
-          ).toLocaleString();
-        });
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading downloads:", error);
-        body.innerHTML = `<tr><td colspan="4" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
+      if (!localArticles || localArticles.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
+          i18n.noDownloadsData
+        }</td></tr>`;
+        return;
       }
+
+      body.innerHTML = "";
+      localArticles.forEach((article, index) => {
+        const row = body.insertRow();
+        row.insertCell(0).textContent = index + 1;
+        row.insertCell(1).innerHTML = `<a href="${escapeHtml(
+          article.urlPublished,
+        )}">${escapeHtml(article.title)}</a>`;
+        row.insertCell(2).textContent = article.authors || "-";
+        row.insertCell(3).textContent = (article.downloads || 0).toLocaleString(
+          PS.locale,
+        );
+      });
     },
 
     async renderTopViewedArticles() {
       const body = document.getElementById("topArticlesByViewsTableBody");
       if (!body) return;
 
-      try {
-        await PS.API.getTopViewed(selectedYear);
-        const localArticles = statsData.topArticlesByViews;
+      await PS.API.getTopViewed(state.year);
+      const localArticles = statsData.topArticlesByViews;
 
-        if (!localArticles || localArticles.length === 0) {
-          body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-            i18n.noViewsData || "No data available"
-          }</td></tr>`;
-          return;
-        }
-
-        body.innerHTML = "";
-        localArticles.forEach((article, index) => {
-          const row = body.insertRow();
-          row.insertCell(0).textContent = index + 1;
-          row.insertCell(1).innerHTML = `<a href="${escapeHtml(
-            article.urlPublished,
-          )}">${escapeHtml(article.title)}</a>`;
-          row.insertCell(2).textContent = article.authors || "-";
-          row.insertCell(3).textContent = (article.views || 0).toLocaleString();
-        });
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading views:", error);
-        body.innerHTML = `<tr><td colspan="4" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
+      if (!localArticles || localArticles.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
+          i18n.noViewsData
+        }</td></tr>`;
+        return;
       }
+
+      body.innerHTML = "";
+      localArticles.forEach((article, index) => {
+        const row = body.insertRow();
+        row.insertCell(0).textContent = index + 1;
+        row.insertCell(1).innerHTML = `<a href="${escapeHtml(
+          article.urlPublished,
+        )}">${escapeHtml(article.title)}</a>`;
+        row.insertCell(2).textContent = article.authors || "-";
+        row.insertCell(3).textContent = (article.views || 0).toLocaleString(
+          PS.locale,
+        );
+      });
     },
 
     renderRecentTopDownloaded() {
@@ -104,7 +92,7 @@
         statsData.recentTopDownloaded.length === 0
       ) {
         body.innerHTML = `<tr><td colspan="3" class="ps-empty-message">${
-          i18n.noRecentDownloadsData || "No data available"
+          i18n.noRecentDownloadsData
         }</td></tr>`;
         return;
       }
@@ -124,7 +112,7 @@
         statsData.recentTopViewed.length === 0
       ) {
         body.innerHTML = `<tr><td colspan="3" class="ps-empty-message">${
-          i18n.noRecentViewsData || "No data available"
+          i18n.noRecentViewsData
         }</td></tr>`;
         return;
       }
@@ -140,8 +128,8 @@
       if (!body) return;
 
       if (!statsData.issueStats || statsData.issueStats.length === 0) {
-        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-          i18n.noIssueData || "No data available"
+        body.innerHTML = `<tr><td colspan="6" class="ps-empty-message">${
+          i18n.noIssueData
         }</td></tr>`;
         return;
       }
@@ -156,10 +144,14 @@
         row.insertCell(1).innerHTML = `<a href="${escapeHtml(
           issue.urlPublished,
         )}">${escapeHtml(issue.issueTitle)}</a>`;
-        row.insertCell(2).textContent = issue.downloads.toLocaleString();
-        row.insertCell(3).textContent = issue.views.toLocaleString();
-        row.insertCell(4).textContent = issue.total.toLocaleString();
-        row.insertCell(5).textContent = issue.articleCount.toLocaleString();
+        row.insertCell(2).textContent = issue.downloads.toLocaleString(
+          PS.locale,
+        );
+        row.insertCell(3).textContent = issue.views.toLocaleString(PS.locale);
+        row.insertCell(4).textContent = issue.total.toLocaleString(PS.locale);
+        row.insertCell(5).textContent = issue.articleCount.toLocaleString(
+          PS.locale,
+        );
         index++;
       });
     },
@@ -169,8 +161,8 @@
       if (!body) return;
 
       if (!statsData.sectionStats || statsData.sectionStats.length === 0) {
-        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-          i18n.noSectionData || "No data available"
+        body.innerHTML = `<tr><td colspan="7" class="ps-empty-message">${
+          i18n.noSectionData
         }</td></tr>`;
         return;
       }
@@ -182,13 +174,16 @@
       statsData.sectionStats.forEach((section, i) => {
         const row = body.insertRow();
         row.insertCell(0).textContent = index;
-        row.insertCell(1).innerHTML =
-          `<span class="table-color-indicator" style="background-color: ${colors[i]}"></span>`;
+        Utils.renderColorIndicator(row.insertCell(1), colors[i]);
         row.insertCell(2).textContent = section.sectionTitle;
-        row.insertCell(3).textContent = section.downloads.toLocaleString();
-        row.insertCell(4).textContent = section.views.toLocaleString();
-        row.insertCell(5).textContent = section.total.toLocaleString();
-        row.insertCell(6).textContent = section.articleCount.toLocaleString();
+        row.insertCell(3).textContent = section.downloads.toLocaleString(
+          PS.locale,
+        );
+        row.insertCell(4).textContent = section.views.toLocaleString(PS.locale);
+        row.insertCell(5).textContent = section.total.toLocaleString(PS.locale);
+        row.insertCell(6).textContent = section.articleCount.toLocaleString(
+          PS.locale,
+        );
         index++;
       });
     },
@@ -203,7 +198,7 @@
 
       if (items.length === 0) {
         body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-          i18n.noLanguageData || "No data available"
+          i18n.noLanguageData
         }</td></tr>`;
         return;
       }
@@ -214,10 +209,9 @@
       items.forEach((item, i) => {
         const row = body.insertRow();
         row.insertCell(0).textContent = i + 1;
-        row.insertCell(1).innerHTML =
-          `<span class="table-color-indicator" style="background-color: ${colors[i]}"></span>`;
+        Utils.renderColorIndicator(row.insertCell(1), colors[i]);
         row.insertCell(2).textContent = item.name;
-        row.insertCell(3).textContent = item.count.toLocaleString();
+        row.insertCell(3).textContent = item.count.toLocaleString(PS.locale);
       });
     },
 
@@ -228,7 +222,7 @@
       const data = statsData.languageTrends;
       if (!data || !data.labels || data.labels.length === 0) {
         div.innerHTML = `<div class="ps-grid-span-2 ps-empty-message"><p>${
-          i18n.noLanguageTrendsData || "No data available"
+          i18n.noLanguageTrendsData
         }</p></div>`;
         return;
       }
@@ -247,7 +241,7 @@
 
       div.innerHTML = `
         <div class="ps-stat-box">
-          <div class="ps-stat-value ps-color-primary">${totalArticles.toLocaleString()}</div>
+          <div class="ps-stat-value ps-color-primary">${totalArticles.toLocaleString(PS.locale)}</div>
           <div class="ps-stat-label">${i18n.totalArticles}</div>
         </div>
         <div class="ps-stat-box">
@@ -255,11 +249,11 @@
           <div class="ps-stat-label">${i18n.languagesIdentified}</div>
         </div>
         <div class="ps-stat-box">
-          <div class="ps-stat-value ps-color-primary" style="font-size:22px">${escapeHtml(leadingLanguage)}</div>
+          <div class="ps-stat-value ps-stat-value-small ps-color-primary">${escapeHtml(leadingLanguage)}</div>
           <div class="ps-stat-label">${i18n.leadingLanguage}</div>
         </div>
         <div class="ps-stat-box">
-          <div class="ps-stat-value ps-color-muted" style="font-size:22px">${escapeHtml(dataSpan)}</div>
+          <div class="ps-stat-value ps-stat-value-small ps-color-muted">${escapeHtml(dataSpan)}</div>
           <div class="ps-stat-label">${i18n.dataPeriod}</div>
         </div>
       `;
@@ -272,9 +266,7 @@
       if (!statsData.editorialStats || statsData.editorialStats.length === 0) {
         div.innerHTML = `
                     <div class="ps-grid-span-2 ps-empty-message">
-                        <p>${
-                          i18n.noEditorialData || "No editorial data available"
-                        }</p>
+                        <p>${i18n.noEditorialData}</p>
                     </div>
                 `;
         return;
@@ -321,10 +313,7 @@
       ) {
         div.innerHTML = `
                     <div class="ps-grid-span-2 ps-empty-message">
-                        <p>${
-                          i18n.noEditorialAnnualData ||
-                          "No annual editorial data available"
-                        }</p>
+                        <p>${i18n.noEditorialAnnualData}</p>
                     </div>
                 `;
         return;
@@ -370,7 +359,7 @@
         statsData.authorsByCountry.length === 0
       ) {
         body.innerHTML = `<tr><td colspan="3" class="ps-empty-message">${
-          i18n.noAuthorsData || "No authors data available"
+          i18n.noAuthorsData
         }</td></tr>`;
         return;
       }
@@ -380,7 +369,9 @@
         const row = body.insertRow();
         row.insertCell(0).textContent = index + 1;
         row.insertCell(1).textContent = country.country_name;
-        row.insertCell(2).textContent = country.total_count.toLocaleString();
+        row.insertCell(2).textContent = country.total_count.toLocaleString(
+          PS.locale,
+        );
       });
     },
 
@@ -393,7 +384,7 @@
         statsData.authorsByInstitution.length === 0
       ) {
         body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-          i18n.noInstitutionData || "No data available"
+          i18n.noInstitutionData
         }</td></tr>`;
         return;
       }
@@ -416,7 +407,7 @@
 
       if (othersCount > 0) {
         topInstitutions.push({
-          institution: i18n.otherInstitutions || "Otras instituciones",
+          institution: i18n.otherInstitutions,
           total_count: othersCount,
         });
       }
@@ -432,10 +423,11 @@
         );
         let color = colorIndex !== -1 ? colors[colorIndex] : "#cccccc";
 
-        row.insertCell(1).innerHTML =
-          `<span class="table-color-indicator" style="background-color: ${color}"></span>`;
+        Utils.renderColorIndicator(row.insertCell(1), color);
         row.insertCell(2).textContent = item.institution;
-        row.insertCell(3).textContent = item.total_count.toLocaleString();
+        row.insertCell(3).textContent = item.total_count.toLocaleString(
+          PS.locale,
+        );
       });
     },
 
@@ -469,7 +461,7 @@
         statsData.reviewersByCountry.length === 0
       ) {
         body.innerHTML = `<tr><td colspan="3" class="ps-empty-message">${
-          i18n.noReviewersData || "No reviewers data available"
+          i18n.noReviewersData
         }</td></tr>`;
         return;
       }
@@ -479,7 +471,9 @@
         const row = body.insertRow();
         row.insertCell(0).textContent = index + 1;
         row.insertCell(1).textContent = country.country_name;
-        row.insertCell(2).textContent = country.total_count.toLocaleString();
+        row.insertCell(2).textContent = country.total_count.toLocaleString(
+          PS.locale,
+        );
       });
     },
 
@@ -492,7 +486,7 @@
         statsData.reviewersByInstitution.length === 0
       ) {
         body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-          i18n.noInstitutionData || "No data available"
+          i18n.noInstitutionData
         }</td></tr>`;
         return;
       }
@@ -515,7 +509,7 @@
 
       if (othersCount > 0) {
         topInstitutions.push({
-          institution: i18n.otherInstitutions || "Otras instituciones",
+          institution: i18n.otherInstitutions,
           total_count: othersCount,
         });
       }
@@ -531,10 +525,11 @@
         );
         let color = colorIndex !== -1 ? colors[colorIndex] : "#cccccc";
 
-        row.insertCell(1).innerHTML =
-          `<span class="table-color-indicator" style="background-color: ${color}"></span>`;
+        Utils.renderColorIndicator(row.insertCell(1), color);
         row.insertCell(2).textContent = item.institution;
-        row.insertCell(3).textContent = item.total_count.toLocaleString();
+        row.insertCell(3).textContent = item.total_count.toLocaleString(
+          PS.locale,
+        );
       });
     },
 
@@ -546,14 +541,13 @@
       );
       const allDiv = document.getElementById("firstDecisionAverageAll");
 
-      if (!data || !data.decisions || data.decisions.length === 0) {
+      if (!data || !data.count_all) {
         if (reviewedDiv) {
           reviewedDiv.innerHTML = `
                         <div class="ps-no-data-container">
                             <div class="ps-no-data-icon">-</div>
                             <div class="ps-no-data-text">${
-                              i18n.noDecisionData ||
-                              "No decision data available"
+                              i18n.noDecisionData
                             }</div>
                         </div>
                     `;
@@ -563,8 +557,7 @@
                         <div class="ps-no-data-container">
                             <div class="ps-no-data-icon">-</div>
                             <div class="ps-no-data-text">${
-                              i18n.noDecisionData ||
-                              "No decision data available"
+                              i18n.noDecisionData
                             }</div>
                         </div>
                     `;
@@ -578,9 +571,9 @@
                         ${data.days_reviewed}
                     </div>
                     <div class="ps-stat-label-sm">
-                        ${i18n.daysForMostSubmissions || "days for 80% of submissions"} (${
+                        ${i18n.daysForMostSubmissions} (${
                           data.count_reviewed
-                        } ${i18n.submissionsReviewed || "reviewed submissions"})
+                        } ${i18n.submissionsReviewed})
                     </div>
                 `;
       }
@@ -591,9 +584,9 @@
                         ${data.days_all}
                     </div>
                     <div class="ps-stat-label-sm">
-                        ${i18n.daysForMostSubmissions || "days for 80% of submissions"} (${
+                        ${i18n.daysForMostSubmissions} (${
                           data.count_all
-                        } ${i18n.totalSubmissions || "total submissions"})
+                        } ${i18n.totalSubmissions})
                     </div>
                 `;
       }
@@ -603,25 +596,23 @@
       const body = document.getElementById("firstDecisionTableBody");
       if (!body) return;
 
-      const data = statsData.firstDecisionStats;
-      if (!data || !data.decisions || data.decisions.length === 0) {
-        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-          i18n.noDecisionData || "No decision data available"
+      const decisions = statsData.firstDecisionStats?.decisions || [];
+      if (decisions.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${
+          i18n.noDecisionData
         }</td></tr>`;
         return;
       }
 
       body.innerHTML = "";
-      data.decisions.slice(0, 30).forEach((decision, index) => {
+      decisions.forEach((decision, index) => {
         const row = body.insertRow();
         row.insertCell(0).textContent = index + 1;
-        row.insertCell(1).textContent = decision.submission_id;
-        row.insertCell(2).textContent = decision.date_submitted;
-        row.insertCell(3).textContent =
-          decision.recommendation || decision.decision_type || "-";
-        row.insertCell(4).textContent = decision.date_decided;
-        row.insertCell(5).textContent = `${decision.days_to_decision} ${
-          i18n.days || "days"
+        row.insertCell(1).textContent = decision.date_submitted;
+        row.insertCell(2).textContent = decision.decision_type;
+        row.insertCell(3).textContent = decision.date_decided;
+        row.insertCell(4).textContent = `${Number(decision.days_to_decision)} ${
+          i18n.days
         }`;
       });
     },
@@ -632,14 +623,13 @@
       const reviewedDiv = document.getElementById("publicationAverageReviewed");
       const allDiv = document.getElementById("publicationAverageAll");
 
-      if (!data || !data.publications || data.publications.length === 0) {
+      if (!data || !data.count_all) {
         if (reviewedDiv) {
           reviewedDiv.innerHTML = `
                         <div class="ps-no-data-container">
                             <div class="ps-no-data-icon">-</div>
                             <div class="ps-no-data-text">${
-                              i18n.noPublicationData ||
-                              "No publication data available"
+                              i18n.noPublicationData
                             }</div>
                         </div>
                     `;
@@ -649,8 +639,7 @@
                         <div class="ps-no-data-container">
                             <div class="ps-no-data-icon">-</div>
                             <div class="ps-no-data-text">${
-                              i18n.noPublicationData ||
-                              "No publication data available"
+                              i18n.noPublicationData
                             }</div>
                         </div>
                     `;
@@ -664,9 +653,9 @@
                         ${data.average_days_reviewed.toFixed(1)}
                     </div>
                     <div class="ps-stat-label-sm">
-                        ${i18n.daysAverage || "days average"} (${
+                        ${i18n.daysAverage} (${
                           data.count_reviewed
-                        } ${i18n.publicationsReviewed || "reviewed publications"})
+                        } ${i18n.publicationsReviewed})
                     </div>
                 `;
       }
@@ -677,9 +666,9 @@
                         ${data.average_days_all.toFixed(1)}
                     </div>
                     <div class="ps-stat-label-sm">
-                        ${i18n.daysAverage || "days average"} (${
+                        ${i18n.daysAverage} (${
                           data.count_all
-                        } ${i18n.totalPublications || "total publications"})
+                        } ${i18n.totalPublications})
                     </div>
                 `;
       }
@@ -689,23 +678,26 @@
       const body = document.getElementById("acceptancePublicationTableBody");
       if (!body) return;
 
-      const data = statsData.acceptancePublicationStats;
-      if (!data || !data.publications || data.publications.length === 0) {
+      const publications =
+        statsData.acceptancePublicationStats?.publications || [];
+      if (publications.length === 0) {
         body.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${
-          i18n.noPublicationData || "No publication data available"
+          i18n.noPublicationData
         }</td></tr>`;
         return;
       }
 
       body.innerHTML = "";
-      data.publications.slice(0, 30).forEach((pub, index) => {
+      publications.forEach((pub, index) => {
         const row = body.insertRow();
         row.insertCell(0).textContent = index + 1;
-        row.insertCell(1).textContent = pub.submission_id;
+        row.insertCell(1).innerHTML = pub.url
+          ? `<a href="${escapeHtml(pub.url)}">${escapeHtml(pub.title)}</a>`
+          : escapeHtml(pub.title);
         row.insertCell(2).textContent = pub.date_submitted;
         row.insertCell(3).textContent = pub.date_published;
         row.insertCell(4).textContent = `${Number(pub.days_to_publication)} ${
-          i18n.days || "days"
+          i18n.days
         }`;
       });
     },

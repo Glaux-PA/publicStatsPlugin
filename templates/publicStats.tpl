@@ -13,54 +13,15 @@
         --ps-primary-dark: {$primaryColorDark|default:'#6b1e2a'};
         --ps-primary-darker: {$primaryColorDarker|default:'#5b1620'};
         --ps-primary-rgb: {$primaryColorRgb|default:'139, 38, 53'};
+{foreach from=$colorScale key=step item=color}
+        --ps-scale-{$step+1}: {$color};
+{/foreach}
     }
 </style>
 
 {* Scripts and stylesheets are registered from the handler (setupAssets). *}
 
-{* Initialize data *}
-<script>
-    {literal}
-        var statsData = {
-            monthlyStats: null,
-            topArticlesByDownloads: null,
-            topArticlesByViews: null,
-            countryData: null,
-            annualStats: null,
-            issueStats: null,
-            sectionStats: null,
-            recentTopDownloaded: null,
-            recentTopViewed: null,
-            editorialStats: null,
-            editorialStatsAnnual: null,
-            authorsByCountry: null,
-            authorsByInstitution: null,
-            reviewersByCountry: null,
-            reviewersByInstitution: null,
-            reviewerList: null,
-            firstDecisionStats: null,
-            acceptancePublicationStats: null,
-            authorStats: null,
-            authorsList: null,
-            topCitedArticles: null,
-            citationEvolution: null,
-            openAccessStats: null,
-            oaChartInstance: null,
-            thematicProfile: null,
-            citationsByCountry: null,
-            citingJournals: null,
-            languageStats: null,
-            languageTrends: null,
-        };
-
-        var selectedYear = "{/literal}{$selectedYear|escape:'javascript'}{literal}";
-        var selectedAuthor = null;
-        var enabledSubsections = {/literal}{$enabledSubsections|json_encode nofilter}{literal};
-        var defaultSection     = "{/literal}{$defaultSection|escape:'javascript'}{literal}";
-
-        var i18n = {/literal}{$publicStatsI18nJson nofilter}{literal};
-    {/literal}
-</script>
+<script type="application/json" id="publicStatsConfig">{$publicStatsConfigJson nofilter}</script>
 
 <div class="page page_statistics">
     <div class="container">
@@ -74,7 +35,7 @@
             {* General statistics section *}
             <div class="sidebar-section" data-group="general">
                 <div class="section-header">
-                    <div class="section-title" onclick="toggleSection('general')">
+                    <div class="section-title" data-toggle-section="general">
                         <i class="fa-solid fa-chart-pie section-icon"></i>
                         <span>{translate key="plugins.generic.publicStats.generalStatistics"}</span>
                         <span class="section-toggle"><i class="fa-solid fa-chevron-down"></i></span>
@@ -83,46 +44,39 @@
                 <div class="section-content" id="general-content">
                     <ul class="sidebar-menu">
                         <li class="menu-item">
-                            <div class="menu-link" data-section="monthly-trends"
-                                onclick="showSection('monthly-trends')">
+                            <div class="menu-link" data-section="monthly-trends">
                                 {translate key="plugins.generic.publicStats.monthlyTrends"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="annual-trends" onclick="showSection('annual-trends')">
+                            <div class="menu-link" data-section="annual-trends">
                                 {translate key="plugins.generic.publicStats.annualTrends"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="general-downloads"
-                                onclick="showSection('general-downloads')">
+                            <div class="menu-link" data-section="general-downloads">
                                 {translate key="plugins.generic.publicStats.contributionsDownloads"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="general-views" onclick="showSection('general-views')">
+                            <div class="menu-link" data-section="general-views">
                                 {translate key="plugins.generic.publicStats.contributionsViews"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="general-sections"
-                                onclick="showSection('general-sections')">
+                            <div class="menu-link" data-section="general-sections">
                                 {translate key="plugins.generic.publicStats.sections"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="general-issues"
-                                onclick="showSection('general-issues')">
+                            <div class="menu-link" data-section="general-issues">
                                 {translate key="plugins.generic.publicStats.issues"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="general-languages"
-                                onclick="showSection('general-languages')">
+                            <div class="menu-link" data-section="general-languages">
                                 {translate key="plugins.generic.publicStats.languageDistribution"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="language-trends"
-                                onclick="showSection('language-trends')">
+                            <div class="menu-link" data-section="language-trends">
                                 {translate key="plugins.generic.publicStats.languageTrends"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="geographic-distribution"
-                                onclick="showSection('geographic-distribution')">
+                            <div class="menu-link" data-section="geographic-distribution">
                                 {translate key="plugins.generic.publicStats.geographicDistribution"}</div>
                         </li>
                     </ul>
@@ -133,7 +87,7 @@
             {* Editorial statistics section *}
             <div class="sidebar-section" data-group="editorial">
                 <div class="section-header">
-                    <div class="section-title" onclick="toggleSection('editorial')">
+                    <div class="section-title" data-toggle-section="editorial">
                         <i class="fa-solid fa-pen-to-square section-icon"></i>
                         <span>{translate key="plugins.generic.publicStats.editorialStatistics"}</span>
                         <span class="section-toggle"><i class="fa-solid fa-chevron-down"></i></span>
@@ -142,62 +96,52 @@
                 <div class="section-content section-collapsed" id="editorial-content">
                     <ul class="sidebar-menu">
                         <li class="menu-item">
-                            <div class="menu-link" data-section="author-individual-stats"
-                                onclick="showSection('author-individual-stats')">
+                            <div class="menu-link" data-section="author-individual-stats">
                                 {translate key="plugins.generic.publicStats.authorIndividualStats"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="editorial-submissions"
-                                onclick="showSection('editorial-submissions')">
+                            <div class="menu-link" data-section="editorial-submissions">
                                 {translate key="plugins.generic.publicStats.monthlyContributions"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="editorial-annual"
-                                onclick="showSection('editorial-annual')">
+                            <div class="menu-link" data-section="editorial-annual">
                                 {translate key="plugins.generic.publicStats.annualContributions"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="authors-by-country"
-                                onclick="showSection('authors-by-country')">
+                            <div class="menu-link" data-section="authors-by-country">
                                 {translate key="plugins.generic.publicStats.authorsByCountry"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="authors-by-institution"
-                                onclick="showSection('authors-by-institution')">
+                            <div class="menu-link" data-section="authors-by-institution">
                                 {translate key="plugins.generic.publicStats.authorsByInstitution"}
                             </div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="reviewers-by-country"
-                                onclick="showSection('reviewers-by-country')">
+                            <div class="menu-link" data-section="reviewers-by-country">
                                 {translate key="plugins.generic.publicStats.reviewersByCountry"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="reviewers-by-institution"
-                                onclick="showSection('reviewers-by-institution')">
+                            <div class="menu-link" data-section="reviewers-by-institution">
                                 {translate key="plugins.generic.publicStats.reviewersByInstitution"}
                             </div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="reviewer-list" onclick="showSection('reviewer-list')">
+                            <div class="menu-link" data-section="reviewer-list">
                                 {translate key="plugins.generic.publicStats.reviewerList"}
                             </div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="first-decision-stats"
-                                onclick="showSection('first-decision-stats')">
+                            <div class="menu-link" data-section="first-decision-stats">
                                 {translate key="plugins.generic.publicStats.firstDecisionDays"}
                             </div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="acceptance-publication-stats"
-                                onclick="showSection('acceptance-publication-stats')">
+                            <div class="menu-link" data-section="acceptance-publication-stats">
                                 {translate key="plugins.generic.publicStats.acceptancePublicationDays"}
                             </div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="rejection-rate"
-                                onclick="showSection('rejection-rate')">
+                            <div class="menu-link" data-section="rejection-rate">
                                 {translate key="plugins.generic.publicStats.rejectionRate"}
                             </div>
                         </li>
@@ -209,7 +153,7 @@
             {* Article reach section *}
             <div class="sidebar-section" data-group="reach">
                 <div class="section-header">
-                    <div class="section-title" onclick="toggleSection('reach')">
+                    <div class="section-title" data-toggle-section="reach">
                         <i class="fa-solid fa-globe section-icon"></i>
                         <span>{translate key="plugins.generic.publicStats.articleReach"}</span>
                         <span class="section-toggle"><i class="fa-solid fa-chevron-down"></i></span>
@@ -218,12 +162,11 @@
                 <div class="section-content section-collapsed" id="reach-content">
                     <ul class="sidebar-menu">
                         <li class="menu-item">
-                            <div class="menu-link" data-section="recent-downloads"
-                                onclick="showSection('recent-downloads')">
+                            <div class="menu-link" data-section="recent-downloads">
                                 {translate key="plugins.generic.publicStats.mostDownloaded60Days"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="recent-views" onclick="showSection('recent-views')">
+                            <div class="menu-link" data-section="recent-views">
                                 {translate key="plugins.generic.publicStats.mostViewed60Days"}</div>
                         </li>
                     </ul>
@@ -231,7 +174,7 @@
             </div>
             <div class="sidebar-section" data-group="impact">
                 <div class="section-header">
-                    <div class="section-title" onclick="toggleSection('impact')">
+                    <div class="section-title" data-toggle-section="impact">
                         <i class="fa-solid fa-chart-line section-icon"></i>
                         <span>{translate key="plugins.generic.publicStats.impactAnalysis"}</span>
                         <span class="section-toggle"><i class="fa-solid fa-chevron-down"></i></span>
@@ -241,32 +184,28 @@
                     <ul class="sidebar-menu">
 
                         <li class="menu-item">
-                            <div class="menu-link" data-section="top-cited" onclick="showSection('top-cited')">
+                            <div class="menu-link" data-section="top-cited">
                                 {translate key="plugins.generic.publicStats.topCitedArticles"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="citation-evolution"
-                                onclick="showSection('citation-evolution')">
+                            <div class="menu-link" data-section="citation-evolution">
                                 {translate key="plugins.generic.publicStats.citationEvolution"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="open-access-stats"
-                                onclick="showSection('open-access-stats')">
+                            <div class="menu-link" data-section="open-access-stats">
                                 {translate key="plugins.generic.publicStats.openAccessStats"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="thematic-profile"
-                                onclick="showSection('thematic-profile')">
+                            <div class="menu-link" data-section="thematic-profile">
                                 {translate key="plugins.generic.publicStats.thematicProfile"}</div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="citations-map" onclick="showSection('citations-map')">
+                            <div class="menu-link" data-section="citations-map">
                                 {translate key="plugins.generic.publicStats.citationsByCountry"}
                             </div>
                         </li>
                         <li class="menu-item">
-                            <div class="menu-link" data-section="citing-journals"
-                                onclick="showSection('citing-journals')">
+                            <div class="menu-link" data-section="citing-journals">
                                 {translate key="plugins.generic.publicStats.citingJournals"}
                             </div>
                         </li>
@@ -277,7 +216,7 @@
 
         {* Main content area *}
         <div class="main-content">
-            <div id="loadingIndicator" class="loading-indicator" style="display: none;">
+            <div id="loadingIndicator" class="loading-indicator" hidden>
                 <div class="loading-content">
                     <div class="loading-spinner"></div>
                     <p>{translate key="plugins.generic.publicStats.loadingStats"}</p>
@@ -288,7 +227,7 @@
             {* Year selector *}
             <div class="year-selector-container">
                 <label for="yearSelector">{translate key="plugins.generic.publicStats.selectYear"}</label>
-                <select id="yearSelector" onchange="changeYear(this.value)">
+                <select id="yearSelector" data-action="changeYear">
                     <option value="">{translate key="plugins.generic.publicStats.allTime"}</option>
                     {foreach from=$availableYears item=year}
                         <option value="{$year}" {if $selectedYear == $year}selected{/if}>{$year}</option>
@@ -297,8 +236,7 @@
             </div>
 
             {* Monthly trends section *}
-            <div id="monthly-trends" class="content-section" {if $defaultSection !== 'monthly-trends'}
-                style="display:none" {/if}>
+            <div id="monthly-trends" class="content-section"{if $defaultSection !== 'monthly-trends'} hidden{/if}>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.monthlyOverview"}{if $selectedYear}
@@ -309,7 +247,7 @@
                     <div class="stats-card">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.activity"}</h2>
-                            <button onclick="resetChartZoom('monthlyStatsChart')"
+                            <button type="button" data-reset-zoom="monthlyStatsChart"
                                 class="reset-zoom-btn">{translate key="plugins.generic.publicStats.resetZoom"}</button>
                         </div>
                         <div class="card-body">
@@ -322,7 +260,7 @@
             </div>
 
             {* Annual trends section *}
-            <div id="annual-trends" class="content-section" style="display: none;">
+            <div id="annual-trends" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.annualOverview"}</h1>
                     <p class="content-subtitle">{translate key="plugins.generic.publicStats.yearlyDownloadsViews"}</p>
@@ -331,7 +269,7 @@
                     <div class="stats-card">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.annualActivity"}</h2>
-                            <button onclick="resetChartZoom('annualStatsChart')"
+                            <button type="button" data-reset-zoom="annualStatsChart"
                                 class="reset-zoom-btn">{translate key="plugins.generic.publicStats.resetZoom"}</button>
                         </div>
                         <div class="card-body">
@@ -345,7 +283,7 @@
 
 
             {* Geographic distribution section *}
-            <div id="geographic-distribution" class="content-section" style="display: none;">
+            <div id="geographic-distribution" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.geographicDistribution"}</h1>
                     <p class="content-subtitle">{translate key="plugins.generic.publicStats.worldwideDistribution"}</p>
@@ -356,19 +294,19 @@
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.worldAccessMap"}</h2>
                             <div class="map-legend">
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #ff6b6b;"></div>
+                                    <div class="legend-color ps-quartile-1"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.veryHighAccess"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #4ecdc4;"></div>
+                                    <div class="legend-color ps-quartile-2"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.highAccess"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #45b7d1;"></div>
+                                    <div class="legend-color ps-quartile-3"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.mediumAccess"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #96ceb4;"></div>
+                                    <div class="legend-color ps-quartile-4"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.lowAccess"}</span>
                                 </span>
                             </div>
@@ -377,7 +315,7 @@
                             <div id="worldMap" class="map-container"></div>
                         </div>
                     </div>
-                    <div class="stats-card" style="margin-top: 30px;">
+                    <div class="stats-card ps-mt-30">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.topCountriesByAccess"}
                             </h2>
@@ -392,7 +330,7 @@
                                             <th>{translate key="plugins.generic.publicStats.totalAccesses"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="geographicTableBody">
+                                    <tbody id="geographicTableBody" data-max-rows="20">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -402,7 +340,7 @@
                 </div>
             </div>
             {* Top downloaded articles section *}
-            <div id="general-downloads" class="content-section" style="display: none;">
+            <div id="general-downloads" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.mostDownloadedArticles"}{if $selectedYear}
@@ -437,7 +375,7 @@
             </div>
 
             {* Top viewed articles section *}
-            <div id="general-views" class="content-section" style="display: none;">
+            <div id="general-views" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.mostViewedArticles"}{if $selectedYear}
@@ -471,7 +409,7 @@
             </div>
 
             {* Issues section *}
-            <div id="general-issues" class="content-section" style="display: none;">
+            <div id="general-issues" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.downloadsByIssue"}{if $selectedYear}
@@ -483,11 +421,11 @@
                     <div class="stats-card">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.issueDistribution"}</h2>
-                            <div style=" text-align: right;">
-                                <label for="issueChartLimit" style="margin-right: 10px;">
+                            <div class="ps-text-right">
+                                <label for="issueChartLimit" class="ps-mr-10">
                                     {translate key="plugins.generic.publicStats.showTop"}
                                 </label>
-                                <select id="issueChartLimit" onchange="updateIssueChart(this.value)">
+                                <select id="issueChartLimit" data-action="updateIssueChart">
                                     <option value="5" selected>5</option>
                                     <option value="10">10</option>
                                     <option value="15">15</option>
@@ -500,7 +438,7 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 400px;">
+                            <div class="chart-container ps-chart-tall">
 
                                 <canvas id="issueStatsChart"></canvas>
                             </div>
@@ -517,7 +455,7 @@
                                 <table class="stats-table">
                                     <thead>
                                         <tr>
-                                            <th style="width: 40px;">#</th>
+                                            <th class="ps-th-narrow">#</th>
                                             <th>{translate key="plugins.generic.publicStats.issue"}</th>
                                             <th>{translate key="plugins.generic.publicStats.downloads"}</th>
                                             <th>{translate key="plugins.generic.publicStats.views"}</th>
@@ -525,7 +463,7 @@
                                             <th>{translate key="plugins.generic.publicStats.articles"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="issueStatsTableBody">
+                                    <tbody id="issueStatsTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -536,11 +474,11 @@
             </div>
 
             {* Language distribution section *}
-            <div id="general-languages" class="content-section" style="display: none;">
+            <div id="general-languages" class="content-section" hidden>
                 {* Issue filter - same style as global year selector *}
                 <div class="year-selector-container">
                     <label for="languageIssueFilter">{translate key="plugins.generic.publicStats.filterByIssue"}</label>
-                    <select id="languageIssueFilter" onchange="filterLanguagesByIssue(this.value)">
+                    <select id="languageIssueFilter" data-action="filterLanguagesByIssue">
                         <option value="">{translate key="plugins.generic.publicStats.allIssues"}</option>
                         {foreach from=$availableIssues item=issue}
                             <option value="{$issue.id}">{$issue.label|escape}</option>
@@ -559,7 +497,7 @@
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.articleLanguages"}</h2>
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 400px;">
+                            <div class="chart-container ps-chart-tall">
                                 <canvas id="languageStatsChart"></canvas>
                             </div>
                         </div>
@@ -573,8 +511,8 @@
                                 <table class="stats-table">
                                     <thead>
                                         <tr>
-                                            <th style="width: 40px;">#</th>
-                                            <th style="width: 40px;"></th>
+                                            <th class="ps-th-narrow">#</th>
+                                            <th class="ps-th-narrow"></th>
                                             <th>{translate key="plugins.generic.publicStats.language"}</th>
                                             <th>{translate key="plugins.generic.publicStats.articles"}</th>
                                         </tr>
@@ -590,7 +528,7 @@
             </div>
 
             {* Language trends section *}
-            <div id="language-trends" class="content-section" style="display: none;">
+            <div id="language-trends" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.languageTrends"}</h1>
                     <p class="content-subtitle">{translate key="plugins.generic.publicStats.languageTrendsDesc"}</p>
@@ -600,11 +538,11 @@
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.languageTrendsChart"}
                             </h2>
-                            <button onclick="resetChartZoom('languageTrendsChart')"
+                            <button type="button" data-reset-zoom="languageTrendsChart"
                                 class="reset-zoom-btn">{translate key="plugins.generic.publicStats.resetZoom"}</button>
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 400px;">
+                            <div class="chart-container ps-chart-tall">
                                 <canvas id="languageTrendsChart"></canvas>
                             </div>
                         </div>
@@ -614,8 +552,7 @@
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.summary"}</h2>
                         </div>
                         <div class="card-body">
-                            <div id="languageTrendsSummary"
-                                style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                            <div id="languageTrendsSummary" class="ps-grid-2">
                                 {* Populated by JavaScript *}
                             </div>
                         </div>
@@ -624,7 +561,7 @@
             </div>
 
             {* Sections section *}
-            <div id="general-sections" class="content-section" style="display: none;">
+            <div id="general-sections" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.downloadsBySection"}{if $selectedYear}
@@ -640,7 +577,7 @@
 
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 400px;">
+                            <div class="chart-container ps-chart-tall">
                                 <canvas id="sectionStatsChart"></canvas>
                             </div>
                         </div>
@@ -654,8 +591,8 @@
                                 <table class="stats-table">
                                     <thead>
                                         <tr>
-                                            <th style="width: 40px;">#</th>
-                                            <th style="width: 40px;"></th>
+                                            <th class="ps-th-narrow">#</th>
+                                            <th class="ps-th-narrow"></th>
                                             <th>{translate key="plugins.generic.publicStats.section"}</th>
                                             <th>{translate key="plugins.generic.publicStats.downloads"}</th>
                                             <th>{translate key="plugins.generic.publicStats.views"}</th>
@@ -673,7 +610,7 @@
                 </div>
             </div>
             {* Editorial submissions section *}
-            <div id="editorial-submissions" class="content-section" style="display: none;">
+            <div id="editorial-submissions" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.submissionsOverview"}{if $selectedYear}
@@ -685,7 +622,7 @@
                     <div class="stats-card">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.submissionActivity"}</h2>
-                            <button onclick="resetChartZoom('editorialStatsChart')"
+                            <button type="button" data-reset-zoom="editorialStatsChart"
                                 class="reset-zoom-btn">{translate key="plugins.generic.publicStats.resetZoom"}</button>
                         </div>
                         <div class="card-body">
@@ -701,8 +638,7 @@
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.summary"}</h2>
                         </div>
                         <div class="card-body">
-                            <div id="editorialSummary"
-                                style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                            <div id="editorialSummary" class="ps-grid-2">
                                 {* Populated by JavaScript *}
                             </div>
                         </div>
@@ -711,7 +647,7 @@
             </div>
 
             {* Editorial annual section *}
-            <div id="editorial-annual" class="content-section" style="display: none;">
+            <div id="editorial-annual" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.annualSubmissionsOverview"}
                     </h1>
@@ -723,7 +659,7 @@
                         <div class="card-header">
                             <h2 class="card-title">
                                 {translate key="plugins.generic.publicStats.annualSubmissionActivity"}</h2>
-                            <button onclick="resetChartZoom('editorialAnnualChart')"
+                            <button type="button" data-reset-zoom="editorialAnnualChart"
                                 class="reset-zoom-btn">{translate key="plugins.generic.publicStats.resetZoom"}</button>
                         </div>
                         <div class="card-body">
@@ -739,8 +675,7 @@
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.allTimeSummary"}</h2>
                         </div>
                         <div class="card-body">
-                            <div id="editorialAnnualSummary"
-                                style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                            <div id="editorialAnnualSummary" class="ps-grid-2">
                                 {* Populated by JavaScript *}
                             </div>
                         </div>
@@ -749,45 +684,45 @@
             </div>
 
             {* Authors by country section *}
-            <div id="authors-by-country" class="content-section" style="display: none;">
+            <div id="authors-by-country" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.authorsByCountryTitle"}</h1>
                     <p class="content-subtitle">
                         {translate key="plugins.generic.publicStats.authorsByCountryDescription"}</p>
                 </div>
                 <div class="stats-grid">
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card ps-span-2">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.authorsWorldMap"}</h2>
                             <div class="map-legend">
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #8b2635;"></div>
+                                    <div class="legend-color ps-scale-1"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.authors100plus"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #c74251;"></div>
+                                    <div class="legend-color ps-scale-2"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.authors50to99"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #e6677a;"></div>
+                                    <div class="legend-color ps-scale-3"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.authors20to49"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #f096a6;"></div>
+                                    <div class="legend-color ps-scale-4"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.authors10to19"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #f8c5cf;"></div>
+                                    <div class="legend-color ps-scale-5"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.authorsLessThan10"}</span>
                                 </span>
                             </div>
                         </div>
                         <div class="card-body">
-                            <div id="authorsWorldMap" style="height: 500px; border-radius: 8px;"></div>
+                            <div id="authorsWorldMap" class="ps-map-tall"></div>
                         </div>
                     </div>
 
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card ps-span-2">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.topCountriesByAuthors"}
                             </h2>
@@ -802,7 +737,7 @@
                                             <th>{translate key="plugins.generic.publicStats.numberOfAuthors"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="authorsByCountryTableBody">
+                                    <tbody id="authorsByCountryTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -813,7 +748,7 @@
             </div>
 
             {* Authors by institution section *}
-            <div id="authors-by-institution" class="content-section" style="display: none;">
+            <div id="authors-by-institution" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.authorsByInstitutionTitle"}
                     </h1>
@@ -843,12 +778,12 @@
                                     <thead>
                                         <tr>
                                             <th>#</th>
-                                            <th style="width: 40px;"></th>
+                                            <th class="ps-th-narrow"></th>
                                             <th>{translate key="plugins.generic.publicStats.institution"}</th>
                                             <th>{translate key="plugins.generic.publicStats.numberOfAuthors"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="institutionStatsTableBody">
+                                    <tbody id="institutionStatsTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -859,45 +794,45 @@
             </div>
 
             {* Reviewers by country section *}
-            <div id="reviewers-by-country" class="content-section" style="display: none;">
+            <div id="reviewers-by-country" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.reviewersByCountryTitle"}</h1>
                     <p class="content-subtitle">
                         {translate key="plugins.generic.publicStats.reviewersByCountryDescription"}</p>
                 </div>
                 <div class="stats-grid">
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card ps-span-2">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.reviewersWorldMap"}</h2>
                             <div class="map-legend">
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #8b2635;"></div>
+                                    <div class="legend-color ps-scale-1"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.reviewers100plus"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #c74251;"></div>
+                                    <div class="legend-color ps-scale-2"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.reviewers50to99"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #e6677a;"></div>
+                                    <div class="legend-color ps-scale-3"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.reviewers20to49"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #f096a6;"></div>
+                                    <div class="legend-color ps-scale-4"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.reviewers10to19"}</span>
                                 </span>
                                 <span class="legend-item">
-                                    <div class="legend-color" style="background: #f8c5cf;"></div>
+                                    <div class="legend-color ps-scale-5"></div>
                                     <span>{translate key="plugins.generic.publicStats.legend.reviewersLessThan10"}</span>
                                 </span>
                             </div>
                         </div>
                         <div class="card-body">
-                            <div id="reviewersWorldMap" style="height: 500px; border-radius: 8px;"></div>
+                            <div id="reviewersWorldMap" class="ps-map-tall"></div>
                         </div>
                     </div>
 
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card ps-span-2">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.topCountriesByReviewers"}
                             </h2>
@@ -912,7 +847,7 @@
                                             <th>{translate key="plugins.generic.publicStats.numberOfReviewers"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="reviewersByCountryTableBody">
+                                    <tbody id="reviewersByCountryTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -923,7 +858,7 @@
             </div>
 
             {* Reviewers by institution section *}
-            <div id="reviewers-by-institution" class="content-section" style="display: none;">
+            <div id="reviewers-by-institution" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.reviewersByInstitutionTitle"}
                     </h1>
@@ -955,12 +890,12 @@
                                     <thead>
                                         <tr>
                                             <th>#</th>
-                                            <th style="width: 40px;"></th>
+                                            <th class="ps-th-narrow"></th>
                                             <th>{translate key="plugins.generic.publicStats.institution"}</th>
                                             <th>{translate key="plugins.generic.publicStats.numberOfReviewers"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="reviewerInstitutionStatsTableBody">
+                                    <tbody id="reviewerInstitutionStatsTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -971,10 +906,10 @@
             </div>
 
             {* Reviewer list section *}
-            <div id="reviewer-list" class="content-section" style="display: none;">
+            <div id="reviewer-list" class="content-section" hidden>
                 <div class="year-selector-container">
                     <label for="reviewerListYearFilter">{translate key="plugins.generic.publicStats.selectYear"}</label>
-                    <select id="reviewerListYearFilter" onchange="filterReviewerListByYear(this.value)">
+                    <select id="reviewerListYearFilter" data-action="filterReviewerListByYear">
                         <option value="">{translate key="plugins.generic.publicStats.allTime"}</option>
                         {foreach from=$availableYears item=year}
                             <option value="{$year}">{$year}</option>
@@ -987,7 +922,7 @@
                     </p>
                 </div>
                 <div class="stats-grid">
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card ps-span-2">
                         <div class="card-header">
                             <h2 class="card-title" id="reviewerListCardTitle">
                                 {translate key="plugins.generic.publicStats.reviewerListCardTitle"}
@@ -1004,7 +939,7 @@
                                             <th>{translate key="plugins.generic.publicStats.country"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="reviewerListTableBody">
+                                    <tbody id="reviewerListTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -1015,7 +950,7 @@
             </div>
 
             {* First decision days section *}
-            <div id="first-decision-stats" class="content-section" style="display: none;">
+            <div id="first-decision-stats" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.firstDecisionDaysTitle"}{if $selectedYear}
@@ -1033,7 +968,7 @@
                             </h2>
                         </div>
                         <div class="card-body">
-                            <div id="firstDecisionAverageReviewed" style="text-align: center;">
+                            <div id="firstDecisionAverageReviewed" class="ps-text-center">
                                 {* Populated by JavaScript *}
                             </div>
                         </div>
@@ -1044,14 +979,12 @@
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.averageDaysAll"}</h2>
                         </div>
                         <div class="card-body">
-                            <div id="firstDecisionAverageAll" style="text-align: center;">
+                            <div id="firstDecisionAverageAll" class="ps-text-center">
                                 {* Populated by JavaScript *}
                             </div>
                         </div>
                     </div>
-
-                    {* Decisions table *}
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card">
                         <div class="card-header">
                             <h2 class="card-title">
                                 {translate key="plugins.generic.publicStats.recentDecisions"}
@@ -1063,16 +996,13 @@
                                     <thead>
                                         <tr>
                                             <th>#</th>
-                                            <th>{translate key="plugins.generic.publicStats.submissionId"}</th>
                                             <th>{translate key="plugins.generic.publicStats.dateSubmitted"}</th>
-                                            <th>{translate key="plugins.generic.publicStats.recommendation"}</th>
+                                            <th>{translate key="plugins.generic.publicStats.decision"}</th>
                                             <th>{translate key="plugins.generic.publicStats.dateDecided"}</th>
                                             <th>{translate key="plugins.generic.publicStats.daysFirstDecision"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="firstDecisionTableBody">
-                                        {* Populated by JavaScript *}
-                                    </tbody>
+                                    <tbody id="firstDecisionTableBody"></tbody>
                                 </table>
                             </div>
                         </div>
@@ -1081,7 +1011,7 @@
             </div>
 
             {* Acceptance to publication days section *}
-            <div id="acceptance-publication-stats" class="content-section" style="display: none;">
+            <div id="acceptance-publication-stats" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.acceptancePublicationDaysTitle"}{if $selectedYear}
@@ -1099,7 +1029,7 @@
                                 {translate key="plugins.generic.publicStats.avgDaysReviewedPublications"}</h2>
                         </div>
                         <div class="card-body">
-                            <div id="publicationAverageReviewed" style="text-align: center;">
+                            <div id="publicationAverageReviewed" class="ps-text-center">
                                 {* Populated by JavaScript *}
                             </div>
                         </div>
@@ -1111,14 +1041,12 @@
                             </h2>
                         </div>
                         <div class="card-body">
-                            <div id="publicationAverageAll" style="text-align: center;">
+                            <div id="publicationAverageAll" class="ps-text-center">
                                 {* Populated by JavaScript *}
                             </div>
                         </div>
                     </div>
-
-                    {* Publications table *}
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card">
                         <div class="card-header">
                             <h2 class="card-title">
                                 {translate key="plugins.generic.publicStats.recentPublications"}
@@ -1130,15 +1058,13 @@
                                     <thead>
                                         <tr>
                                             <th>#</th>
-                                            <th>{translate key="plugins.generic.publicStats.submissionId"}</th>
+                                            <th>{translate key="plugins.generic.publicStats.articleTitle"}</th>
                                             <th>{translate key="plugins.generic.publicStats.dateSubmitted"}</th>
                                             <th>{translate key="plugins.generic.publicStats.datePublished"}</th>
                                             <th>{translate key="plugins.generic.publicStats.daysToPublication"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="acceptancePublicationTableBody">
-                                        {* Populated by JavaScript *}
-                                    </tbody>
+                                    <tbody id="acceptancePublicationTableBody"></tbody>
                                 </table>
                             </div>
                         </div>
@@ -1147,23 +1073,22 @@
             </div>
 
             {* Rejection rate section *}
-            <div id="rejection-rate" class="content-section" style="display: none;">
+            <div id="rejection-rate" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.rejectionRateTitle"}</h1>
                     <p class="content-subtitle">{translate key="plugins.generic.publicStats.rejectionRateDescription"}</p>
                 </div>
                 <div class="stats-grid">
                     {* Summary metric cards *}
-                    <div id="rejectionRateSummary"
-                        style="grid-column: span 2; display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;">
+                    <div id="rejectionRateSummary" class="ps-span-2 ps-grid-2 ps-gap-24">
                         {* Populated by JavaScript *}
                     </div>
 
                     {* Chart full width *}
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card ps-span-2">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.rejectionRatePercent"}</h2>
-                            <button onclick="resetChartZoom('rejectionRateChart')"
+                            <button type="button" data-reset-zoom="rejectionRateChart"
                                 class="reset-zoom-btn">{translate key="plugins.generic.publicStats.resetZoom"}</button>
                         </div>
                         <div class="card-body">
@@ -1174,7 +1099,7 @@
                     </div>
 
                     {* Table full width *}
-                    <div class="stats-card" style="grid-column: span 2;">
+                    <div class="stats-card ps-span-2">
                         <div class="card-body">
                             <div class="table-container">
                                 <table class="stats-table">
@@ -1197,7 +1122,7 @@
             </div>
 
             {* Recent top downloaded articles section *}
-            <div id="recent-downloads" class="content-section" style="display: none;">
+            <div id="recent-downloads" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.mostDownloadedArticles"}
                         {translate key="plugins.generic.publicStats.last60Days"}</h1>
@@ -1231,7 +1156,7 @@
             </div>
 
             {* Recent top viewed articles section *}
-            <div id="recent-views" class="content-section" style="display: none;">
+            <div id="recent-views" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.mostViewedArticles"}
                         {translate key="plugins.generic.publicStats.last60Days"}</h1>
@@ -1264,7 +1189,7 @@
             </div>
 
             {* Top cited articles section *}
-            <div id="top-cited" class="content-section" style="display: none;">
+            <div id="top-cited" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.topCitedArticles"}</h1>
                     <p class="content-subtitle">{translate key="plugins.generic.publicStats.rankingByCitations"}</p>
@@ -1297,7 +1222,7 @@
             </div>
 
             {* Citation Evolution Section *}
-            <div id="citation-evolution" class="content-section" style="display: none;">
+            <div id="citation-evolution" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">
                         {translate key="plugins.generic.publicStats.citationEvolution"}{if $selectedYear}
@@ -1309,7 +1234,7 @@
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.totalCitationsReceived"}
                             </h2>
-                            <button onclick="resetChartZoom('citationEvolutionChart')"
+                            <button type="button" data-reset-zoom="citationEvolutionChart"
                                 class="reset-zoom-btn">{translate key="plugins.generic.publicStats.resetZoom"}</button>
                         </div>
                         <div class="card-body">
@@ -1320,16 +1245,16 @@
                     </div>
 
                     {* Cited articles table *}
-                    <div class="stats-card" style="margin-top: 30px;">
+                    <div class="stats-card ps-mt-30">
                         <div class="card-header">
                             <h2 class="card-title" id="citedArticlesCardTitle">
                                 {translate key="plugins.generic.publicStats.topCitedArticles"}
                             </h2>
-                            <div style="text-align: right;">
-                                <label for="citedArticlesYearFilter" style="margin-right: 10px;">
+                            <div class="ps-text-right">
+                                <label for="citedArticlesYearFilter" class="ps-mr-10">
                                     {translate key="plugins.generic.publicStats.selectYear"}
                                 </label>
-                                <select id="citedArticlesYearFilter" onchange="filterCitedArticlesByYear(this.value)">
+                                <select id="citedArticlesYearFilter" data-action="filterCitedArticlesByYear">
                                     <option value="all">{translate key="plugins.generic.publicStats.allTime"}</option>
                                     {foreach from=$availableYears item=year}
                                         <option value="{$year}">{$year}</option>
@@ -1360,7 +1285,7 @@
             </div>
 
             {* Open Access statistics section *}
-            <div id="open-access-stats" class="content-section" style="display: none;">
+            <div id="open-access-stats" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.openAccessStats"}</h1>
                     <p class="content-subtitle">{translate key="plugins.generic.publicStats.oaDistribution"}</p>
@@ -1372,8 +1297,7 @@
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.overview"}</h2>
                         </div>
                         <div class="card-body">
-                            <div id="oaSummaryCards"
-                                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                            <div id="oaSummaryCards" class="ps-grid-auto">
                                 {* Populated by JavaScript *}
                             </div>
                         </div>
@@ -1396,7 +1320,7 @@
 
 
             {* Thematic profile section *}
-            <div id="thematic-profile" class="content-section" style="display: none;">
+            <div id="thematic-profile" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.thematicProfile"}</h1>
                     <p class="content-subtitle">{translate key="plugins.generic.publicStats.topResearchAreas"}</p>
@@ -1405,11 +1329,11 @@
                     <div class="stats-card">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.areaDistribution"}</h2>
-                            <div style=" text-align: right;">
-                                <label for="thematicChartLimit" style="margin-right: 10px;">
+                            <div class="ps-text-right">
+                                <label for="thematicChartLimit" class="ps-mr-10">
                                     {translate key="plugins.generic.publicStats.showTop"}
                                 </label>
-                                <select id="thematicChartLimit" onchange="updateThematicChart(this.value)">
+                                <select id="thematicChartLimit" data-action="updateThematicChart">
                                     <option value="5" selected>5</option>
                                     <option value="10">10</option>
                                     <option value="15">15</option>
@@ -1422,7 +1346,7 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 500px;">
+                            <div class="chart-container ps-chart-taller">
                                 <canvas id="thematicChart"></canvas>
                             </div>
                         </div>
@@ -1443,7 +1367,7 @@
                                             <th>{translate key="plugins.generic.publicStats.articleCount"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="thematicTableBody">
+                                    <tbody id="thematicTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -1454,7 +1378,7 @@
             </div>
 
             {* Citations by country map section *}
-            <div id="citations-map" class="content-section" style="display: none;">
+            <div id="citations-map" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.citationsByCountry"}</h1>
                     <p class="content-subtitle">{translate key="plugins.generic.publicStats.citationsByCountryDesc"}</p>
@@ -1464,19 +1388,19 @@
                         <h2 class="card-title">{translate key="plugins.generic.publicStats.citationsMapTitle"}</h2>
                         <div class="map-legend">
                             <span class="legend-item">
-                                <div class="legend-color" style="background: #ff6b6b;"></div>
+                                <div class="legend-color ps-quartile-1"></div>
                                 <span>{translate key="plugins.generic.publicStats.legend.topQuartile"}</span>
                             </span>
                             <span class="legend-item">
-                                <div class="legend-color" style="background: #4ecdc4;"></div>
+                                <div class="legend-color ps-quartile-2"></div>
                                 <span>{translate key="plugins.generic.publicStats.legend.thirdQuartile"}</span>
                             </span>
                             <span class="legend-item">
-                                <div class="legend-color" style="background: #45b7d1;"></div>
+                                <div class="legend-color ps-quartile-3"></div>
                                 <span>{translate key="plugins.generic.publicStats.legend.secondQuartile"}</span>
                             </span>
                             <span class="legend-item">
-                                <div class="legend-color" style="background: #96ceb4;"></div>
+                                <div class="legend-color ps-quartile-4"></div>
                                 <span>{translate key="plugins.generic.publicStats.legend.bottomQuartile"}</span>
                             </span>
                         </div>
@@ -1486,7 +1410,7 @@
                     </div>
                 </div>
 
-                <div class="stats-card" style="margin-top: 30px;">
+                <div class="stats-card ps-mt-30">
                     <div class="card-header">
                         <h2 class="card-title">{translate key="plugins.generic.publicStats.topCitingCountries"}</h2>
                     </div>
@@ -1500,7 +1424,7 @@
                                         <th>{translate key="plugins.generic.publicStats.citations"}</th>
                                     </tr>
                                 </thead>
-                                <tbody id="citationsMapTableBody">
+                                <tbody id="citationsMapTableBody" data-max-rows="20">
                                     {* Populated by JavaScript *}
                                 </tbody>
                             </table>
@@ -1509,12 +1433,12 @@
                 </div>
             </div>
             {* Citing journals section *}
-            <div id="citing-journals" class="content-section" style="display: none;">
+            <div id="citing-journals" class="content-section" hidden>
                 {* Year filter - same style as global year selector *}
                 <div class="year-selector-container">
                     <label
                         for="citingJournalsYearFilter">{translate key="plugins.generic.publicStats.selectYear"}</label>
-                    <select id="citingJournalsYearFilter" onchange="filterCitingJournalsByYear(this.value)">
+                    <select id="citingJournalsYearFilter" data-action="filterCitingJournalsByYear">
                         <option value="all">{translate key="plugins.generic.publicStats.allTime"}</option>
                         {* Populated by JavaScript *}
                     </select>
@@ -1531,11 +1455,11 @@
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.topCitingJournals"}
                             </h2>
-                            <div style="text-align: right;">
-                                <label for="journalsChartLimit" style="margin-right: 10px;">
+                            <div class="ps-text-right">
+                                <label for="journalsChartLimit" class="ps-mr-10">
                                     {translate key="plugins.generic.publicStats.showTop"}
                                 </label>
-                                <select id="journalsChartLimit" onchange="updateJournalsChart(this.value)">
+                                <select id="journalsChartLimit" data-action="updateJournalsChart">
                                     <option value="5" selected>5</option>
                                     <option value="10">10</option>
                                     <option value="15">15</option>
@@ -1548,35 +1472,34 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 500px;">
+                            <div class="chart-container ps-chart-taller">
                                 <canvas id="citingJournalsChart"></canvas>
                             </div>
                         </div>
                     </div>
 
                     {* Table *}
-                    <div class="stats-card" style="margin-top: 30px;">
+                    <div class="stats-card ps-mt-30">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.allCitingJournals"}
                             </h2>
                         </div>
                         <div class="card-body">
                             <div class="table-container">
-                                <table class="stats-table" id="citingJournalsTable"
-                                    style="table-layout: fixed; width: 100%;">
+                                <table class="stats-table ps-table-fixed" id="citingJournalsTable">
                                     <thead>
                                         <tr>
-                                            <th style="width: 40px;"></th>
-                                            <th style="width: 50px;">#</th>
-                                            <th style="width: 40px;"></th>
+                                            <th class="ps-th-narrow"></th>
+                                            <th class="ps-th-index">#</th>
+                                            <th class="ps-th-narrow"></th>
                                             <th>{translate key="plugins.generic.publicStats.journalName"}</th>
-                                            <th style="width: 120px;">{translate key="plugins.generic.publicStats.issn"}
+                                            <th class="ps-th-issn">{translate key="plugins.generic.publicStats.issn"}
                                             </th>
-                                            <th style="width: 80px;">
+                                            <th class="ps-th-citations">
                                                 {translate key="plugins.generic.publicStats.citations"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="citingJournalsTableBody">
+                                    <tbody id="citingJournalsTableBody" data-max-rows="50" data-rows-per-item="2">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -1585,7 +1508,7 @@
                     </div>
                 </div>
             </div>
-            <div id="author-individual-stats" class="content-section" style="display: none;">
+            <div id="author-individual-stats" class="content-section" hidden>
                 <div class="content-header">
                     <h1 class="content-title">{translate key="plugins.generic.publicStats.authorIndividualStats"}</h1>
                     <p class="content-subtitle">
@@ -1598,7 +1521,11 @@
                         <div>
                             <label
                                 for="authorSelector">{translate key="plugins.generic.publicStats.selectAuthor"}</label>
-                            <select id="authorSelector" style="width: 300px" onchange="changeAuthor(this.value)">
+                            <input type="search" id="authorSearch" class="ps-author-search" autocomplete="off"
+                                placeholder="{translate key="plugins.generic.publicStats.searchAuthor"}"
+                                aria-label="{translate key="plugins.generic.publicStats.searchAuthor"}"
+                                data-action="searchAuthor">
+                            <select id="authorSelector" data-action="changeAuthor">
                                 <option value="">{translate key="plugins.generic.publicStats.selectAuthorPlaceholder"}
                                 </option>
                                 {* Populated by JavaScript *}
@@ -1608,7 +1535,7 @@
                 </div>
 
                 {* Author info card *}
-                <div id="authorInfoCard" style="display: none;">
+                <div id="authorInfoCard" hidden>
                     <div class="stats-card">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.authorInformation"}</h2>
@@ -1622,17 +1549,15 @@
                 </div>
 
                 {* Summary statistics *}
-                <div id="authorSummarySection" style="display: none;">
-                    <div class="stats-grid"
-                        style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px;">
+                <div id="authorSummarySection" hidden>
+                    <div class="stats-grid ps-grid-auto ps-mt-20">
                         {* Total articles *}
                         <div class="stats-card">
                             <div class="card-header">
                                 <h2 class="card-title">{translate key="plugins.generic.publicStats.totalArticles"}</h2>
                             </div>
                             <div class="card-body">
-                                <div id="authorTotalArticles"
-                                    style="text-align: center; font-size: 48px; font-weight: bold; color: #8b2635;">
+                                <div id="authorTotalArticles" class="ps-figure ps-color-primary">
                                     {* Populated by JavaScript *}
                                 </div>
                             </div>
@@ -1644,8 +1569,7 @@
                                 <h2 class="card-title">{translate key="plugins.generic.publicStats.totalDownloads"}</h2>
                             </div>
                             <div class="card-body">
-                                <div id="authorTotalDownloads"
-                                    style="text-align: center; font-size: 48px; font-weight: bold; color: #36a2eb;">
+                                <div id="authorTotalDownloads" class="ps-figure ps-figure-downloads">
                                     {* Populated by JavaScript *}
                                 </div>
                             </div>
@@ -1657,8 +1581,7 @@
                                 <h2 class="card-title">{translate key="plugins.generic.publicStats.totalViews"}</h2>
                             </div>
                             <div class="card-body">
-                                <div id="authorTotalViews"
-                                    style="text-align: center; font-size: 48px; font-weight: bold; color: #4ecdc4;">
+                                <div id="authorTotalViews" class="ps-figure ps-figure-views">
                                     {* Populated by JavaScript *}
                                 </div>
                             </div>
@@ -1671,8 +1594,7 @@
                                     {translate key="plugins.generic.publicStats.avgDownloadsPerArticle"}</h2>
                             </div>
                             <div class="card-body">
-                                <div id="authorAvgDownloads"
-                                    style="text-align: center; font-size: 48px; font-weight: bold; color: #ff6b6b;">
+                                <div id="authorAvgDownloads" class="ps-figure ps-figure-avg-downloads">
                                     {* Populated by JavaScript *}
                                 </div>
                             </div>
@@ -1685,8 +1607,7 @@
                                 </h2>
                             </div>
                             <div class="card-body">
-                                <div id="authorAvgViews"
-                                    style="text-align: center; font-size: 48px; font-weight: bold; color: #45b7d1;">
+                                <div id="authorAvgViews" class="ps-figure ps-figure-avg-views">
                                     {* Populated by JavaScript *}
                                 </div>
                             </div>
@@ -1698,8 +1619,7 @@
                                 <h2 class="card-title">{translate key="plugins.generic.publicStats.totalAccesses"}</h2>
                             </div>
                             <div class="card-body">
-                                <div id="authorTotalAccesses"
-                                    style="text-align: center; font-size: 48px; font-weight: bold; color: #2ecc71;">
+                                <div id="authorTotalAccesses" class="ps-figure ps-figure-accesses">
                                     {* Populated by JavaScript *}
                                 </div>
                             </div>
@@ -1710,8 +1630,8 @@
 
 
                 {* Articles table *}
-                <div id="authorArticlesSection" style="display: none;">
-                    <div class="stats-card" style="margin-top: 30px;">
+                <div id="authorArticlesSection" hidden>
+                    <div class="stats-card ps-mt-30">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.authorArticles"}</h2>
                         </div>
@@ -1729,7 +1649,7 @@
                                             <th>{translate key="plugins.generic.publicStats.total"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="authorArticlesTableBody">
+                                    <tbody id="authorArticlesTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -1739,8 +1659,8 @@
                 </div>
 
                 {* Co-Authors section *}
-                <div id="authorCoAuthorsSection" style="display: none;">
-                    <div class="stats-card" style="margin-top: 30px;">
+                <div id="authorCoAuthorsSection" hidden>
+                    <div class="stats-card ps-mt-30">
                         <div class="card-header">
                             <h2 class="card-title">{translate key="plugins.generic.publicStats.frequentCoAuthors"}</h2>
                         </div>

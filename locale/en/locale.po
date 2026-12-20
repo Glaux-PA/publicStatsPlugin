@@ -239,6 +239,9 @@ msgid "plugins.generic.publicStats.daysToPublication"
 msgstr "Days to publication"
 
 # Decision types
+msgid "plugins.generic.publicStats.decision"
+msgstr "Decision"
+
 msgid "plugins.generic.publicStats.decision.accepted"
 msgstr "Accepted"
 
@@ -638,9 +641,6 @@ msgstr "Recent decisions"
 msgid "plugins.generic.publicStats.recentPublications"
 msgstr "Recent publications"
 
-msgid "plugins.generic.publicStats.recommendation"
-msgstr "Recommendation"
-
 msgid "plugins.generic.publicStats.researchAreas"
 msgstr "Research areas"
 
@@ -694,7 +694,7 @@ msgid "plugins.generic.publicStats.selectYear"
 msgstr "Select year:"
 
 msgid "plugins.generic.publicStats.settings.colorAffectedElements"
-msgstr "This color affects: active menu items, loading spinner, reset zoom button, metric values, table links, and export buttons."
+msgstr "This color affects: charts, author and reviewer maps, active menu items, loading spinner, reset zoom button, metric values, table links, and export buttons."
 
 msgid "plugins.generic.publicStats.settings.colorVariants"
 msgstr "Generated variants"
@@ -703,17 +703,50 @@ msgstr "Generated variants"
 msgid "plugins.generic.publicStats.settings.description"
 msgstr "Configure the public statistics plugin settings."
 
+msgid "plugins.generic.publicStats.settings.mapTileAttribution"
+msgstr "Map credits"
+
+msgid "plugins.generic.publicStats.settings.mapTileAttributionDescription"
+msgstr "Credits shown on the map, as required by the provider of the map server above. Links are allowed. Not used with OpenStreetMap."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrl"
+msgstr "Map server"
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlDescription"
+msgstr "Address of the map images, with {z}, {x} and {y}. Leave it empty to use OpenStreetMap. The browser of each visitor asks this server for the images, so the server receives their IP address."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlInvalid"
+msgstr "Enter an address that starts with http:// or https:// and contains {z}, {x} and {y}, or leave the field empty."
+
 msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "OpenAlex API key"
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKeyDescription"
-msgstr "Free key from https://openalex.org/settings/api-key. Without a key, some citation data may not load."
+msgstr "Strongly recommended. Get a free key at https://openalex.org/settings/api. Without a key, OpenAlex shares a small daily quota with every site on the same IP address, and the impact sections may stop updating."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeySaved"
+msgstr "A key is saved. Leave the field empty to keep it."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyRemove"
+msgstr "Remove the saved key"
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyInvalid"
+msgstr "The OpenAlex API key can only contain visible characters, without spaces."
 
 msgid "plugins.generic.publicStats.settings.openAlexEmail"
 msgstr "OpenAlex contact email"
 
 msgid "plugins.generic.publicStats.settings.openAlexEmailDescription"
 msgstr "Email address sent to OpenAlex only when no API key is set. Optional."
+
+msgid "plugins.generic.publicStats.settings.openAlexEmailInvalid"
+msgstr "Enter a valid OpenAlex contact email or leave the field empty."
+
+msgid "plugins.generic.publicStats.settings.recalculateImpact"
+msgstr "Impact data"
+
+msgid "plugins.generic.publicStats.settings.recalculateImpactDescription"
+msgstr "Delete the stored OpenAlex data and compute it again in the background"
 
 msgid "plugins.generic.publicStats.settings.primaryColor"
 msgstr "Primary Color"
@@ -759,9 +792,6 @@ msgstr "Statistics by section"
 
 msgid "plugins.generic.publicStats.submissionActivity"
 msgstr "Submission activity"
-
-msgid "plugins.generic.publicStats.submissionId"
-msgstr "ID"
 
 msgid "plugins.generic.publicStats.submissions"
 msgstr "Submissions"
@@ -889,16 +919,7 @@ msgstr "Annual downloads and views since journal inception"
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
 msgstr "Yearly submissions tracking. Received by submission date, declined by decision date, published by publication date."
 
-msgid "plugins.publicStats.page.description"
-msgstr "Consult public statistics and usage metrics of the journal."
-
-msgid "plugins.publicStats.page.title"
-msgstr "Journal statistics"
-
 # Page titles
-msgid "plugins.publicStats.title.key"
-msgstr "Public statistics"
-
 # ============================================================
 # LANGUAGE DISTRIBUTION
 # ============================================================
@@ -967,3 +988,12 @@ msgstr "No reviewers found for the selected period."
 
 msgid "plugins.generic.publicStats.noArticlesData"
 msgstr "No article data available"
+
+msgid "plugins.generic.publicStats.showAll"
+msgstr "Show all"
+
+msgid "plugins.generic.publicStats.searchAuthor"
+msgstr "Search author"
+
+msgid "plugins.generic.publicStats.retry"
+msgstr "Try again"

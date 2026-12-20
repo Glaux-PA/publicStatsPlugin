@@ -74,6 +74,63 @@ class ColorHelper
         ];
     }
 
+    public static function calculateChartColors(string $hex): array
+    {
+        $variants = self::calculateVariants($hex);
+        $rgb = self::hexToRgb($variants['primary']);
+        [$hue, $saturation, $lightness] = self::rgbToHsl($rgb['r'], $rgb['g'], $rgb['b']);
+
+        $start = min($lightness, 0.6);
+        $hueDistance = abs($hue - 204);
+        $isBlue = $saturation > 0.15 && min($hueDistance, 360 - $hueDistance) < 35;
+
+        return [
+            'primary' => $variants['primary'],
+            'dark' => $variants['dark'],
+            'secondary' => $isBlue ? '#f39c12' : '#36a2eb',
+            'scale' => array_map(
+                fn(float $step) => self::hslToHex($hue, $saturation, $start + (0.92 - $start) * $step),
+                [0, 0.3, 0.53, 0.73, 0.92]
+            ),
+        ];
+    }
+
+    private static function rgbToHsl(int $r, int $g, int $b): array
+    {
+        [$r, $g, $b] = [$r / 255, $g / 255, $b / 255];
+        $max = max($r, $g, $b);
+        $min = min($r, $g, $b);
+        $delta = $max - $min;
+        $lightness = ($max + $min) / 2;
+
+        if ($delta < 0.00001) {
+            return [0.0, 0.0, $lightness];
+        }
+
+        $hue = match ($max) {
+            $r => ($g - $b) / $delta,
+            $g => ($b - $r) / $delta + 2,
+            default => ($r - $g) / $delta + 4,
+        };
+
+        return [
+            fmod($hue * 60 + 360, 360),
+            $delta / (1 - abs(2 * $lightness - 1)),
+            $lightness,
+        ];
+    }
+
+    private static function hslToHex(float $hue, float $saturation, float $lightness): string
+    {
+        $amplitude = $saturation * min($lightness, 1 - $lightness);
+        $channel = function (int $offset) use ($hue, $lightness, $amplitude): int {
+            $k = fmod($offset + $hue / 30, 12);
+            return (int) round(255 * ($lightness - $amplitude * max(-1, min($k - 3, 9 - $k, 1))));
+        };
+
+        return self::rgbToHex($channel(0), $channel(8), $channel(4));
+    }
+
     /** @return array|null RGB array [r, g, b] or null if invalid */
     public static function hexToRgb(string $hex): ?array
     {

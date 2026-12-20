@@ -17,24 +17,16 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats\services;
 
-use APP\facades\Repo;
-use PKP\submission\PKPSubmission;
-use Illuminate\Support\Facades\Cache;
+use Carbon\Carbon;
+use APP\core\Application;
+use Illuminate\Support\Facades\DB;
+use PKP\facades\Locale;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use APP\plugins\generic\publicStats\classes\CachesOnce;
 
 abstract class BaseStatsService
 {
     use CachesOnce;
-
-    protected function getPublishedSubmissions(int $contextId): iterable
-    {
-        return Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
-            ->getMany();
-    }
 
     protected function getDateRange(?string $dateStart = null, ?string $dateEnd = null): array
     {
@@ -44,13 +36,95 @@ abstract class BaseStatsService
         ];
     }
 
-    protected function formatDateForDB(string $date): string
+    public function firstYear(int $contextId): int
     {
-        return date('Ymd', strtotime($date));
+        return $this->cachedOnce(
+            "first_year_{$contextId}",
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 24,
+            function () use ($contextId) {
+                $dates = array_filter([
+                    DB::table('submissions')->where('context_id', $contextId)->where('submission_progress', '')->min('date_submitted'),
+                    DB::table('metrics_context')->where('context_id', $contextId)->min('date'),
+                ]);
+                $currentYear = (int) date('Y');
+                $year = $dates ? (int) substr((string) min($dates), 0, 4) : $currentYear;
+
+                return max(PublicStatsConstants::MIN_YEAR, min($year, $currentYear));
+            }
+        );
     }
 
-    protected function isEmpty($data): bool
+    public function yearRange(int $contextId, ?string $year): array
     {
-        return $data === null || (is_array($data) && empty($data));
+        return [
+            'start' => ($year ?? $this->firstYear($contextId)) . '0101',
+            'end' => $year ? $year . '1231' : date('Ymd', strtotime('yesterday')),
+        ];
+    }
+
+    protected function monthLabel(int $timestamp): string
+    {
+        return Carbon::createFromTimestamp($timestamp)->locale(Locale::getLocale())->isoFormat('MMM YYYY');
+    }
+
+    protected function resolveTitles(array $submissionIds): array
+    {
+        $submissionIds = array_values(array_unique(array_filter(array_map('intval', $submissionIds))));
+        if (empty($submissionIds)) {
+            return [];
+        }
+
+        $request = Application::get()->getRequest();
+        $precedence = [
+            Locale::getLocale(),
+            null,
+            $request?->getContext()?->getPrimaryLocale(),
+            $request?->getSite()?->getPrimaryLocale(),
+        ];
+
+        $rows = DB::table('submissions as s')
+            ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+            ->join('publication_settings as ps', 'ps.publication_id', '=', 'p.publication_id')
+            ->whereIn('ps.setting_name', ['title', 'prefix'])
+            ->whereIn('s.submission_id', $submissionIds)
+            ->select('s.submission_id', 's.locale as submission_locale', 'ps.setting_name', 'ps.locale', 'ps.setting_value')
+            ->get();
+
+        $data = [];
+        foreach ($rows as $row) {
+            $id = (int) $row->submission_id;
+            $data[$id]['submissionLocale'] = $row->submission_locale;
+            $data[$id][$row->setting_name][$row->locale] = $row->setting_value;
+        }
+
+        $titles = [];
+        foreach ($data as $id => $entry) {
+            $candidates = $entry['title'] ?? [];
+            $locales = array_filter(array_unique(array_map(fn($locale) => $locale ?? $entry['submissionLocale'], $precedence)));
+            $usedLocale = null;
+            foreach ($locales as $locale) {
+                if (!empty($candidates[$locale])) {
+                    $usedLocale = $locale;
+                    break;
+                }
+            }
+            if ($usedLocale === null) {
+                foreach ($candidates as $locale => $value) {
+                    if (!empty($value)) {
+                        $usedLocale = $locale;
+                        break;
+                    }
+                }
+            }
+            if ($usedLocale === null) {
+                continue;
+            }
+
+            $title = htmlspecialchars_decode(strip_tags((string) $candidates[$usedLocale]));
+            $prefix = $entry['prefix'][$usedLocale] ?? null;
+            $titles[$id] = $prefix ? $prefix . ' ' . $title : $title;
+        }
+
+        return $titles;
     }
 }

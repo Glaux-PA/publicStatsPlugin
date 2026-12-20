@@ -31,6 +31,7 @@ use PKP\core\PKPRequest;
 use PKP\facades\Locale;
 use PKP\submission\PKPSubmission;
 use PKP\userGroup\UserGroup;
+use APP\plugins\generic\publicStats\helpers\StatsAggregationHelper;
 
 class AuthorStatsService extends BaseStatsService
 {
@@ -56,7 +57,7 @@ class AuthorStatsService extends BaseStatsService
             'id'          => $authorIds[0],
             'fullName'    => $entry['name'],
             'affiliation' => $entry['affiliation'] ?? null,
-            'country'     => $entry['country'] ?? null,
+            'country'     => $this->countryName($entry['country'] ?? null),
             'orcid'       => $entry['orcid'] ?? null,
         ];
 
@@ -160,6 +161,7 @@ class AuthorStatsService extends BaseStatsService
                 if (!isset($authorMap[$key])) {
                     $authorMap[$key] = [
                         'name'        => $author->getFullName(),
+                        'matchName'   => $this->matchName($author),
                         'email'       => $author->getEmail(),
                         'affiliation' => $author->getLocalizedAffiliationNamesAsString(),
                         'orcid'       => $author->getOrcid(),
@@ -181,6 +183,11 @@ class AuthorStatsService extends BaseStatsService
                     $authorMap[$key]['name'] = $author->getFullName();
                 }
 
+                $matchName = $this->matchName($author);
+                if (strlen($matchName) > strlen($authorMap[$key]['matchName'])) {
+                    $authorMap[$key]['matchName'] = $matchName;
+                }
+
                 if (empty($authorMap[$key]['email']) && !empty($author->getEmail())) {
                     $authorMap[$key]['email'] = $author->getEmail();
                 }
@@ -198,7 +205,20 @@ class AuthorStatsService extends BaseStatsService
         $authorMap = $this->mergeByOrcid($authorMap);
         $authorMap = $this->mergeSimilarAuthorsWithoutEmail($authorMap);
 
-        return $authorMap;
+        return $this->withPublicKeys($authorMap);
+    }
+
+    private function withPublicKeys(array $authorMap): array
+    {
+        $result = [];
+        foreach ($authorMap as $key => $entry) {
+            if (str_starts_with($key, 'name_email:')) {
+                $key = 'author:' . min($entry['ids']);
+            }
+            $result[$key] = $entry;
+        }
+
+        return $result;
     }
 
     public function getAuthorsForContext(int $contextId, int $minPublications = 1): array
@@ -221,11 +241,24 @@ class AuthorStatsService extends BaseStatsService
             }
         }
 
-        usort($result, fn($a, $b) => strcmp($a['name'], $b['name']));
+        StatsAggregationHelper::sortByName($result, 'name');
 
         return $result;
     }
     
+    private function matchName($author): string
+    {
+        $name = trim($author->getFullName(true, false, $author->getDefaultLocale()));
+        if ($name !== '') {
+            return $name;
+        }
+
+        $names = array_filter(array_map('trim', $author->getFullNames()));
+        ksort($names);
+
+        return (string) reset($names);
+    }
+
     private function createAuthorKey($author): string
     {
         $orcid = $author->getOrcid();
@@ -233,7 +266,7 @@ class AuthorStatsService extends BaseStatsService
             return 'orcid:' . $this->normalizeOrcid($orcid);
         }
         
-        $name = $this->normalizeString($author->getFullName());
+        $name = $this->normalizeString($this->matchName($author));
         $emailRaw = $author->getEmail() ?? '';
 
         if (!empty($emailRaw)) {
@@ -352,7 +385,7 @@ class AuthorStatsService extends BaseStatsService
             foreach ($noEmailGroups as $key2 => $group2) {
                 if ($key1 === $key2 || in_array($key2, $processed)) continue;
                 
-                if ($this->areNamesSimilar($group1['name'], $group2['name'])) {
+                if ($this->areNamesSimilar($group1['matchName'], $group2['matchName'])) {
                     $mergedGroup['ids'] = array_merge($mergedGroup['ids'], $group2['ids']);
                     $mergedGroup['submissionIds'] = array_merge($mergedGroup['submissionIds'], $group2['submissionIds']);
                     
@@ -676,5 +709,13 @@ class AuthorStatsService extends BaseStatsService
             'coAuthors' => [],
             'sections' => []
         ];
+    }
+
+    private function countryName(?string $code): ?string
+    {
+        if (!$code) {
+            return null;
+        }
+        return Locale::getCountries()->getByAlpha2($code)?->getLocalName() ?? $code;
     }
 }

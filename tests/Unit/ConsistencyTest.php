@@ -140,4 +140,61 @@ final class ConsistencyTest extends TestCase
             (string) file_get_contents(self::pluginPath('CHANGELOG.md'))
         );
     }
+
+    public function testCacheCountersAlwaysExpire(): void
+    {
+        foreach (['', 'classes', 'controllers', 'controllers/traits', 'services', 'helpers', 'jobs'] as $directory) {
+            foreach (glob(self::pluginPath(trim($directory . '/*.php', '/'))) as $file) {
+                $this->assertDoesNotMatchRegularExpression('/Cache::(?:increment|decrement|forever)\(/', (string) file_get_contents($file), basename($file));
+            }
+        }
+    }
+
+    public function testThePageHasNoInlineHandlersOrStyles(): void
+    {
+        $files = array_merge(
+            [self::pluginPath('templates/publicStats.tpl')],
+            glob(self::pluginPath('templates/js/*.js'))
+        );
+        foreach ($files as $file) {
+            $this->assertDoesNotMatchRegularExpression('/<[a-z][^>]*\s(?:on[a-z]+|style)\s*=\s*["\']/i', (string) file_get_contents($file), basename($file));
+        }
+    }
+
+    public function testEveryActionOfTheTemplateExists(): void
+    {
+        $template = (string) file_get_contents(self::pluginPath('templates/publicStats.tpl'));
+        $script = (string) file_get_contents(self::pluginPath('templates/js/statistics.js'));
+        $actions = substr($script, (int) strpos($script, 'const Actions'));
+
+        preg_match_all('/data-action="(\w+)"/', $template, $matches);
+        $this->assertNotEmpty($matches[1]);
+        foreach ($matches[1] as $action) {
+            $this->assertMatchesRegularExpression('/^    ' . $action . '\(/m', $actions);
+        }
+
+        preg_match_all('/data-reset-zoom="(\w+)"/', $template, $matches);
+        foreach ($matches[1] as $canvas) {
+            $this->assertStringContainsString('<canvas id="' . $canvas . '"', $template);
+        }
+    }
+
+    public static function mapTileUrls(): array
+    {
+        return [
+            'default' => [PublicStatsConstants::DEFAULT_MAP_TILE_URL, true],
+            'subdomains, retina and key' => ['https://{s}.example.org/{z}/{x}/{y}{r}.png?key=a1-B2', true],
+            'without y' => ['https://example.org/{z}/{x}.png', false],
+            'unknown placeholder' => ['https://example.org/{z}/{x}/{y}.{ext}', false],
+            'javascript' => ['javascript:alert(1)//{z}{x}{y}', false],
+            'quotes' => ['https://example.org/{z}/{x}/{y}.png"onerror="x', false],
+            'spaces' => ['https://example.org/{z}/{x}/ {y}.png', false],
+        ];
+    }
+
+    #[DataProvider('mapTileUrls')]
+    public function testMapTileUrlPattern(string $url, bool $valid): void
+    {
+        $this->assertSame($valid, preg_match(PublicStatsConstants::MAP_TILE_URL_PATTERN, $url) === 1);
+    }
 }

@@ -48,6 +48,12 @@ ojs/
             └── version.xml
 ```
 
+> **Important:** the folder must be named `publicStats`. With any other name, OJS does not find the plugin. To clone it:
+>
+> ```
+> git clone -b stable-3_5_0 https://github.com/Glaux-PA/publicStatsPlugin.git plugins/generic/publicStats
+> ```
+
 ### Step 2: Enable the Plugin
 
 1. Log in to your OJS installation as an administrator
@@ -76,9 +82,11 @@ ojs/
 
 #### About the OpenAlex API key
 
-OpenAlex now works with API keys. The key is free: get it at [openalex.org](https://openalex.org/settings/api-key) and paste it in the plugin settings.
+A key is strongly recommended. It is free: get it at [openalex.org](https://openalex.org/settings/api) and paste it in the plugin settings.
 
-Without a key the plugin still works, but OpenAlex allows far fewer requests per day, so the Impact sections may stay incomplete on large journals.
+Without a key, the daily limit is low and the Impact sections may stay incomplete.
+
+The saved key is not shown again in the settings. Leave the field empty to keep it.
 
 ### Step 4: Add Navigation Menu Link
 
@@ -127,27 +135,27 @@ Features powered by OpenAlex:
 
 Aggregated results are cached for 7 days; only the initial computation is expensive.
 
-Building these aggregates over a whole journal can take several minutes on large catalogues, so the plugin runs the work on the OJS background-jobs queue. The Impact sections (top cited, citation evolution, open access stats, thematic profile, citations map, citing journals) and the citation/OA counters on the overview will display a loading placeholder while that happens; subsequent visits read straight from cache. The CSV-only `citing institutions` export goes through the same queue, so the first export request will also wait for the worker.
+Building these aggregates over a whole journal can take several minutes on large catalogues, so the plugin runs the work on the OJS background-jobs queue. The Impact sections (top cited, citation evolution, open access stats, thematic profile, citations map, citing journals) and the citation/OA counters on the overview will display a loading placeholder while that happens; subsequent visits read straight from cache.
 
 #### Background queue: required only for the Impact sections
 
-The six Impact sections (plus the OpenAlex counters on the overview) need an active queue worker. Everything else in the plugin (usage stats, editorial, geographic, reviewer list, language trends, author dashboard, etc.) is computed on demand inside the HTTP request and cached locally, so it works without a worker.
+The Impact sections are computed by background jobs. The rest of the plugin does not need them.
 
-The simplest way to activate a worker in OJS is the bundled Acron plugin:
+By default, OJS runs these jobs during normal visits, so no setup is needed. On busy sites, it is better to use a cron job and turn this off:
 
-1. Go to Settings > Website > Plugins > Generic Plugins.
-2. Find Acron and tick its checkbox.
-3. From then on, Acron will dispatch pending jobs on every HTTP request to the journal.
-
-If Acron is not a good fit (very low traffic, or you'd rather run a dedicated worker), add a cron entry on the server:
-
-```bash
-* * * * * php /path/to/ojs/tools/jobs.php run
+```ini
+; config.inc.php
+[queues]
+job_runner = Off
 ```
 
-You only need one of the two.
+```bash
+* * * * * php /path/to/ojs/lib/pkp/tools/jobs.php run
+```
 
-If you don't plan to run any worker, open the plugin settings and disable the six Impact subsections. The rest of the dashboard keeps working untouched. The OpenAlex counters on the overview will still try to compute on first load and stay on "computing…"; disable them via settings if you want them gone.
+If the jobs never run, the Impact sections stay on "computing…". You can disable them in the settings.
+
+If OpenAlex fails, the plugin tries again after 30 minutes. You can also recalculate the data from the settings.
 
 To check whether jobs are actually being processed, look at the OJS `jobs` table in the database. If rows accumulate and never disappear, no worker is running.
 
@@ -166,7 +174,7 @@ Two subsections, **Reviewer list** and **Individual author statistics**, publish
 
 ### Customization
 
-The interface color theme is configurable from the plugin settings. The chosen color applies to active sidebar items, the loading indicator, reset-zoom buttons, metric values, table links and export buttons. The form previews the four shades derived from your choice (light, primary, dark, darker).
+You can choose the main color in the plugin settings. It is used in the charts, maps, menu and buttons.
 
 ## Usage
 
@@ -256,15 +264,15 @@ The dashboard JS is split across seven files in `templates/js/`:
 | `statistics-impact.js`  | Author dashboard + Impact (OpenAlex) renderers |
 | `statistics.js`         | Orchestrator: navigation, year changes, init   |
 
-Each module attaches itself to `window.PublicStats.*`; the orchestrator picks them up and wires section navigation. The load order is enforced from `PublicStatisticsHandler::setupAssets()`.
+`statistics-helpers.js` creates `window.PublicStats`, and the other modules attach to it. The load order is enforced from `PublicStatisticsHandler::setupAssets()`.
 
 ### Adding a new section
 
 1. Add the subsection id to `PublicStatsConstants::SUBSECTIONS` under the right group.
 2. Implement the data layer in `services/` (one method per metric, returning plain arrays).
-3. Add an endpoint method on the relevant trait in `controllers/traits/` (article rankings, editorial, author/reviewer or impact). The handler picks up traits via `use ...Trait;`, so the new method is wired automatically.
+3. Add an endpoint method on the relevant trait in `controllers/traits/` (article rankings, editorial, author/reviewer or impact). The handler picks up traits via `use ...Trait;`, so the new method is wired automatically. Use `$this->respond()` to build the response.
 4. Register an `API.get<Foo>` wrapper in `statistics-api.js` and a renderer (chart, map or table) in the matching frontend module.
-5. Add the sidebar item and the content section to `templates/publicStats.tpl`, plus a handler entry in `Navigation.initializeSectionContent` (`statistics.js`). If the new section needs an i18n string in JS, add it to the bag built by `PublicStatisticsHandler::buildJsI18nJson()`.
+5. Add the sidebar item and the content section to `templates/publicStats.tpl`, plus a handler entry in `Navigation.initializeSectionContent` (`statistics.js`). Use `data-action` instead of inline handlers. If the new section needs an i18n string in JS, add it to the array built by `PublicStatisticsHandler::buildJsI18n()`.
 6. Add translation keys to `locale/<code>/locale.po` for each supported language.
 7. If the data is expensive to compute (per-DOI OpenAlex calls or similar), wire it through the chunked-job pattern instead: add a `TYPE_*` constant to `ComputeOpenAlexAggregateJob`, register it in `CHUNKED_TYPES`, and expose the wrapper via `readOrAdvanceChunked`.
 8. Run the [tests](#tests).

@@ -20,7 +20,6 @@ namespace APP\plugins\generic\publicStats\services;
 use Illuminate\Support\Facades\DB;
 use PKP\submission\PKPSubmission;
 use PKP\decision\Decision;
-use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use APP\plugins\generic\publicStats\services\BaseStatsService;
 
 class EditorialStatsService extends BaseStatsService
@@ -58,7 +57,7 @@ class EditorialStatsService extends BaseStatsService
 
     public function getAnnualStats(int $contextId): array
     {
-        $startYear = PublicStatsConstants::MIN_YEAR;
+        $startYear = $this->firstYear($contextId);
         $endYear = (int)date('Y');
 
         $annualStats = $this->aggregate(
@@ -81,7 +80,7 @@ class EditorialStatsService extends BaseStatsService
             $monthKey = date('Y-m', $currentTime);
             $monthlyStats[$monthKey] = [
                 'month' => $monthKey,
-                'label' => date('M Y', $currentTime),
+                'label' => $this->monthLabel($currentTime),
                 'received' => 0,
                 'declined' => 0,
                 'published' => 0,

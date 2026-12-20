@@ -18,10 +18,6 @@ declare(strict_types=1);
 namespace APP\plugins\generic\publicStats\classes;
 
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
-use Illuminate\Support\Facades\DB;
-use PKP\core\PKPRequest;
-use PKP\submission\PKPSubmission;
-use APP\facades\Repo;
 
 class InputValidator
 {
@@ -71,61 +67,6 @@ class InputValidator
     }
 
     /**
-     * @return int Value clamped to [$min, $max], or $default when input is absent/invalid.
-     */
-    public static function validatePositiveInt(
-        string|int|null $value,
-        int $default = 1,
-        int $min = 1,
-        int $max = 1000
-    ): int {
-        if ($value === null || $value === '') {
-            return $default;
-        }
-
-        if (is_string($value) && !ctype_digit($value)) {
-            return $default;
-        }
-
-        $intValue = (int)$value;
-
-        return max($min, min($max, $intValue));
-    }
-
-    /**
-     * @return int|null Validated submission ID belonging to $request's context, or null.
-     */
-    public static function validateSubmissionId(PKPRequest $request, ?string $submissionId): ?int
-    {
-        if ($submissionId === null || $submissionId === '') {
-            return null;
-        }
-
-        if (!ctype_digit($submissionId)) {
-            return null;
-        }
-
-        $submissionIdInt = (int)$submissionId;
-        $contextId = $request->getContext()?->getId();
-
-        if (!$contextId) {
-            return null;
-        }
-
-        $submission = Repo::submission()->get($submissionIdInt);
-
-        if (!$submission || $submission->getData('contextId') !== $contextId) {
-            return null;
-        }
-
-        if ((int) $submission->getData('status') !== PKPSubmission::STATUS_PUBLISHED) {
-            return null;
-        }
-
-        return $submissionIdInt;
-    }
-
-    /**
      * Validates the structured author keys produced by AuthorStatsService::createAuthorKey().
      * Accepted shapes:
      *   orcid:0000-0002-1234-5678
@@ -150,6 +91,7 @@ class InputValidator
         // Unicode-aware so non-ASCII names pass; control chars, quotes, slashes, etc. are rejected.
         $patterns = [
             '/^orcid:\d{4}-\d{4}-\d{4}-\d{3}[\dXx]$/',
+            '/^author:\d+$/',
             '/^name_email:[\p{L}\p{N}_]+__[\p{L}\p{N}]+$/u',
             '/^name_only:[\p{L}\p{N}_]+$/u',
         ];

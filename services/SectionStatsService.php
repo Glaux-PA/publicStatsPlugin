@@ -21,6 +21,7 @@ use APP\core\Services;
 use APP\statistics\StatisticsHelper;
 use APP\core\Application;
 use APP\facades\Repo;
+use Illuminate\Support\Facades\DB;
 use APP\plugins\generic\publicStats\services\BaseStatsService;
 use APP\plugins\generic\publicStats\helpers\StatsAggregationHelper;
 
@@ -48,11 +49,22 @@ class SectionStatsService extends BaseStatsService
             array_merge($baseParams, ['assocTypes' => [Application::ASSOC_TYPE_SUBMISSION]])
         );
 
-        return StatsAggregationHelper::aggregateBySection(
-            $downloadRecords,
-            $viewRecords,
-            $contextId
-        );
+        $sectionBySubmission = DB::table('submissions as s')
+            ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+            ->where('s.context_id', $contextId)
+            ->whereNotNull('p.section_id')
+            ->pluck('p.section_id', 's.submission_id')
+            ->map(fn($id) => (int) $id)
+            ->all();
+
+        $sections = [];
+        foreach (Repo::section()->getCollector()->filterByContextIds([$contextId])->getMany() as $section) {
+            $sections[$section->getId()] = [
+                'sectionId' => $section->getId(),
+                'sectionTitle' => $section->getLocalizedTitle(),
+            ];
+        }
+
+        return StatsAggregationHelper::aggregate($downloadRecords, $viewRecords, $sectionBySubmission, $sections);
     }
-    
 }

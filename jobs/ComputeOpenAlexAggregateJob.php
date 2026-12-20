@@ -10,8 +10,7 @@
  * @class ComputeOpenAlexAggregateJob
  * @ingroup plugins_generic_publicStats
  *
- * @brief Background job for OpenAlex aggregates. Single-shot for citing
- *        journals/institutions, chunked for everything else under CHUNKED_TYPES.
+ * @brief Background job that computes OpenAlex aggregates in chunks.
  */
 
 declare(strict_types=1);
@@ -20,6 +19,7 @@ namespace APP\plugins\generic\publicStats\jobs;
 
 use APP\core\Application;
 use APP\plugins\generic\publicStats\services\EnrichedStatsService;
+use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use APP\plugins\generic\publicStats\services\OpenAlexService;
 use Illuminate\Support\Facades\Cache;
 use PKP\jobs\BaseJob;
@@ -27,28 +27,26 @@ use PKP\plugins\PluginRegistry;
 
 class ComputeOpenAlexAggregateJob extends BaseJob
 {
-    public const TYPE_ENRICH_CONTEXT = 'enrich_context';
-    public const TYPE_CITING_JOURNALS = 'citing_journals';
-    public const TYPE_CITING_INSTITUTIONS = 'citing_institutions';
+    public const TYPE_CITING_JOURNALS = 'citing_journals_chunked';
     public const TYPE_OPEN_ACCESS_STATS = 'open_access_stats';
     public const TYPE_THEMATIC_PROFILE = 'thematic_profile';
     public const TYPE_CITATION_EVOLUTION = 'citation_evolution';
     public const TYPE_TOP_CITED = 'top_cited';
     public const TYPE_CITATIONS_BY_COUNTRY = 'citations_by_country';
 
-    public int $timeout = 600;
-
-    /** @var int BaseJob declares $tries untyped. */
-    public $tries = 2;
-
-    private const CHUNKED_TYPES = [
-        self::TYPE_ENRICH_CONTEXT,
+    public const TYPES = [
+        self::TYPE_CITING_JOURNALS,
         self::TYPE_OPEN_ACCESS_STATS,
         self::TYPE_THEMATIC_PROFILE,
         self::TYPE_CITATION_EVOLUTION,
         self::TYPE_TOP_CITED,
         self::TYPE_CITATIONS_BY_COUNTRY,
     ];
+
+    public int $timeout = 600;
+
+    /** @var int BaseJob declares $tries untyped. */
+    public $tries = 2;
 
     protected int $contextId;
     protected string $type;
@@ -68,30 +66,8 @@ class ComputeOpenAlexAggregateJob extends BaseJob
         app()->instance(OpenAlexService::class, $openAlexService);
         $enrichedService = app(EnrichedStatsService::class);
 
-        $keepLock = false;
-        try {
-            if (in_array($this->type, self::CHUNKED_TYPES, true)) {
-                $keepLock = $this->handleChunked($openAlexService, $enrichedService);
-                return;
-            }
-
-            $data = match ($this->type) {
-                self::TYPE_CITING_JOURNALS     => $openAlexService->getCitingJournalsSync($this->contextId),
-                self::TYPE_CITING_INSTITUTIONS => $openAlexService->getCitingInstitutionsSync($this->contextId),
-                default => throw new \InvalidArgumentException("Unknown aggregate type: {$this->type}"),
-            };
-
-            Cache::put(
-                OpenAlexService::cacheKeyFor($this->type, $this->contextId),
-                $data,
-                OpenAlexService::aggregateCacheTtl()
-            );
-
-            $openAlexService->putResult($this->type, $this->contextId, $data);
-        } finally {
-            if (!$keepLock) {
-                Cache::forget(OpenAlexService::lockKeyFor($this->type, $this->contextId));
-            }
+        if (!$this->handleChunked($openAlexService, $enrichedService)) {
+            Cache::forget(OpenAlexService::lockKeyFor($this->type, $this->contextId));
         }
     }
 
@@ -110,19 +86,22 @@ class ComputeOpenAlexAggregateJob extends BaseJob
         Cache::put(
             OpenAlexService::lockKeyFor($this->type, $this->contextId),
             1,
-            300
+            PublicStatsConstants::JOB_LOCK_TTL
         );
 
         try {
             $newState = match ($this->type) {
-                self::TYPE_ENRICH_CONTEXT       => $enrichedService->enrichContextStatisticsChunk($this->contextId, $state),
                 self::TYPE_OPEN_ACCESS_STATS    => $enrichedService->getOpenAccessStatsChunk($this->contextId, $state),
                 self::TYPE_THEMATIC_PROFILE     => $enrichedService->getThematicProfileChunk($this->contextId, $state),
                 self::TYPE_CITATION_EVOLUTION   => $enrichedService->getCitationEvolutionChunk($this->contextId, $state),
                 self::TYPE_TOP_CITED            => $enrichedService->getTopCitedArticlesChunk($this->contextId, $state),
                 self::TYPE_CITATIONS_BY_COUNTRY => $enrichedService->getCitationsByCountryChunk($this->contextId, $state),
+                self::TYPE_CITING_JOURNALS      => $enrichedService->getCitingJournalsChunk($this->contextId, $state),
                 default => throw new \InvalidArgumentException("Unknown chunked type: {$this->type}"),
             };
+            if ($openAlexService->isUnavailable()) {
+                throw new \RuntimeException('OpenAlex unavailable, the chunk will be retried');
+            }
         } catch (\Throwable $e) {
             // Persist progress before the retry.
             $openAlexService->putChunkedState($this->type, $this->contextId, $state);
@@ -142,6 +121,11 @@ class ComputeOpenAlexAggregateJob extends BaseJob
         }
 
         return false;
+    }
+
+    public function failed(\Throwable $e): void
+    {
+        OpenAlexService::markFailed($this->type, $this->contextId);
     }
 
     private function resolveContactEmail(): ?string

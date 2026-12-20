@@ -2,18 +2,20 @@
  * Public Statistics - API client + export helpers.
  *
  * Registers window.PublicStats.API (endpoint wrappers) and
- * window.PublicStats.Export (per-section export buttons + global menu).
+ * window.PublicStats.Export (per-section export buttons).
  *
- * Depends on globals defined in publicStats.tpl: statsData, i18n.
+ * Depends on statistics-helpers.js.
  */
 (function () {
   "use strict";
 
-  const PS = (window.PublicStats = window.PublicStats || {});
+  const PS = window.PublicStats;
+  const { config, i18n, state, data: statsData } = PS;
 
   const API = {
     baseUrl:
-      window.location.origin + window.location.pathname.replace("/total", ""),
+      window.location.origin +
+      new URL(config.baseUrl, window.location.href).pathname,
 
     // Token bumped by callers to invalidate in-flight fetches; fetchData
     // throws STALE_REQUEST if the token changes mid-request.
@@ -44,6 +46,7 @@
           stale.code = "STALE_REQUEST";
           throw stale;
         }
+        if (data && data.is_computing) this.isComputing = true;
         return data;
       } catch (error) {
         if (error.code === "STALE_REQUEST") throw error;
@@ -425,6 +428,10 @@
       this.exportCsv("exportFirstDecision", year ? { year } : {});
     },
 
+    exportReviewerList(year = null) {
+      this.exportCsv("exportReviewerList", year ? { year } : {});
+    },
+
     exportAcceptancePublication(year = null) {
       this.exportCsv("exportAcceptancePublication", year ? { year } : {});
     },
@@ -473,49 +480,33 @@
       btn.className = "export-csv-btn";
       btn.innerHTML = `${icon} ${label}`;
       btn.onclick = onClick;
-      btn.title = i18n.exportCsv || "Export to CSV";
+      btn.title = i18n.exportCsv;
       return btn;
     },
 
-    addToSection(sectionId, exportType, params = {}) {
+    addToSection(sectionId, exportType, getParams) {
       const section = document.getElementById(sectionId);
-      if (!section) return;
-
-      const header = section.querySelector(
-        ".content-title, .section-header, h2, h3",
-      );
-      if (!header) return;
-
-      if (header.querySelector(".export-csv-btn")) return;
-      if (
-        header.parentElement &&
-        header.parentElement.querySelector(".export-csv-btn")
-      )
-        return;
+      const title = section && section.querySelector(".content-title");
+      if (!title || section.querySelector(".export-csv-btn")) return;
 
       const exportFn = API["export" + exportType];
-      if (!exportFn) {
-        console.warn(`Export function export${exportType} not found`);
-        return;
-      }
+      if (!exportFn) return;
 
-      const btn = this.createButton(i18n.exportCsv || "CSV", () =>
-        exportFn.call(API, params.year, params.limit),
-      );
+      const btn = this.createButton(i18n.exportCsv, () => {
+        const params = getParams();
+        exportFn.call(API, params.year, params.limit);
+      });
 
-      if (!header.style.display || header.style.display !== "flex") {
-        header.style.display = "flex";
-        header.style.justifyContent = "space-between";
-        header.style.alignItems = "center";
-        header.style.flexWrap = "wrap";
-        header.style.gap = "10px";
-      }
-      header.appendChild(btn);
+      const row = document.createElement("div");
+      row.className = "ps-title-row";
+      title.replaceWith(row);
+      row.append(title, btn);
     },
 
     initializeExportButtons() {
-      const currentYear =
-        document.getElementById("yearSelector")?.value || null;
+      const currentYear = () => state.year || null;
+      const reviewerListYear = () =>
+        document.getElementById("reviewerListYearFilter")?.value || null;
 
       const exportMap = {
         "monthly-trends": { type: "Monthly", params: { year: currentYear } },
@@ -539,6 +530,10 @@
           params: { year: currentYear },
         },
         "editorial-annual": { type: "EditorialAnnual" },
+        "reviewer-list": {
+          type: "ReviewerList",
+          params: { year: reviewerListYear },
+        },
         "authors-by-country": { type: "AuthorsByCountry" },
         "authors-by-institution": { type: "AuthorsByInstitution" },
         "reviewers-by-country": { type: "ReviewersByCountry" },
@@ -563,182 +558,13 @@
         },
       };
 
-      const enabled = Array.isArray(window.enabledSubsections)
-        ? window.enabledSubsections
-        : null;
-
-      Object.entries(exportMap).forEach(([sectionId, config]) => {
-        if (enabled && !enabled.includes(sectionId)) return;
-        this.addToSection(sectionId, config.type, config.params || {});
+      Object.entries(exportMap).forEach(([sectionId, item]) => {
+        if (!config.enabledSubsections.includes(sectionId)) return;
+        this.addToSection(sectionId, item.type, () => {
+          const params = item.params || {};
+          return { ...params, year: params.year ? params.year() : null };
+        });
       });
-    },
-
-    isMobile() {
-      return window.innerWidth <= 768;
-    },
-
-    createOverlay() {
-      const overlay = document.createElement("div");
-      overlay.className = "export-menu-overlay";
-      overlay.onclick = () => this.closeDropdown();
-      return overlay;
-    },
-
-    closeDropdown() {
-      const dropdown = document.querySelector(".export-menu-dropdown");
-      const overlay = document.querySelector(".export-menu-overlay");
-
-      if (dropdown) {
-        dropdown.style.display = "none";
-      }
-      if (overlay) {
-        overlay.remove();
-      }
-    },
-
-    toggleDropdown(dropdown) {
-      const isVisible = dropdown.style.display === "block";
-
-      if (isVisible) {
-        this.closeDropdown();
-      } else {
-        dropdown.style.display = "block";
-
-        if (this.isMobile()) {
-          const existingOverlay = document.querySelector(
-            ".export-menu-overlay",
-          );
-          if (!existingOverlay) {
-            document.body.appendChild(this.createOverlay());
-          }
-        }
-      }
-    },
-
-    createExportMenu() {
-      const menu = document.createElement("div");
-      menu.className = "export-menu";
-      menu.innerHTML = `
-                <button class="export-menu-toggle" title="${
-                  i18n.exportOptions || "Export Options"
-                }">
-                    ${i18n.export || "Export"}
-                </button>
-                <div class="export-menu-dropdown" style="display: none;">
-                    <button data-action="fullReport">${
-                      i18n.fullReport || "Full Report"
-                    }</button>
-                    <hr>
-                    <button data-action="monthly">${
-                      i18n.monthlyStats || "Monthly Stats"
-                    }</button>
-                    <button data-action="annual">${
-                      i18n.annualStats || "Annual Stats"
-                    }</button>
-                    <button data-action="countries">${
-                      i18n.countryStats || "Country Stats"
-                    }</button>
-                    <hr>
-                    <button data-action="topDownloaded">${
-                      i18n.topDownloaded || "Top Downloaded"
-                    }</button>
-                    <button data-action="topViewed">${
-                      i18n.topViewed || "Top Viewed"
-                    }</button>
-                    <button data-action="topCited">${
-                      i18n.topCited || "Top Cited"
-                    }</button>
-                    <hr>
-                    <button data-action="editorialAnnual">${
-                      i18n.editorialStats || "Editorial Stats"
-                    }</button>
-                    <button data-action="authorsByCountry">${
-                      i18n.authorsByCountry || "Authors by Country"
-                    }</button>
-                    <button data-action="reviewersByCountry">${
-                      i18n.reviewersByCountry || "Reviewers by Country"
-                    }</button>
-                </div>
-            `;
-
-      const toggle = menu.querySelector(".export-menu-toggle");
-      const dropdown = menu.querySelector(".export-menu-dropdown");
-
-      toggle.onclick = (e) => {
-        e.stopPropagation();
-        this.toggleDropdown(dropdown);
-      };
-
-      const actions = {
-        fullReport: () => API.exportFullReport(),
-        monthly: () => API.exportMonthly(),
-        annual: () => API.exportAnnual(),
-        countries: () => API.exportCountries(),
-        topDownloaded: () => API.exportTopDownloaded(),
-        topViewed: () => API.exportTopViewed(),
-        topCited: () => API.exportTopCited(),
-        editorialAnnual: () => API.exportEditorialAnnual(),
-        authorsByCountry: () => API.exportAuthorsByCountry(),
-        reviewersByCountry: () => API.exportReviewersByCountry(),
-      };
-
-      dropdown.querySelectorAll("button[data-action]").forEach((btn) => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const action = btn.getAttribute("data-action");
-          if (actions[action]) {
-            actions[action]();
-          }
-          this.closeDropdown();
-        };
-      });
-
-      document.addEventListener("click", (e) => {
-        if (!menu.contains(e.target)) {
-          this.closeDropdown();
-        }
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          this.closeDropdown();
-        }
-      });
-
-      window.addEventListener("resize", () => {
-        const dropdown = document.querySelector(".export-menu-dropdown");
-        if (dropdown && dropdown.style.display === "block") {
-          this.closeDropdown();
-        }
-      });
-
-      return menu;
-    },
-
-    addGlobalExportMenu() {
-      if (document.querySelector(".export-menu")) {
-        return;
-      }
-
-      let container = document.getElementById("global-export-container");
-
-      if (!container) {
-        container = document.querySelector(".global-export-container");
-      }
-
-      if (!container) {
-        const mainContent = document.querySelector(".main-content");
-        if (mainContent) {
-          container = document.createElement("div");
-          container.id = "global-export-container";
-          container.className = "global-export-container";
-          mainContent.insertBefore(container, mainContent.firstChild);
-        }
-      }
-
-      if (container) {
-        container.appendChild(this.createExportMenu());
-      }
     },
   };
 

@@ -42,7 +42,7 @@ class CsvExporter
 
     public function monthly(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end']);
 
         $rows = [];
@@ -107,7 +107,7 @@ class CsvExporter
 
     public function topDownloaded(PKPRequest $request, int $contextId, ?string $year, int $limit): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->articleService->getTopDownloadedArticles($request, $contextId, $limit, $range['start'], $range['end']);
 
         return [
@@ -119,7 +119,7 @@ class CsvExporter
 
     public function topViewed(PKPRequest $request, int $contextId, ?string $year, int $limit): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->articleService->getTopViewedArticles($request, $contextId, $limit, $range['start'], $range['end']);
 
         return [
@@ -154,7 +154,7 @@ class CsvExporter
 
     public function editorial(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->editorialService->getStats($contextId, $range['start'], $range['end']) ?? [];
 
         $rows = [];
@@ -201,68 +201,48 @@ class CsvExporter
 
     public function firstDecision(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
-        $data = $this->decisionService->getFirstDecisionStats($contextId, $range['start'], $range['end']);
+        $range = $this->statsService->yearRange($contextId, $year);
+        $data = $this->decisionService->getFirstDecisionStats($contextId, $range['start'], $range['end'], null);
 
         $rows = [
-            [
-                'SUMMARY',
-                'Days for 80% (after review): ' . ($data['days_reviewed'] ?? 0),
-                'Days for 80% (all): ' . ($data['days_all'] ?? 0),
-                'Count after review: ' . ($data['count_reviewed'] ?? 0),
-                'Total count: ' . ($data['count_all'] ?? 0),
-                '',
-            ],
-            ['', '', '', '', '', ''],
+            ['Days for 80% of submissions (after review)', $data['days_reviewed'] ?? 0],
+            ['Days for 80% of submissions (all)', $data['days_all'] ?? 0],
+            ['Submissions with a decision after review', $data['count_reviewed'] ?? 0],
+            ['Submissions with a decision (all)', $data['count_all'] ?? 0],
+            [],
+            ['Date Submitted', 'Decision', 'Date Decided', 'Days to First Decision'],
         ];
-
-        foreach (($data['decisions'] ?? []) as $item) {
-            $rows[] = [
-                $item['submission_id'] ?? '',
-                $item['date_submitted'] ?? '',
-                $item['date_decided'] ?? '',
-                $item['days_to_decision'] ?? 0,
-                $item['decision_type'] ?? '',
-                ($item['has_review'] ?? false) ? 'Yes' : 'No',
-            ];
+        foreach ($data['decisions'] ?? [] as $item) {
+            $rows[] = [$item['date_submitted'], $item['decision_type'], $item['date_decided'], $item['days_to_decision']];
         }
 
         return [
             'filename' => 'first_decision_stats_' . ($year ?? 'all') . '_' . date('Y-m-d') . '.csv',
-            'headers' => ['Submission ID', 'Date Submitted', 'Date Decided', 'Days to Decision', 'Decision Type', 'Had Review'],
+            'headers' => ['Metric', 'Value'],
             'rows' => $rows,
         ];
     }
 
     public function acceptancePublication(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
-        $data = $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end']);
+        $range = $this->statsService->yearRange($contextId, $year);
+        $data = $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end'], null, null);
 
         $rows = [
-            [
-                'SUMMARY',
-                'Avg Days (with review): ' . ($data['average_days_reviewed'] ?? 0),
-                'Avg Days (all): ' . ($data['average_days_all'] ?? 0),
-                'Count with review: ' . ($data['count_reviewed'] ?? 0),
-                'Total count: ' . ($data['count_all'] ?? 0),
-            ],
-            ['', '', '', '', ''],
+            ['Average days to publication (with review)', $data['average_days_reviewed'] ?? 0],
+            ['Average days to publication (all)', $data['average_days_all'] ?? 0],
+            ['Publications with review', $data['count_reviewed'] ?? 0],
+            ['Publications (all)', $data['count_all'] ?? 0],
+            [],
+            ['Article Title', 'Date Submitted', 'Date Published', 'Days to Publication'],
         ];
-
-        foreach (($data['publications'] ?? []) as $item) {
-            $rows[] = [
-                $item['submission_id'] ?? '',
-                $item['date_submitted'] ?? '',
-                $item['date_published'] ?? '',
-                $item['days_to_publication'] ?? 0,
-                ($item['has_review'] ?? false) ? 'Yes' : 'No',
-            ];
+        foreach ($data['publications'] ?? [] as $item) {
+            $rows[] = [$item['title'], $item['date_submitted'], $item['date_published'], $item['days_to_publication']];
         }
 
         return [
             'filename' => 'acceptance_publication_stats_' . ($year ?? 'all') . '_' . date('Y-m-d') . '.csv',
-            'headers' => ['Submission ID', 'Date Submitted', 'Date Published', 'Days to Publication', 'Had Review'],
+            'headers' => ['Metric', 'Value'],
             'rows' => $rows,
         ];
     }
@@ -328,7 +308,7 @@ class CsvExporter
 
     public function issues(PKPRequest $request, int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->issueService->getIssueStats($request, $contextId, $range['start'], $range['end']);
 
         $rows = [];
@@ -352,7 +332,7 @@ class CsvExporter
 
     public function sections(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->sectionService->getSectionStats($contextId, $range['start'], $range['end']);
 
         $rows = [];
@@ -564,46 +544,19 @@ class CsvExporter
         ];
     }
 
-    public function citingInstitutions(PKPRequest $request, int $contextId, ?string $yearFilter): array
+
+    public function fullReport(int $contextId, ?string $year, array $enabledSubsections): array
     {
-        $response = $this->enrichedService->getCitingInstitutions($request, $contextId);
-        $this->assertReady($response, 'citing institutions');
-        $filter = $this->normalizeYearFilter($yearFilter);
-        $institutions = is_array($response) && is_array($response['institutions'] ?? null) ? $response['institutions'] : [];
-
-        $rows = [];
-        foreach ($institutions as $institution) {
-            $citations = $this->resolveCitationCount($institution, $filter);
-            if ($filter !== 'all' && $citations <= 0) {
-                continue;
-            }
-
-            $rows[] = [
-                $institution['name'] ?? '',
-                $institution['country_name'] ?? $institution['country_code'] ?? '',
-                $institution['type'] ?? '',
-                $citations,
-            ];
-        }
-
-        usort($rows, fn($a, $b) => $b[3] <=> $a[3]);
-
-        $suffix = $filter !== 'all' ? "_{$filter}" : '';
-
-        return [
-            'filename' => "citing_institutions{$suffix}_" . date('Y-m-d') . '.csv',
-            'headers' => ['Institution', 'Country', 'Type', 'Citations'],
-            'rows' => $rows,
-        ];
-    }
-
-
-    public function fullReport(int $contextId, ?string $year): array
-    {
-        $range = $this->dateRanges($year);
-        $monthly = $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end']);
-        $annual = $this->statsService->getAnnualStats($contextId);
-        $countries = $this->statsService->getCountryStatistics($contextId);
+        $range = $this->statsService->yearRange($contextId, $year);
+        $monthly = in_array('monthly-trends', $enabledSubsections, true)
+            ? $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end'])
+            : [];
+        $annual = in_array('annual-trends', $enabledSubsections, true)
+            ? $this->statsService->getAnnualStats($contextId)
+            : [];
+        $countries = in_array('geographic-distribution', $enabledSubsections, true)
+            ? $this->statsService->getCountryStatistics($contextId)
+            : [];
 
         $rows = [];
         foreach ($monthly as $item) {
@@ -627,19 +580,6 @@ class CsvExporter
         ];
     }
 
-
-    /**
-     * Build the date range used by statistics queries, matching the handler's
-     * convention: explicit year => Jan 1 to Dec 31 of that year; no year =>
-     * MIN_YEAR to yesterday.
-     */
-    private function dateRanges(?string $year): array
-    {
-        return [
-            'start' => $year ? $year . '0101' : PublicStatsConstants::MIN_YEAR . '0101',
-            'end' => $year ? $year . '1231' : date('Ymd', strtotime('yesterday')),
-        ];
-    }
 
     /**
      * Common rank/title/authors/metric/date row shape used by the four "top"

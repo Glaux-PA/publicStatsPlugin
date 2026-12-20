@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats\controllers;
 
+use APP\core\Application;
 use APP\handler\Handler;
 use APP\template\TemplateManager;
 use PKP\core\PKPRequest;
@@ -103,7 +104,7 @@ class PublicStatisticsHandler extends Handler
     public function total(array $args, PKPRequest $request)
     {
         $context = $request->getContext();
-        if (!$context) {
+        if (!$context || !$this->getEnabledSubsections((int) $context->getId())) {
             throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
         }
 
@@ -112,22 +113,31 @@ class PublicStatisticsHandler extends Handler
 
         $contextId = $context->getId();
         $colorVariants = $this->getColorSettings($contextId);
+        $chartColors = ColorHelper::calculateChartColors($colorVariants['primary']);
         $enabledSubsections = $this->getEnabledSubsections($contextId);
         $defaultSection = $this->getDefaultSection($enabledSubsections);
 
         $templateMgr->assign([
             'pageTitleTranslated' => __('plugins.generic.publicStats.statistics'),
-            'availableYears' => $this->getAvailableYears(),
+            'availableYears' => $this->getAvailableYears($contextId),
             'selectedYear' => $selectedYear,
             'primaryColor' => $colorVariants['primary'],
             'primaryColorLight' => $colorVariants['light'],
             'primaryColorDark' => $colorVariants['dark'],
             'primaryColorDarker' => $colorVariants['darker'],
             'primaryColorRgb' => $colorVariants['rgb'],
-            'enabledSubsections' => $enabledSubsections,
             'defaultSection'     => $defaultSection,
             'availableIssues'    => $this->languageStatsService->getPublishedIssues($contextId),
-            'publicStatsI18nJson' => $this->buildJsI18nJson(),
+            'colorScale'         => $chartColors['scale'],
+            'publicStatsConfigJson' => $this->encodeJsConfig([
+                'baseUrl'            => $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'publicStats'),
+                'selectedYear'       => $selectedYear,
+                'enabledSubsections' => $enabledSubsections,
+                'defaultSection'     => $defaultSection,
+                'colors'             => $chartColors,
+                'mapTiles'           => $this->plugin->getMapTiles($contextId),
+                'i18n'               => $this->buildJsI18n(),
+            ]),
         ]);
 
         $this->setupAssets($templateMgr, $request);
@@ -153,14 +163,16 @@ class PublicStatisticsHandler extends Handler
 
     private function cacheKey(string $key): string
     {
-        return $key . '_' . Locale::getLocale();
+        return 'ps_' . $key . '_' . Locale::getLocale();
     }
+
     private function withinRateLimit(PKPRequest $request, string $bucket, int $max): bool
     {
-        $key = 'ps_rate_' . $bucket . '_' . md5((string) $request->getRemoteAddr());
+        $key = 'ps_rate_' . $bucket . '_' . md5((string) $request->getRemoteAddr()) . '_' . intdiv(time(), 60);
+        $count = (int) Cache::get($key) + 1;
+        Cache::put($key, $count, 60);
 
-        Cache::add($key, 0, 60);
-        if ((int) Cache::increment($key) > $max) {
+        if ($count > $max) {
             $this->outputError('Too many requests. Please try again later.', 429);
 
             return false;
@@ -168,6 +180,7 @@ class PublicStatisticsHandler extends Handler
 
         return true;
     }
+
     /**
      * Return the first enabled subsection id (following sidebar order).
      */
@@ -183,193 +196,131 @@ class PublicStatisticsHandler extends Handler
         return 'monthly-trends';
     }
 
-    public function monthly(array $args, PKPRequest $request): void
-    {
+    protected function respond(
+        PKPRequest $request,
+        string|array $subsections,
+        callable $compute,
+        ?string $cacheKey = null,
+        int $ttl = PublicStatsConstants::CACHE_TTL_INTERNAL,
+        ?callable $shouldCache = null
+    ): void {
         $context = $request->getContext();
         if (!$context) {
             $this->outputError('Context not found', 404);
             return;
         }
 
-        if (!$this->requireSubsection('monthly-trends', $context)) return;
+        if (!$this->requireAnySubsection((array) $subsections, $context)) {
+            return;
+        }
 
-        $year = InputValidator::validateYear($request->getUserVar('year'));
+        if (!$this->withinRateLimit($request, 'json', PublicStatsConstants::RATE_LIMIT_JSON)) {
+            return;
+        }
+
+        $contextId = (int) $context->getId();
 
         try {
-            $contextId = $context->getId();
-            $dateRanges = $this->getDateRanges($year);
-
-            $cacheKey = $this->cacheKey(sprintf(
-                'monthly_%d_%s_%s',
-                $contextId,
-                $dateRanges['start'],
-                $dateRanges['end']
-            ));
-
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->statsService->getMonthlyStats(
-                    $contextId,
-                    $dateRanges['start'],
-                    $dateRanges['end']
-                )
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in monthly stats", $e);
-            $this->outputError('Error loading monthly statistics', 500);
+            $this->outputJson($this->cached($contextId, $compute, $cacheKey, $ttl, $shouldCache));
+        } catch (\Throwable $e) {
+            Logger::error('Error in ' . $request->getRequestedOp(), $e);
+            $this->outputError('Error loading statistics', 500);
         }
+    }
+
+    private function cached(int $contextId, callable $compute, ?string $cacheKey, int $ttl, ?callable $shouldCache): mixed
+    {
+        if ($cacheKey === null) {
+            return $compute($contextId);
+        }
+
+        return $this->cachedOnce($this->cacheKey("{$cacheKey}_{$contextId}"), $ttl, fn() => $compute($contextId), $shouldCache);
+    }
+
+    public function monthly(array $args, PKPRequest $request): void
+    {
+        $range = $this->getDateRanges($request);
+        $this->respond(
+            $request,
+            'monthly-trends',
+            fn(int $contextId) => $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end']),
+            "monthly_{$range['start']}_{$range['end']}"
+        );
     }
 
     public function annual(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-
-        if (!$this->requireSubsection('annual-trends', $context)) return;
-
-        $contextId = $context->getId();
-
-        $cacheKey = $this->cacheKey(sprintf('annual_stats_%d', $contextId));
-
-        try {
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->statsService->getAnnualStats(
-                    $contextId,
-                    null,
-                    null,
-                    PublicStatsConstants::MIN_YEAR
-                )
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in annual stats", $e);
-            $this->outputError('Error loading annual statistics', 500);
-        }
+        $this->respond(
+            $request,
+            'annual-trends',
+            fn(int $contextId) => $this->statsService->getAnnualStats($contextId),
+            'annual_stats'
+        );
     }
 
     public function countries(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-
-        if (!$this->requireSubsection('geographic-distribution', $context)) return;
-
-        $contextId = $context->getId();
-
-        try {
-            $data = $this->cachedOnce(
-                $this->cacheKey("country_data_{$contextId}"),
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->statsService->getCountryStatistics($contextId)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in countries", $e);
-            $this->outputError('Error loading country statistics', 500);
-        }
+        $this->respond(
+            $request,
+            'geographic-distribution',
+            fn(int $contextId) => $this->statsService->getCountryStatistics($contextId),
+            'country_data'
+        );
     }
 
     public function languages(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-
-        if (!$this->requireSubsection('general-languages', $context)) return;
-
-        $contextId = $context->getId();
-        $issueIdRaw = $request->getUserVar('issueId');
-        // Match the strict ctype_digit pattern used in CsvExportTrait::exportLanguages
-        // and InputValidator: only accept positive whole numbers, never floats.
-        $issueId = ($issueIdRaw !== null && ctype_digit((string) $issueIdRaw))
-            ? (int) $issueIdRaw
-            : null;
-
-        $cacheKey = $this->cacheKey(sprintf('language_stats_%d_%s', $contextId, $issueId ?? 'all'));
-
-        try {
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->languageStatsService->getLanguageStats($contextId, $issueId)
-            );
-
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in language stats", $e);
-            $this->outputError('Error loading language statistics', 500);
-        }
+        $issueId = $this->getIssueId($request);
+        $this->respond(
+            $request,
+            'general-languages',
+            fn(int $contextId) => $this->languageStatsService->getLanguageStats($contextId, $issueId),
+            'language_stats_' . ($issueId ?? 'all')
+        );
     }
 
     public function languageTrends(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-
-        if (!$this->requireSubsection('language-trends', $context)) return;
-
-        $contextId = $context->getId();
-        $cacheKey = $this->cacheKey("language_trends_{$contextId}");
-
-        try {
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->languageStatsService->getLanguageTrends($contextId)
-            );
-
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in language trends", $e);
-            $this->outputError('Error loading language trend statistics', 500);
-        }
+        $this->respond(
+            $request,
+            'language-trends',
+            fn(int $contextId) => $this->languageStatsService->getLanguageTrends($contextId),
+            'language_trends'
+        );
     }
 
 
-    protected function getDateRanges(?string $selectedYear): array
+    protected function getDateRanges(PKPRequest $request): array
     {
-        return [
-            'start' => $selectedYear
-                ? $selectedYear . '0101'
-                : PublicStatsConstants::MIN_YEAR . '0101',
-            'end' => $selectedYear
-                ? $selectedYear . '1231'
-                : date('Ymd', strtotime('yesterday')),
-        ];
+        return $this->statsService->yearRange(
+            (int) $request->getContext()?->getId(),
+            InputValidator::validateYear($request->getUserVar('year'))
+        );
     }
 
-    private function getAvailableYears(): array
+    protected function getIssueId(PKPRequest $request): ?int
     {
-        $currentYear = (int)date('Y');
-        $minYear = PublicStatsConstants::MIN_YEAR;
-        return range($currentYear, $minYear);
+        $issueId = $request->getUserVar('issueId');
+        if (!is_string($issueId) || !ctype_digit($issueId)) {
+            return null;
+        }
+
+        $contextId = (int) $request->getContext()?->getId();
+
+        return $this->languageStatsService->isPublishedIssue($contextId, (int) $issueId) ? (int) $issueId : null;
+    }
+
+    private function getAvailableYears(int $contextId): array
+    {
+        return range((int) date('Y'), $this->statsService->firstYear($contextId));
     }
 
     /**
-     * i18n bag for templates/js/*.js. Built in PHP and json_encoded so a
-     * translator using a quote or backslash in a msgstr can't break the inline script.
+     * i18n bag for templates/js/*.js.
      */
-    private function buildJsI18nJson(): string
+    private function buildJsI18n(): array
     {
-        $bag = [
+        return [
             'downloads' => __('plugins.generic.publicStats.downloads'),
             'views' => __('plugins.generic.publicStats.views'),
             'received' => __('plugins.generic.publicStats.received'),
@@ -477,8 +428,14 @@ class PublicStatisticsHandler extends Handler
             'topViewed' => __('plugins.generic.publicStats.topViewed'),
             'totalPublications' => __('plugins.generic.publicStats.totalPublications'),
             'totalSubmissions' => __('plugins.generic.publicStats.totalSubmissions'),
+            'retry' => __('plugins.generic.publicStats.retry'),
+            'showAll' => __('plugins.generic.publicStats.showAll'),
         ];
-        return json_encode($bag, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    }
+
+    private function encodeJsConfig(array $config): string
+    {
+        return json_encode($config, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
 
     protected function outputJson(mixed $data): void
@@ -486,12 +443,15 @@ class PublicStatisticsHandler extends Handler
         // Let OJS finish naturally so shutdown hooks (queue runner, cache flush) run.
         header('Content-Type: application/json; charset=UTF-8');
         header('X-Content-Type-Options: nosniff');
-        echo json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        echo json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     protected function outputError(string $message, int $code = 500): void
     {
         http_response_code($code);
+        if (app()->bound(\Illuminate\Http\Response::class)) {
+            app(\Illuminate\Http\Response::class)->setStatusCode($code);
+        }
         $this->outputJson([
             'error' => true,
             'message' => $message,
@@ -523,6 +483,7 @@ class PublicStatisticsHandler extends Handler
     private function setupAssets(TemplateManager $templateMgr, PKPRequest $request): void
     {
         $baseUrl = $request->getBaseUrl() . '/' . $this->plugin->getPluginPath();
+        $version = $this->plugin->getCurrentVersion()?->getVersionString(false) ?? '';
         $jsBase = $baseUrl . '/templates/js';
         $cssBase = $baseUrl . '/templates/styles';
 
@@ -536,7 +497,7 @@ class PublicStatisticsHandler extends Handler
         foreach ($vendorJs as $handle => $path) {
             $templateMgr->addJavaScript(
                 $handle,
-                $jsBase . $path,
+                $jsBase . $path . '?v=' . $version,
                 ['contexts' => 'frontend', 'priority' => TemplateManager::STYLE_SEQUENCE_CORE]
             );
         }
@@ -549,7 +510,7 @@ class PublicStatisticsHandler extends Handler
         foreach ($vendorCss as $handle => $path) {
             $templateMgr->addStyleSheet(
                 $handle,
-                $cssBase . $path,
+                $cssBase . $path . '?v=' . $version,
                 ['contexts' => 'frontend', 'priority' => TemplateManager::STYLE_SEQUENCE_CORE]
             );
         }
@@ -557,7 +518,7 @@ class PublicStatisticsHandler extends Handler
         // Plugin scripts: helpers > feature modules > orchestrator.
         $templateMgr->addJavaScript(
             'publicStatsHelpers',
-            $jsBase . '/statistics-helpers.js',
+            $jsBase . '/statistics-helpers.js?v=' . $version,
             ['contexts' => 'frontend', 'priority' => TemplateManager::STYLE_SEQUENCE_CORE]
         );
 
@@ -571,20 +532,20 @@ class PublicStatisticsHandler extends Handler
         foreach ($modules as $handle => $path) {
             $templateMgr->addJavaScript(
                 $handle,
-                $jsBase . $path,
+                $jsBase . $path . '?v=' . $version,
                 ['contexts' => 'frontend']
             );
         }
 
         $templateMgr->addJavaScript(
             'publicStatsScript',
-            $jsBase . '/statistics.js',
+            $jsBase . '/statistics.js?v=' . $version,
             ['contexts' => 'frontend']
         );
 
         $templateMgr->addStyleSheet(
             'publicStatsStyles',
-            $cssBase . '/styles.css',
+            $cssBase . '/styles.css?v=' . $version,
             ['contexts' => 'frontend', 'priority' => TemplateManager::STYLE_SEQUENCE_LAST]
         );
     }

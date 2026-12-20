@@ -18,20 +18,17 @@ declare(strict_types=1);
 namespace APP\plugins\generic\publicStats\services;
 
 use APP\core\Application;
-use APP\facades\Repo;
 use APP\plugins\generic\publicStats\classes\Logger;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use APP\plugins\generic\publicStats\jobs\ComputeOpenAlexAggregateJob;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use PKP\submission\PKPSubmission;
-use PKP\userGroup\UserGroup;
 
 class OpenAlexService
 {
     private const WORK_NOT_FOUND = '__not_found__';
 
-    private const MAX_CITING_FAILURES = 10;
+    private const WORK_BATCH_SIZE = 50;
 
     private const CITING_BATCH_SIZE = 50;
 
@@ -40,9 +37,15 @@ class OpenAlexService
     private const PER_PAGE = 200;
 
     private const API_BASE = 'https://api.openalex.org';
+
+    private const WORK_FIELDS = 'id,cited_by_count,counts_by_year,topics,open_access';
+
+    private const CITING_FIELDS = 'id,publication_year,primary_location,authorships,referenced_works';
     private ?string $contactEmail;
     private ?string $apiKey;
     private ?int $lastStatus = null;
+
+    private int $failures = 0;
 
     public function __construct(?string $contactEmail = null, ?string $apiKey = null)
     {
@@ -109,6 +112,10 @@ class OpenAlexService
         string $context = ''
     ): ?array {
         $this->lastStatus = null;
+        if ($this->isUnavailable()) {
+            return null;
+        }
+
         $attempts = 3;
         $backoffMs = [250, 1000, 2000]; // exponential-ish: 250ms, 1s, 2s.
 
@@ -135,20 +142,27 @@ class OpenAlexService
                 // 4xx (other than 429) are permanent, so don't retry.
                 $isTransient = $status === 429 || $status >= 500;
                 if (!$isTransient) {
+                    if (in_array($status, [401, 403], true)) {
+                        $this->failures++;
+                    }
                     $json = $response->json();
                     $error = is_array($json) && is_string($json['error'] ?? null) ? $json['error'] : '';
                     $hint = in_array($status, [401, 403], true) ? ' (check the OpenAlex API key in the plugin settings)' : '';
-                    Logger::error("OpenAlex {$context}: non-retryable HTTP {$status}" . ($error !== '' ? ": {$error}" : '') . $hint);
+                    if ($status !== 404) {
+                        Logger::error("OpenAlex {$context}: non-retryable HTTP {$status}" . ($error !== '' ? ": {$error}" : '') . $hint);
+                    }
                     return null;
                 }
 
-                if ($attempt < $attempts) {
+                $retryAfter = $status === 429 ? (int) $response->header('Retry-After') : 0;
+                if ($attempt < $attempts && $retryAfter <= 10) {
                     Logger::warning("OpenAlex {$context}: transient HTTP {$status}, retrying (attempt {$attempt}/{$attempts})");
-                    usleep($backoffMs[$attempt - 1] * 1000);
+                    usleep($retryAfter > 0 ? $retryAfter * 1000000 : $backoffMs[$attempt - 1] * 1000);
                     continue;
                 }
 
-                Logger::error("OpenAlex {$context}: HTTP {$status} after {$attempts} attempts");
+                $this->failures++;
+                Logger::error("OpenAlex {$context}: HTTP {$status} after {$attempt} attempts");
                 return null;
             } catch (\Throwable $e) {
                 if ($attempt < $attempts) {
@@ -157,6 +171,7 @@ class OpenAlexService
                     continue;
                 }
 
+                $this->failures++;
                 Logger::error("OpenAlex {$context}: failed after {$attempts} attempts", $e);
                 return null;
             }
@@ -189,6 +204,11 @@ class OpenAlexService
         return PublicStatsConstants::CACHE_TTL_EXTERNAL;
     }
 
+    public function isUnavailable(): bool
+    {
+        return $this->failures >= PublicStatsConstants::MAX_OPENALEX_FAILURES;
+    }
+
     public static function resultKeyFor(string $type, int $contextId): string
     {
         return "openalex_result_{$type}_{$contextId}";
@@ -215,49 +235,38 @@ class OpenAlexService
         return (time() - (int) ($result['computed_at'] ?? 0)) > PublicStatsConstants::CACHE_TTL_EXTERNAL;
     }
 
+    public static function cooldownKeyFor(string $type, int $contextId): string
+    {
+        return self::cacheKeyFor($type, $contextId) . '_cooldown';
+    }
+
+    public static function resetAggregates(int $contextId): void
+    {
+        foreach (ComputeOpenAlexAggregateJob::TYPES as $type) {
+            Cache::forget(self::cacheKeyFor($type, $contextId));
+            Cache::forget(self::lockKeyFor($type, $contextId));
+            Cache::forget(self::cooldownKeyFor($type, $contextId));
+            Cache::forget(self::resultKeyFor($type, $contextId));
+        }
+    }
+
+    public static function markFailed(string $type, int $contextId): void
+    {
+        Cache::put(self::cooldownKeyFor($type, $contextId), 1, PublicStatsConstants::JOB_FAILURE_COOLDOWN);
+        Cache::forget(self::lockKeyFor($type, $contextId));
+    }
+
     public function refreshAggregate(string $type, int $contextId): bool
     {
         $lockKey = self::lockKeyFor($type, $contextId);
-        if (!Cache::add($lockKey, 1, 300)) {
+        if (Cache::has(self::cooldownKeyFor($type, $contextId)) || !Cache::add($lockKey, 1, PublicStatsConstants::JOB_LOCK_TTL)) {
             return false;
         }
 
         Cache::forget(self::cacheKeyFor($type, $contextId));
-        ComputeOpenAlexAggregateJob::dispatch($contextId, $type);
+        ComputeOpenAlexAggregateJob::dispatch($contextId, $type)->delay(1);
 
         return true;
-    }
-
-    /**
-     * Return cached aggregate data if present; otherwise enqueue the
-     * background job (locked to prevent duplicate dispatch) and return the
-     * placeholder. The worker fills the cache; later requests get real data.
-     */
-    public function cachedOrEnqueue(string $type, int $contextId, mixed $placeholder): mixed
-    {
-        $cacheKey = self::cacheKeyFor($type, $contextId);
-        $cached = Cache::get($cacheKey);
-        if ($cached !== null) {
-            return $cached;
-        }
-
-        $result = $this->getResult($type, $contextId);
-        if ($result !== null) {
-            if ($this->isResultStale($result)) {
-                $this->refreshAggregate($type, $contextId);
-            }
-
-            return $result['data'];
-        }
-
-        // Cache::add is atomic, so concurrent callers skip dispatch.
-        $lockKey = self::lockKeyFor($type, $contextId);
-        $lockTtl = max(120, (int) (PublicStatsConstants::CACHE_TTL_EXTERNAL / 24));
-        if (Cache::add($lockKey, 1, $lockTtl)) {
-            ComputeOpenAlexAggregateJob::dispatch($contextId, $type);
-        }
-
-        return $placeholder;
     }
 
     // Chunked state shape: { processed, total, accumulator, is_complete }.
@@ -287,8 +296,8 @@ class OpenAlexService
     public function dispatchChunkJob(string $type, int $contextId): bool
     {
         $lockKey = self::lockKeyFor($type, $contextId);
-        if (Cache::add($lockKey, 1, 300)) {
-            ComputeOpenAlexAggregateJob::dispatch($contextId, $type);
+        if (!Cache::has(self::cooldownKeyFor($type, $contextId)) && Cache::add($lockKey, 1, PublicStatsConstants::JOB_LOCK_TTL)) {
+            ComputeOpenAlexAggregateJob::dispatch($contextId, $type)->delay(1);
             return true;
         }
         return false;
@@ -300,7 +309,7 @@ class OpenAlexService
      */
     public function dispatchNextChunk(string $type, int $contextId): void
     {
-        ComputeOpenAlexAggregateJob::dispatch($contextId, $type);
+        ComputeOpenAlexAggregateJob::dispatch($contextId, $type)->delay(PublicStatsConstants::JOB_CHUNK_DELAY);
     }
 
     public static function chunkedPlaceholder(?array $state): array
@@ -343,7 +352,7 @@ class OpenAlexService
             return null;
         }
 
-        $cacheKey = "openalex_work_" . md5($doi);
+        $cacheKey = $this->workCacheKey($doi);
 
         $cached = Cache::get($cacheKey);
         if ($cached !== null) {
@@ -353,7 +362,7 @@ class OpenAlexService
         usleep(PublicStatsConstants::OPENALEX_RATE_LIMIT_DELAY);
         $work = $this->httpGetWithRetry(
             self::API_BASE . '/works/doi:' . $sanitizedDoi,
-            [],
+            ['select' => self::WORK_FIELDS],
             10,
             "DOI {$doi}"
         );
@@ -367,27 +376,86 @@ class OpenAlexService
         return $work;
     }
     
+    public function warmWorks(array $dois): void
+    {
+        $pending = [];
+        foreach (array_unique(array_filter($dois)) as $doi) {
+            $normalized = strtolower(preg_replace('/[\x00-\x1f]/', '', trim($doi)));
+            if ($normalized === '' || strpbrk($normalized, ',|') !== false || Cache::get($this->workCacheKey($doi)) !== null) {
+                continue;
+            }
+            $pending[$normalized][] = $this->workCacheKey($doi);
+        }
+
+        foreach (array_chunk($pending, self::WORK_BATCH_SIZE, true) as $chunk) {
+            usleep(PublicStatsConstants::OPENALEX_RATE_LIMIT_DELAY);
+            $body = $this->httpGetWithRetry(
+                self::API_BASE . '/works',
+                [
+                    'filter' => 'doi:' . implode('|', array_keys($chunk)),
+                    'select' => self::WORK_FIELDS . ',doi,locations',
+                    'per_page' => self::PER_PAGE,
+                ],
+                20,
+                'batch of ' . count($chunk) . ' DOIs'
+            );
+            if ($body === null) {
+                return;
+            }
+
+            $found = [];
+            $complete = $this->isLastPage($body, 1);
+            foreach ($body['results'] ?? [] as $work) {
+                $matches = array_intersect_key($chunk, array_flip($this->workDois($work)));
+                $complete = $complete && $matches !== [];
+                unset($work['locations']);
+                $found += array_fill_keys(array_keys($matches), $work);
+            }
+
+            foreach ($chunk as $normalized => $cacheKeys) {
+                foreach ($cacheKeys as $cacheKey) {
+                    if (isset($found[$normalized])) {
+                        Cache::put($cacheKey, $found[$normalized], PublicStatsConstants::CACHE_TTL_EXTERNAL);
+                    } elseif ($complete) {
+                        Cache::put($cacheKey, self::WORK_NOT_FOUND, PublicStatsConstants::CACHE_TTL_INTERNAL);
+                    }
+                }
+            }
+        }
+    }
+
+    private function workDois(array $work): array
+    {
+        $urls = [$work['doi'] ?? ''];
+        foreach ($work['locations'] ?? [] as $location) {
+            $urls[] = $location['id'] ?? '';
+            $urls[] = $location['landing_page_url'] ?? '';
+        }
+
+        return array_unique(array_map(
+            fn($url) => strtolower(preg_replace('#^(doi:|https?://(dx\.)?doi\.org/)#i', '', (string) $url)),
+            $urls
+        ));
+    }
+
+    private function workCacheKey(string $doi): string
+    {
+        return 'openalex_work_' . md5($doi);
+    }
+
     public function getWorkMetrics(string $doi): ?array
     {
         $work = $this->getWorkByDOI($doi);
         if (!$work) {
             return null;
-                }
+        }
         return [
             'openalex_id' => $work['id'] ?? null,
             'cited_by_count' => $work['cited_by_count'] ?? 0,
-            'fwci' => $work['fwci'] ?? null,
             'counts_by_year' => $work['counts_by_year'] ?? [],
             'topics' => $work['topics'] ?? [],
-            'primary_topic' => $work['primary_topic'] ?? null,
-            'sustainable_development_goals' => $work['sustainable_development_goals'] ?? [],
-            'grants' => $work['grants'] ?? [],
             'oa_status' => $work['open_access']['oa_status'] ?? 'closed',
             'is_oa' => $work['open_access']['is_oa'] ?? false,
-            'countries_distinct_count' => $work['countries_distinct_count'] ?? 0,
-            'institutions_distinct_count' => $work['institutions_distinct_count'] ?? 0,
-            'is_retracted' => $work['is_retracted'] ?? false,
-            'referenced_works_count' => count($work['referenced_works'] ?? []),
         ];
     }
     
@@ -438,6 +506,7 @@ class OpenAlexService
                 self::API_BASE . '/works',
                 [
                     'filter' => 'cites:' . implode('|', $shortIds),
+                    'select' => self::CITING_FIELDS,
                     'per_page' => self::PER_PAGE,
                     'page' => $page,
                 ],
@@ -495,13 +564,14 @@ class OpenAlexService
         $results   = [];
         $maxPages  = 5; // safety cap: up to 1 000 citing works
         $anyFailed = false;
+        $complete  = false;
 
         for ($page = 1; $page <= $maxPages; $page++) {
             usleep(PublicStatsConstants::OPENALEX_RATE_LIMIT_DELAY);
 
             $body = $this->httpGetWithRetry(
                 self::API_BASE . '/works',
-                ['filter' => 'cites:' . $openalexId, 'per_page' => self::PER_PAGE, 'page' => $page],
+                ['filter' => 'cites:' . $openalexId, 'select' => self::CITING_FIELDS, 'per_page' => self::PER_PAGE, 'page' => $page],
                 10,
                 "citing {$openalexId} page {$page}"
             );
@@ -513,298 +583,23 @@ class OpenAlexService
 
             $results = array_merge($results, $body['results'] ?? []);
 
-            if ($this->isLastPage($body, $page)) break;
+            if ($this->isLastPage($body, $page)) {
+                $complete = true;
+                break;
+            }
         }
 
         if ($anyFailed) {
             return null;
         }
 
-        Cache::put($cacheKey, $results, PublicStatsConstants::CACHE_TTL_EXTERNAL);
+        if (!$complete) {
+            Logger::warning("OpenAlex citing {$openalexId}: more than " . count($results) . ' citing works, list truncated');
+        }
+
+        Cache::put($cacheKey, $results, $complete ? PublicStatsConstants::CACHE_TTL_EXTERNAL : PublicStatsConstants::CACHE_TTL_INTERNAL);
 
         return $results;
     }
     
-
-
-    /**
-     * Citing journals. Returns the cached payload, or null while a queue job
-     * is computing it (the caller turns that null into an `is_computing` placeholder).
-     */
-    public function getCitingJournals(int $contextId): ?array
-    {
-        return $this->cachedOrEnqueue(
-            ComputeOpenAlexAggregateJob::TYPE_CITING_JOURNALS,
-            $contextId,
-            null
-        );
-    }
-
-    /**
-     * Synchronous computation of citing journals. Called from the queue job.
-     */
-    public function getCitingJournalsSync(int $contextId): array
-    {
-        $submissions = Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
-            ->getMany();
-
-        $journalCitations = [];
-
-        $userGroups = UserGroup::withContextIds([$contextId])->get();
-
-        $failed = 0;
-
-        $this->warmCitingWorksForDois(array_map(
-            fn($submission) => $submission->getCurrentPublication()?->getDoi(),
-            iterator_to_array($submissions)
-        ));
-        foreach ($submissions as $submission) {
-                $publication = $submission->getCurrentPublication();
-                if (!$publication) continue;
-
-                $doi = $publication->getDoi();
-                if (!$doi) continue;
-
-                $work = $this->getWorkByDOI($doi);
-                if (!$work || empty($work['id'])) continue;
-                
-                $openalexId = $work['id'];
-                $citingWorks = $this->getCitingWorks($openalexId);
-                if ($citingWorks === null) {
-                    $failed++;
-                    if ($failed > self::MAX_CITING_FAILURES) {
-                        throw new \RuntimeException('OpenAlex unavailable: ' . $failed . ' failed citing lookups');
-                    }
-
-                    continue;
-                }
-                
-                $datePublished = $publication->getData('datePublished');
-                $articleInfo = [
-                    'id' => $submission->getId(),
-                    'bestId' => $publication->getData('urlPath') ?: $submission->getId(),
-                    'title' => $publication->getLocalizedTitle(),
-                    'authors' => $publication->getAuthorString($userGroups),
-                    'year' => $datePublished ? date('Y', strtotime($datePublished)) : null,
-                    'doi' => $doi
-                ];
-
-               foreach ($citingWorks as $citingWork) {
-                    $primaryLocation = $citingWork['primary_location'] ?? null;
-                    
-                    if (!$primaryLocation || !is_array($primaryLocation)) {
-                        continue;
-                    }
-                    
-                    $source = $primaryLocation['source'] ?? null;
-                    
-                    if (!$source || 
-                        !is_array($source) ||
-                        empty($source['id']) || 
-                        !isset($source['display_name']) ||
-                        trim((string)$source['display_name']) === '') {
-                        continue;
-                    }
-                    
-                    $citationYear = $citingWork['publication_year'] ?? null;
-
-                    $sourceId = $source['id'];
-                    $sourceName = trim((string)$source['display_name']); 
-                    
-                    if (!isset($journalCitations[$sourceId])) {
-                        $journalCitations[$sourceId] = [
-                            'id' => $sourceId,
-                            'name' => $sourceName,
-                            'issn' => $source['issn_l'] ?? null,
-                            'type' => $source['type'] ?? 'unknown',
-                            'host_organization' => $source['host_organization_name'] ?? null,
-                            'citations' => 0,
-                            'citations_by_year' => [],
-                            'cited_articles' => []
-                        ];
-                    }
-                    
-                    $journalCitations[$sourceId]['citations']++;
-                    
-                    if ($citationYear) {
-                        if (!isset($journalCitations[$sourceId]['citations_by_year'][$citationYear])) {
-                            $journalCitations[$sourceId]['citations_by_year'][$citationYear] = 0;
-                        }
-                        $journalCitations[$sourceId]['citations_by_year'][$citationYear]++;
-                    }
-                    
-                    $articleId = $articleInfo['id'];
-                    $articleYearKey = $articleId . '_' . $citationYear;
-
-                    if (!isset($journalCitations[$sourceId]['cited_articles'][$articleYearKey])) {
-                        $journalCitations[$sourceId]['cited_articles'][$articleYearKey] = [
-                            'id' => $articleId,
-                            'bestId' => $articleInfo['bestId'],
-                            'title' => $articleInfo['title'],
-                            'authors' => $articleInfo['authors'],
-                            'year' => $articleInfo['year'],
-                            'doi' => $articleInfo['doi'],
-                            'citation_year' => $citationYear,
-                            'times_cited' => 0
-                        ];
-                    }
-                    $journalCitations[$sourceId]['cited_articles'][$articleYearKey]['times_cited']++;
-                }
-                
-                usleep(PublicStatsConstants::OPENALEX_RATE_LIMIT_DELAY);
-            }
-            
-            foreach ($journalCitations as &$journal) {
-                $journal['cited_articles'] = array_values($journal['cited_articles']);
-                usort($journal['cited_articles'], fn($a, $b) => $b['times_cited'] - $a['times_cited']);
-            }
-            unset($journal); // drop the foreach reference before the next usort.
-
-        usort($journalCitations, fn($a, $b) => $b['citations'] - $a['citations']);
-
-        return array_values($journalCitations);
-    }
-
-    /**
-     * Citing institutions. Returns the cached payload, or null while a queue job
-     * is computing it (the caller turns that null into an `is_computing` placeholder).
-     */
-    public function getCitingInstitutions(int $contextId): ?array
-    {
-        return $this->cachedOrEnqueue(
-            ComputeOpenAlexAggregateJob::TYPE_CITING_INSTITUTIONS,
-            $contextId,
-            null
-        );
-    }
-
-    /**
-     * Synchronous computation of citing institutions. Called from the queue job.
-     */
-    public function getCitingInstitutionsSync(int $contextId): array
-    {
-        $submissions = Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
-            ->getMany();
-
-        $institutionCitations = [];
-
-        $userGroups = UserGroup::withContextIds([$contextId])->get();
-
-        $failed = 0;
-
-        $this->warmCitingWorksForDois(array_map(
-            fn($submission) => $submission->getCurrentPublication()?->getDoi(),
-            iterator_to_array($submissions)
-        ));
-        foreach ($submissions as $submission) {
-                $publication = $submission->getCurrentPublication();
-                if (!$publication) continue;
-
-                $doi = $publication->getDoi();
-                if (!$doi) continue;
-
-                $work = $this->getWorkByDOI($doi);
-                if (!$work || empty($work['id'])) continue;
-                
-                $openalexId = $work['id'];
-                $citingWorks = $this->getCitingWorks($openalexId);
-                if ($citingWorks === null) {
-                    $failed++;
-                    if ($failed > self::MAX_CITING_FAILURES) {
-                        throw new \RuntimeException('OpenAlex unavailable: ' . $failed . ' failed citing lookups');
-                    }
-
-                    continue;
-                }
-                
-                $datePublished = $publication->getData('datePublished');
-                $articleInfo = [
-                    'id' => $submission->getId(),
-                    'bestId' => $publication->getData('urlPath') ?: $submission->getId(),
-                    'title' => $publication->getLocalizedTitle(),
-                    'authors' => $publication->getAuthorString($userGroups),
-                    'year' => $datePublished ? date('Y', strtotime($datePublished)) : null,
-                    'doi' => $doi
-                ];
-                
-                foreach ($citingWorks as $citingWork) {
-                    if (empty($citingWork['authorships'])) continue;
-                    
-                    $citationYear = $citingWork['publication_year'] ?? null;
-
-                    $seenInstitutions = [];
-                    
-                    foreach ($citingWork['authorships'] as $authorship) {
-                        if (empty($authorship['institutions'])) continue;
-                        
-                        foreach ($authorship['institutions'] as $institution) {
-                            $institutionId = $institution['id'] ?? null;
-                            $institutionName = $institution['display_name'] ?? null;
-                            
-                            if (!$institutionId || !$institutionName) continue;
-                            
-                            if (isset($seenInstitutions[$institutionId])) continue;
-                            $seenInstitutions[$institutionId] = true;
-                            
-                            if (!isset($institutionCitations[$institutionId])) {
-                                $institutionCitations[$institutionId] = [
-                                    'id' => $institutionId,
-                                    'name' => $institutionName,
-                                    'country_code' => $institution['country_code'] ?? null,
-                                    'type' => $institution['type'] ?? 'unknown',
-                                    'ror' => $institution['ror'] ?? null,
-                                    'citations' => 0,
-                                    'citations_by_year' => [],
-                                    'cited_articles' => []
-                                ];
-                            }
-                            
-                            $institutionCitations[$institutionId]['citations']++;
-                            
-                            if ($citationYear) {
-                                if (!isset($institutionCitations[$institutionId]['citations_by_year'][$citationYear])) {
-                                    $institutionCitations[$institutionId]['citations_by_year'][$citationYear] = 0;
-                                }
-                                $institutionCitations[$institutionId]['citations_by_year'][$citationYear]++;
-                            }
-                            
-                            $articleId = $articleInfo['id'];
-                            $articleYearKey = $articleId . '_' . $citationYear;
-                            
-                            if (!isset($institutionCitations[$institutionId]['cited_articles'][$articleYearKey])) {
-                                $institutionCitations[$institutionId]['cited_articles'][$articleYearKey] = [
-                                    'id' => $articleId,
-                                    'bestId' => $articleInfo['bestId'],
-                                    'title' => $articleInfo['title'],
-                                    'authors' => $articleInfo['authors'],
-                                    'year' => $articleInfo['year'],
-                                    'doi' => $articleInfo['doi'],
-                                    'citation_year' => $citationYear,
-                                    'times_cited' => 0
-                                ];
-                            }
-                            $institutionCitations[$institutionId]['cited_articles'][$articleYearKey]['times_cited']++;
-                        }
-                    }
-                }
-                
-                usleep(PublicStatsConstants::OPENALEX_RATE_LIMIT_DELAY);
-            }
-            
-            foreach ($institutionCitations as &$institution) {
-                $institution['cited_articles'] = array_values($institution['cited_articles']);
-                usort($institution['cited_articles'], fn($a, $b) => $b['times_cited'] - $a['times_cited']);
-            }
-            unset($institution); // drop the foreach reference before the next usort.
-
-        usort($institutionCitations, fn($a, $b) => $b['citations'] - $a['citations']);
-
-        return array_values($institutionCitations);
-    }
 }

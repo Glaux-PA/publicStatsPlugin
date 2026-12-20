@@ -111,6 +111,22 @@ class PublicStatsPlugin extends GenericPlugin
         );
     }
 
+    public function getMapTiles(int $contextId): array
+    {
+        $url = (string) $this->getSetting($contextId, 'mapTileUrl');
+        if ($url === '') {
+            return [
+                'url' => PublicStatsConstants::DEFAULT_MAP_TILE_URL,
+                'attribution' => PublicStatsConstants::DEFAULT_MAP_TILE_ATTRIBUTION,
+            ];
+        }
+
+        return [
+            'url' => $url,
+            'attribution' => (string) $this->getSetting($contextId, 'mapTileAttribution'),
+        ];
+    }
+
     /**
      * @copydoc Plugin::manage()
      */
@@ -172,8 +188,6 @@ class PublicStatsPlugin extends GenericPlugin
                 );
                 $navigationMenuItem->setUrl($url);
             }
-            
-            return true;
         }
         
         return false;

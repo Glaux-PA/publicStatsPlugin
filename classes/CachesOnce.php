@@ -18,8 +18,20 @@ use Illuminate\Support\Facades\Cache;
 
 trait CachesOnce
 {
+    protected static function versionedKey(string $key): string
+    {
+        static $version = null;
+        if ($version === null) {
+            $xml = @simplexml_load_file(dirname(__DIR__) . '/version.xml');
+            $version = $xml ? (string) $xml->release : '';
+        }
+
+        return $key . '_v' . $version;
+    }
+
     protected function cachedOnce(string $key, int $ttl, callable $compute, ?callable $shouldCache = null): mixed
     {
+        $key = self::versionedKey($key);
         $cached = Cache::get($key);
         if ($cached !== null) {
             return $cached;
@@ -32,12 +44,18 @@ trait CachesOnce
                 $value = $compute();
                 if ($shouldCache === null || $shouldCache($value)) {
                     Cache::put($key, $value, $ttl);
+                    Cache::put($key . '_stale', $value, $ttl * PublicStatsConstants::CACHE_STALE_FACTOR);
                 }
             } finally {
                 Cache::forget($lockKey);
             }
 
             return $value;
+        }
+
+        $stale = Cache::get($key . '_stale');
+        if ($stale !== null) {
+            return $stale;
         }
 
         for ($i = 0; $i < PublicStatsConstants::CACHE_LOCK_WAIT_TRIES; $i++) {
