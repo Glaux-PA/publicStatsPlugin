@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace APP\plugins\generic\publicStats\controllers\traits;
 
 use PKP\core\PKPRequest;
-use APP\facades\Repo;
 use APP\plugins\generic\publicStats\classes\InputValidator;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 
@@ -84,24 +83,6 @@ trait ArticleStatsTrait
             'general-sections',
             fn(int $contextId) => $this->sectionService->getSectionStats($contextId, $range['start'], $range['end']),
             "sections_{$range['start']}_{$range['end']}"
-        );
-    }
-
-    public function sectionsList(array $args, PKPRequest $request): void
-    {
-        $this->respond(
-            $request,
-            'general-sections',
-            function (int $contextId) {
-                $result = [];
-                $sections = Repo::section()->getCollector()->filterByContextIds([$contextId])->getMany();
-                foreach ($sections as $section) {
-                    $result[] = ['id' => $section->getId(), 'title' => $section->getLocalizedTitle()];
-                }
-                return $result;
-            },
-            'sections_list',
-            PublicStatsConstants::CACHE_TTL_INTERNAL * 24
         );
     }
 }

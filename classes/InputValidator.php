@@ -18,10 +18,6 @@ declare(strict_types=1);
 namespace APP\plugins\generic\publicStats\classes;
 
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
-use Illuminate\Support\Facades\DB;
-use PKP\core\PKPRequest;
-use PKP\submission\PKPSubmission;
-use APP\facades\Repo;
 
 class InputValidator
 {
@@ -90,39 +86,6 @@ class InputValidator
         $intValue = (int)$value;
 
         return max($min, min($max, $intValue));
-    }
-
-    /**
-     * @return int|null Validated submission ID belonging to $request's context, or null.
-     */
-    public static function validateSubmissionId(PKPRequest $request, ?string $submissionId): ?int
-    {
-        if ($submissionId === null || $submissionId === '') {
-            return null;
-        }
-
-        if (!ctype_digit($submissionId)) {
-            return null;
-        }
-
-        $submissionIdInt = (int)$submissionId;
-        $contextId = $request->getContext()?->getId();
-
-        if (!$contextId) {
-            return null;
-        }
-
-        $submission = Repo::submission()->get($submissionIdInt);
-
-        if (!$submission || $submission->getData('contextId') !== $contextId) {
-            return null;
-        }
-
-        if ((int) $submission->getData('status') !== PKPSubmission::STATUS_PUBLISHED) {
-            return null;
-        }
-
-        return $submissionIdInt;
     }
 
     /**
