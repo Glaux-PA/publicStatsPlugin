@@ -25,7 +25,10 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - Months, numbers and sorting follow the language of the page, and the author card shows the country name.
 - The reviewer list can be exported to CSV.
 - Export buttons use the current year and filters.
-- After an update, browsers load the new scripts and styles.
+- After an update, browsers load the new scripts and styles, and the cached data is renewed.
+- Charts and the year list start at the first year with data.
+- Fixed CSV exports being blocked for good after ten downloads.
+- Fixed some CSV exports showing old data or the wrong number of rows.
 - Updated chartjs-plugin-zoom to 2.2.0.
 - Removed unused code.
 

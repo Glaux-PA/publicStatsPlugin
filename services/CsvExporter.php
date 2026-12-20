@@ -42,7 +42,7 @@ class CsvExporter
 
     public function monthly(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end']);
 
         $rows = [];
@@ -107,7 +107,7 @@ class CsvExporter
 
     public function topDownloaded(PKPRequest $request, int $contextId, ?string $year, int $limit): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->articleService->getTopDownloadedArticles($request, $contextId, $limit, $range['start'], $range['end']);
 
         return [
@@ -119,7 +119,7 @@ class CsvExporter
 
     public function topViewed(PKPRequest $request, int $contextId, ?string $year, int $limit): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->articleService->getTopViewedArticles($request, $contextId, $limit, $range['start'], $range['end']);
 
         return [
@@ -154,7 +154,7 @@ class CsvExporter
 
     public function editorial(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->editorialService->getStats($contextId, $range['start'], $range['end']) ?? [];
 
         $rows = [];
@@ -201,7 +201,7 @@ class CsvExporter
 
     public function firstDecision(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->decisionService->getFirstDecisionStats($contextId, $range['start'], $range['end'], null);
 
         $rows = [
@@ -225,7 +225,7 @@ class CsvExporter
 
     public function acceptancePublication(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end'], null, null);
 
         $rows = [
@@ -308,7 +308,7 @@ class CsvExporter
 
     public function issues(PKPRequest $request, int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->issueService->getIssueStats($request, $contextId, $range['start'], $range['end']);
 
         $rows = [];
@@ -332,7 +332,7 @@ class CsvExporter
 
     public function sections(int $contextId, ?string $year): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $data = $this->sectionService->getSectionStats($contextId, $range['start'], $range['end']);
 
         $rows = [];
@@ -547,7 +547,7 @@ class CsvExporter
 
     public function fullReport(int $contextId, ?string $year, array $enabledSubsections): array
     {
-        $range = $this->dateRanges($year);
+        $range = $this->statsService->yearRange($contextId, $year);
         $monthly = in_array('monthly-trends', $enabledSubsections, true)
             ? $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end'])
             : [];
@@ -580,19 +580,6 @@ class CsvExporter
         ];
     }
 
-
-    /**
-     * Build the date range used by statistics queries, matching the handler's
-     * convention: explicit year => Jan 1 to Dec 31 of that year; no year =>
-     * MIN_YEAR to yesterday.
-     */
-    private function dateRanges(?string $year): array
-    {
-        return [
-            'start' => $year ? $year . '0101' : PublicStatsConstants::MIN_YEAR . '0101',
-            'end' => $year ? $year . '1231' : date('Ymd', strtotime('yesterday')),
-        ];
-    }
 
     /**
      * Common rank/title/authors/metric/date row shape used by the four "top"

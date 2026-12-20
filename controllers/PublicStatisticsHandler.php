@@ -119,7 +119,7 @@ class PublicStatisticsHandler extends Handler
 
         $templateMgr->assign([
             'pageTitleTranslated' => __('plugins.generic.publicStats.statistics'),
-            'availableYears' => $this->getAvailableYears(),
+            'availableYears' => $this->getAvailableYears($contextId),
             'selectedYear' => $selectedYear,
             'primaryColor' => $colorVariants['primary'],
             'primaryColorLight' => $colorVariants['light'],
@@ -168,10 +168,11 @@ class PublicStatisticsHandler extends Handler
 
     private function withinRateLimit(PKPRequest $request, string $bucket, int $max): bool
     {
-        $key = 'ps_rate_' . $bucket . '_' . md5((string) $request->getRemoteAddr());
+        $key = 'ps_rate_' . $bucket . '_' . md5((string) $request->getRemoteAddr()) . '_' . intdiv(time(), 60);
+        $count = (int) Cache::get($key) + 1;
+        Cache::put($key, $count, 60);
 
-        Cache::add($key, 0, 60);
-        if ((int) Cache::increment($key) > $max) {
+        if ($count > $max) {
             $this->outputError('Too many requests. Please try again later.', 429);
 
             return false;
@@ -229,26 +230,12 @@ class PublicStatisticsHandler extends Handler
             return $compute($contextId);
         }
 
-        $key = $this->cacheKey("{$cacheKey}_{$contextId}");
-
-        if ($shouldCache === null) {
-            return $this->cachedOnce($key, $ttl, fn() => $compute($contextId));
-        }
-
-        $data = Cache::get($key);
-        if ($data === null) {
-            $data = $compute($contextId);
-            if ($shouldCache($data)) {
-                Cache::put($key, $data, $ttl);
-            }
-        }
-
-        return $data;
+        return $this->cachedOnce($this->cacheKey("{$cacheKey}_{$contextId}"), $ttl, fn() => $compute($contextId), $shouldCache);
     }
 
     public function monthly(array $args, PKPRequest $request): void
     {
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'monthly-trends',
@@ -262,7 +249,7 @@ class PublicStatisticsHandler extends Handler
         $this->respond(
             $request,
             'annual-trends',
-            fn(int $contextId) => $this->statsService->getAnnualStats($contextId, null, null, PublicStatsConstants::MIN_YEAR),
+            fn(int $contextId) => $this->statsService->getAnnualStats($contextId),
             'annual_stats'
         );
     }
@@ -300,23 +287,17 @@ class PublicStatisticsHandler extends Handler
     }
 
 
-    protected function getDateRanges(?string $selectedYear): array
+    protected function getDateRanges(PKPRequest $request): array
     {
-        return [
-            'start' => $selectedYear
-                ? $selectedYear . '0101'
-                : PublicStatsConstants::MIN_YEAR . '0101',
-            'end' => $selectedYear
-                ? $selectedYear . '1231'
-                : date('Ymd', strtotime('yesterday')),
-        ];
+        return $this->statsService->yearRange(
+            (int) $request->getContext()?->getId(),
+            InputValidator::validateYear($request->getUserVar('year'))
+        );
     }
 
-    private function getAvailableYears(): array
+    private function getAvailableYears(int $contextId): array
     {
-        $currentYear = (int)date('Y');
-        $minYear = PublicStatsConstants::MIN_YEAR;
-        return range($currentYear, $minYear);
+        return range((int) date('Y'), $this->statsService->firstYear($contextId));
     }
 
     /**

@@ -8,6 +8,7 @@ use APP\plugins\generic\publicStats\classes\InputValidator;
 use APP\plugins\generic\publicStats\services\AuthorStatsService;
 use APP\plugins\generic\publicStats\services\CsvExporter;
 use APP\plugins\generic\publicStats\services\DecisionStatsService;
+use APP\plugins\generic\publicStats\services\StatisticsService;
 use APP\plugins\generic\publicStats\tests\TestCase;
 use Illuminate\Container\Container;
 use PKP\decision\Decision;
@@ -142,6 +143,10 @@ final class PrivacyTest extends TestCase
 
         $exporter = (new \ReflectionClass(CsvExporter::class))->newInstanceWithoutConstructor();
         (new \ReflectionProperty(CsvExporter::class, 'decisionService'))->setValue($exporter, $decisionService);
+
+        $statsService = $this->createMock(StatisticsService::class);
+        $statsService->method('yearRange')->willReturn(['start' => '20240101', 'end' => '20241231']);
+        (new \ReflectionProperty(CsvExporter::class, 'statsService'))->setValue($exporter, $statsService);
 
         return $exporter;
     }

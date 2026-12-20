@@ -22,7 +22,7 @@ trait ArticleStatsTrait
 {
     public function topDownloaded(array $args, PKPRequest $request): void
     {
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'general-downloads',
@@ -33,7 +33,7 @@ trait ArticleStatsTrait
 
     public function topViewed(array $args, PKPRequest $request): void
     {
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'general-views',
@@ -66,7 +66,7 @@ trait ArticleStatsTrait
 
     public function issues(array $args, PKPRequest $request): void
     {
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'general-issues',
@@ -77,7 +77,7 @@ trait ArticleStatsTrait
 
     public function sections(array $args, PKPRequest $request): void
     {
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'general-sections',

@@ -103,12 +103,12 @@ class StatisticsService extends BaseStatsService
         ?string $dateEnd = null,
         ?int $minYear = null
     ): array {
-        $minYear ??= PublicStatsConstants::MIN_YEAR;
+        $minYear ??= $this->firstYear($contextId);
         $statsService = Services::get('publicationStats');
 
         $baseParams = [
             'contextIds' => [$contextId],
-            'dateStart' => $dateStart ?? StatisticsHelper::STATISTICS_EARLIEST_DATE,
+            'dateStart' => $dateStart ?? $minYear . '0101',
             'dateEnd' => $dateEnd ?? date('Ymd', strtotime('yesterday'))
         ];
 
