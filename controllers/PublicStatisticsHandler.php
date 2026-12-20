@@ -487,6 +487,7 @@ class PublicStatisticsHandler extends Handler
     private function setupAssets(TemplateManager $templateMgr, PKPRequest $request): void
     {
         $baseUrl = $request->getBaseUrl() . '/' . $this->plugin->getPluginPath();
+        $version = $this->plugin->getCurrentVersion()?->getVersionString(false) ?? '';
         $jsBase = $baseUrl . '/templates/js';
         $cssBase = $baseUrl . '/templates/styles';
 
@@ -500,7 +501,7 @@ class PublicStatisticsHandler extends Handler
         foreach ($vendorJs as $handle => $path) {
             $templateMgr->addJavaScript(
                 $handle,
-                $jsBase . $path,
+                $jsBase . $path . '?v=' . $version,
                 ['contexts' => 'frontend', 'priority' => TemplateManager::STYLE_SEQUENCE_CORE]
             );
         }
@@ -513,7 +514,7 @@ class PublicStatisticsHandler extends Handler
         foreach ($vendorCss as $handle => $path) {
             $templateMgr->addStyleSheet(
                 $handle,
-                $cssBase . $path,
+                $cssBase . $path . '?v=' . $version,
                 ['contexts' => 'frontend', 'priority' => TemplateManager::STYLE_SEQUENCE_CORE]
             );
         }
@@ -521,7 +522,7 @@ class PublicStatisticsHandler extends Handler
         // Plugin scripts: helpers > feature modules > orchestrator.
         $templateMgr->addJavaScript(
             'publicStatsHelpers',
-            $jsBase . '/statistics-helpers.js',
+            $jsBase . '/statistics-helpers.js?v=' . $version,
             ['contexts' => 'frontend', 'priority' => TemplateManager::STYLE_SEQUENCE_CORE]
         );
 
@@ -535,20 +536,20 @@ class PublicStatisticsHandler extends Handler
         foreach ($modules as $handle => $path) {
             $templateMgr->addJavaScript(
                 $handle,
-                $jsBase . $path,
+                $jsBase . $path . '?v=' . $version,
                 ['contexts' => 'frontend']
             );
         }
 
         $templateMgr->addJavaScript(
             'publicStatsScript',
-            $jsBase . '/statistics.js',
+            $jsBase . '/statistics.js?v=' . $version,
             ['contexts' => 'frontend']
         );
 
         $templateMgr->addStyleSheet(
             'publicStatsStyles',
-            $cssBase . '/styles.css',
+            $cssBase . '/styles.css?v=' . $version,
             ['contexts' => 'frontend', 'priority' => TemplateManager::STYLE_SEQUENCE_LAST]
         );
     }

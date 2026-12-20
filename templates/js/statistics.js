@@ -85,10 +85,7 @@
     renderAuthorOptions(authors, search = "") {
       const selector = document.getElementById("authorSelector");
       const normalize = (text) =>
-        text
-          .normalize("NFD")
-          .replace(/\p{M}/gu, "")
-          .toLowerCase();
+        text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
       const words = normalize(search).split(/\s+/).filter(Boolean);
 
       const options = [new Option(i18n.selectAuthorPlaceholder, "")];
@@ -96,7 +93,7 @@
         const affiliation = author.affiliation
           ? ` (${author.affiliation})`
           : "";
-        const text = `${author.name}${affiliation} - ${author.publicationCount} pub.`;
+        const text = `${author.name}${affiliation} - ${i18n.publications}: ${author.publicationCount}`;
         const searchable = normalize(text);
         if (
           author.key === state.author ||
@@ -108,7 +105,9 @@
 
       selector.replaceChildren(...options);
       selector.value = state.author || "";
-      selector.size = words.length ? Math.min(Math.max(options.length, 2), 8) : 1;
+      selector.size = words.length
+        ? Math.min(Math.max(options.length, 2), 8)
+        : 1;
     },
 
     activeSection: null,
@@ -284,9 +283,7 @@
             await this.loadAuthorSelector();
             if (state.author) {
               const y = state.year || null;
-              AuthorStats.renderAll(
-                await API.getAuthorStats(state.author, y),
-              );
+              AuthorStats.renderAll(await API.getAuthorStats(state.author, y));
             } else {
               AuthorStats.showNoData();
             }

@@ -25,6 +25,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use PKP\facades\Locale;
 use Sokil\IsoCodes\IsoCodesFactory;
+use APP\plugins\generic\publicStats\helpers\StatsAggregationHelper;
 
 class AuthorReviewerStatsService
 {
@@ -237,7 +238,7 @@ class AuthorReviewerStatsService
             ];
         }
 
-        usort($list, fn($a, $b) => strcmp($a['fullName'], $b['fullName']));
+        StatsAggregationHelper::sortByName($list, 'fullName');
 
         return $list;
     }
