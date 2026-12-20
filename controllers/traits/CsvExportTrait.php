@@ -413,14 +413,4 @@ trait CsvExportTrait
         );
     }
     
-    public function exportCitingInstitutions(array $args, PKPRequest $request): void
-    {
-        $yearFilter = InputValidator::validateYear($request->getUserVar('year'));
-        $this->runExport(
-            $request,
-            fn(int $ctx) => $this->csvExporter->citingInstitutions($request, $ctx, $yearFilter),
-            'citing institutions',
-            'citing-journals'
-        );
-    }
 }

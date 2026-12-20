@@ -544,39 +544,6 @@ class CsvExporter
         ];
     }
 
-    public function citingInstitutions(PKPRequest $request, int $contextId, ?string $yearFilter): array
-    {
-        $response = $this->enrichedService->getCitingInstitutions($request, $contextId);
-        $this->assertReady($response, 'citing institutions');
-        $filter = $this->normalizeYearFilter($yearFilter);
-        $institutions = is_array($response) && is_array($response['institutions'] ?? null) ? $response['institutions'] : [];
-
-        $rows = [];
-        foreach ($institutions as $institution) {
-            $citations = $this->resolveCitationCount($institution, $filter);
-            if ($filter !== 'all' && $citations <= 0) {
-                continue;
-            }
-
-            $rows[] = [
-                $institution['name'] ?? '',
-                $institution['country_name'] ?? $institution['country_code'] ?? '',
-                $institution['type'] ?? '',
-                $citations,
-            ];
-        }
-
-        usort($rows, fn($a, $b) => $b[3] <=> $a[3]);
-
-        $suffix = $filter !== 'all' ? "_{$filter}" : '';
-
-        return [
-            'filename' => "citing_institutions{$suffix}_" . date('Y-m-d') . '.csv',
-            'headers' => ['Institution', 'Country', 'Type', 'Citations'],
-            'rows' => $rows,
-        ];
-    }
-
 
     public function fullReport(int $contextId, ?string $year, array $enabledSubsections): array
     {

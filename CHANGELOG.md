@@ -11,6 +11,8 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - The most downloaded and most viewed rankings only list published articles.
 - Changed how authors are identified in the author statistics.
 - The full CSV report only includes the sections that are enabled.
+- Endpoints that the page never used are removed: totalEnriched, externalCitations, citingInstitutions (and its CSV export), sectionsList, articleCitationTimeline, topicsDistribution, topCitedArticles and authorsList.
+- Errors from the JSON endpoints return the right HTTP status code on OJS 3.5.
 - The README explains that the plugin folder must be named publicStats.
 
 ## 2.1.0.0 - 2026-12-16
@@ -42,6 +44,7 @@ For OJS 3.4. Branch stable-3_4_0.
 - The most downloaded and most viewed rankings only list published articles.
 - Changed how authors are identified in the author statistics.
 - The full CSV report only includes the sections that are enabled.
+- Endpoints that the page never used are removed: totalEnriched, externalCitations, citingInstitutions (and its CSV export), sectionsList, articleCitationTimeline, topicsDistribution, topCitedArticles and authorsList.
 - The README explains that the plugin folder must be named publicStats.
 
 ## 1.2.0.0 - 2026-12-16

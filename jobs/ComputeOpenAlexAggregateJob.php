@@ -27,9 +27,7 @@ use PKP\plugins\PluginRegistry;
 
 class ComputeOpenAlexAggregateJob extends BaseJob
 {
-    public const TYPE_ENRICH_CONTEXT = 'enrich_context';
     public const TYPE_CITING_JOURNALS = 'citing_journals';
-    public const TYPE_CITING_INSTITUTIONS = 'citing_institutions';
     public const TYPE_OPEN_ACCESS_STATS = 'open_access_stats';
     public const TYPE_THEMATIC_PROFILE = 'thematic_profile';
     public const TYPE_CITATION_EVOLUTION = 'citation_evolution';
@@ -42,7 +40,6 @@ class ComputeOpenAlexAggregateJob extends BaseJob
     public $tries = 2;
 
     private const CHUNKED_TYPES = [
-        self::TYPE_ENRICH_CONTEXT,
         self::TYPE_OPEN_ACCESS_STATS,
         self::TYPE_THEMATIC_PROFILE,
         self::TYPE_CITATION_EVOLUTION,
@@ -77,7 +74,6 @@ class ComputeOpenAlexAggregateJob extends BaseJob
 
             $data = match ($this->type) {
                 self::TYPE_CITING_JOURNALS     => $openAlexService->getCitingJournalsSync($this->contextId),
-                self::TYPE_CITING_INSTITUTIONS => $openAlexService->getCitingInstitutionsSync($this->contextId),
                 default => throw new \InvalidArgumentException("Unknown aggregate type: {$this->type}"),
             };
 
@@ -115,7 +111,6 @@ class ComputeOpenAlexAggregateJob extends BaseJob
 
         try {
             $newState = match ($this->type) {
-                self::TYPE_ENRICH_CONTEXT       => $enrichedService->enrichContextStatisticsChunk($this->contextId, $state),
                 self::TYPE_OPEN_ACCESS_STATS    => $enrichedService->getOpenAccessStatsChunk($this->contextId, $state),
                 self::TYPE_THEMATIC_PROFILE     => $enrichedService->getThematicProfileChunk($this->contextId, $state),
                 self::TYPE_CITATION_EVOLUTION   => $enrichedService->getCitationEvolutionChunk($this->contextId, $state),
