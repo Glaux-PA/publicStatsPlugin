@@ -172,8 +172,6 @@ class PublicStatsPlugin extends GenericPlugin
                 );
                 $navigationMenuItem->setUrl($url);
             }
-            
-            return true;
         }
         
         return false;

@@ -268,7 +268,7 @@ Each module attaches itself to `window.PublicStats.*`; the orchestrator picks th
 
 1. Add the subsection id to `PublicStatsConstants::SUBSECTIONS` under the right group.
 2. Implement the data layer in `services/` (one method per metric, returning plain arrays).
-3. Add an endpoint method on the relevant trait in `controllers/traits/` (article rankings, editorial, author/reviewer or impact). The handler picks up traits via `use ...Trait;`, so the new method is wired automatically.
+3. Add an endpoint method on the relevant trait in `controllers/traits/` (article rankings, editorial, author/reviewer or impact). The handler picks up traits via `use ...Trait;`, so the new method is wired automatically. Build the response with `$this->respond($request, '<subsection-id>', fn(int $contextId) => ..., '<cache_key>', $ttl)`: it checks the context and the subsection, caches the result per journal and locale, and turns any error into a JSON 500.
 4. Register an `API.get<Foo>` wrapper in `statistics-api.js` and a renderer (chart, map or table) in the matching frontend module.
 5. Add the sidebar item and the content section to `templates/publicStats.tpl`, plus a handler entry in `Navigation.initializeSectionContent` (`statistics.js`). If the new section needs an i18n string in JS, add it to the bag built by `PublicStatisticsHandler::buildJsI18nJson()`.
 6. Add translation keys to `locale/<code>/locale.po` for each supported language.

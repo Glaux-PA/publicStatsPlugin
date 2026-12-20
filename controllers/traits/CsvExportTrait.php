@@ -20,7 +20,6 @@ namespace APP\plugins\generic\publicStats\controllers\traits;
 
 use APP\plugins\generic\publicStats\classes\InputValidator;
 use APP\plugins\generic\publicStats\classes\Logger;
-use Illuminate\Support\Facades\Cache;
 use PKP\core\PKPRequest;
 
 trait CsvExportTrait
@@ -80,16 +79,7 @@ trait CsvExportTrait
             return null;
         }
 
-        // Cache::add preserves the window TTL; Cache::increment bumps the counter
-        // without touching the expiry, so a burst of requests can't extend the window.
-        $ip = $request->getRemoteAddr();
-        $cacheKey = 'csv_rate_limit_' . md5($ip);
-
-        Cache::add($cacheKey, 0, 60);
-        $count = Cache::increment($cacheKey);
-
-        if ($count > 10) {
-            $this->outputError('Too many export requests. Please try again later.', 429);
+        if (!$this->withinRateLimit($request, 'csv', 10)) {
             return null;
         }
 
@@ -126,7 +116,7 @@ trait CsvExportTrait
             }
             Logger::error("Error exporting {$errorLabel}", $e);
             $this->outputError('Error exporting data', 500);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Logger::error("Error exporting {$errorLabel}", $e);
             $this->outputError('Error exporting data', 500);
         }
