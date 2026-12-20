@@ -203,14 +203,8 @@ msgstr "País"
 msgid "plugins.generic.publicStats.countryStats"
 msgstr "Estatísticas por país"
 
-msgid "plugins.generic.publicStats.dateDecided"
-msgstr "Data da decisão"
-
 msgid "plugins.generic.publicStats.datePublished"
 msgstr "Data de publicação"
-
-msgid "plugins.generic.publicStats.dateSubmitted"
-msgstr "Data de submissão"
 
 msgid "plugins.generic.publicStats.days"
 msgstr "dias"
@@ -218,32 +212,8 @@ msgstr "dias"
 msgid "plugins.generic.publicStats.daysAverage"
 msgstr "dias em média"
 
-msgid "plugins.generic.publicStats.daysFirstDecision"
-msgstr "Dias até à primeira decisão"
-
 msgid "plugins.generic.publicStats.daysForMostSubmissions"
 msgstr "dias para 80% das submissões"
-
-msgid "plugins.generic.publicStats.daysToPublication"
-msgstr "Dias até à publicação"
-
-msgid "plugins.generic.publicStats.decision.accepted"
-msgstr "Aceite"
-
-msgid "plugins.generic.publicStats.decision.declined"
-msgstr "Recusado"
-
-msgid "plugins.generic.publicStats.decision.other"
-msgstr "Outra"
-
-msgid "plugins.generic.publicStats.decision.revisions"
-msgstr "Revisões solicitadas"
-
-msgid "plugins.generic.publicStats.decision.sentToProduction"
-msgstr "Enviado para produção"
-
-msgid "plugins.generic.publicStats.decision.sentToReview"
-msgstr "Enviado para avaliação"
 
 msgid "plugins.generic.publicStats.declined"
 msgstr "Recusadas"
@@ -605,15 +575,6 @@ msgstr "Classificação dos artigos por número de visualizações"
 msgid "plugins.generic.publicStats.received"
 msgstr "Recebidas"
 
-msgid "plugins.generic.publicStats.recentDecisions"
-msgstr "Decisões recentes"
-
-msgid "plugins.generic.publicStats.recentPublications"
-msgstr "Publicações recentes"
-
-msgid "plugins.generic.publicStats.recommendation"
-msgstr "Recomendação"
-
 msgid "plugins.generic.publicStats.researchAreas"
 msgstr "Áreas de investigação"
 
@@ -730,9 +691,6 @@ msgstr "Estatísticas por secção"
 
 msgid "plugins.generic.publicStats.submissionActivity"
 msgstr "Atividade de submissões"
-
-msgid "plugins.generic.publicStats.submissionId"
-msgstr "ID"
 
 msgid "plugins.generic.publicStats.submissions"
 msgstr "Submissões"

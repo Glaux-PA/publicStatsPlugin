@@ -204,33 +204,15 @@ class CsvExporter
         $range = $this->dateRanges($year);
         $data = $this->decisionService->getFirstDecisionStats($contextId, $range['start'], $range['end']);
 
-        $rows = [
-            [
-                'SUMMARY',
-                'Days for 80% (after review): ' . ($data['days_reviewed'] ?? 0),
-                'Days for 80% (all): ' . ($data['days_all'] ?? 0),
-                'Count after review: ' . ($data['count_reviewed'] ?? 0),
-                'Total count: ' . ($data['count_all'] ?? 0),
-                '',
-            ],
-            ['', '', '', '', '', ''],
-        ];
-
-        foreach (($data['decisions'] ?? []) as $item) {
-            $rows[] = [
-                $item['submission_id'] ?? '',
-                $item['date_submitted'] ?? '',
-                $item['date_decided'] ?? '',
-                $item['days_to_decision'] ?? 0,
-                $item['decision_type'] ?? '',
-                ($item['has_review'] ?? false) ? 'Yes' : 'No',
-            ];
-        }
-
         return [
             'filename' => 'first_decision_stats_' . ($year ?? 'all') . '_' . date('Y-m-d') . '.csv',
-            'headers' => ['Submission ID', 'Date Submitted', 'Date Decided', 'Days to Decision', 'Decision Type', 'Had Review'],
-            'rows' => $rows,
+            'headers' => ['Metric', 'Value'],
+            'rows' => [
+                ['Days for 80% of submissions (after review)', $data['days_reviewed'] ?? 0],
+                ['Days for 80% of submissions (all)', $data['days_all'] ?? 0],
+                ['Submissions with a decision after review', $data['count_reviewed'] ?? 0],
+                ['Submissions with a decision (all)', $data['count_all'] ?? 0],
+            ],
         ];
     }
 
@@ -239,31 +221,15 @@ class CsvExporter
         $range = $this->dateRanges($year);
         $data = $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end']);
 
-        $rows = [
-            [
-                'SUMMARY',
-                'Avg Days (with review): ' . ($data['average_days_reviewed'] ?? 0),
-                'Avg Days (all): ' . ($data['average_days_all'] ?? 0),
-                'Count with review: ' . ($data['count_reviewed'] ?? 0),
-                'Total count: ' . ($data['count_all'] ?? 0),
-            ],
-            ['', '', '', '', ''],
-        ];
-
-        foreach (($data['publications'] ?? []) as $item) {
-            $rows[] = [
-                $item['submission_id'] ?? '',
-                $item['date_submitted'] ?? '',
-                $item['date_published'] ?? '',
-                $item['days_to_publication'] ?? 0,
-                ($item['has_review'] ?? false) ? 'Yes' : 'No',
-            ];
-        }
-
         return [
             'filename' => 'acceptance_publication_stats_' . ($year ?? 'all') . '_' . date('Y-m-d') . '.csv',
-            'headers' => ['Submission ID', 'Date Submitted', 'Date Published', 'Days to Publication', 'Had Review'],
-            'rows' => $rows,
+            'headers' => ['Metric', 'Value'],
+            'rows' => [
+                ['Average days to publication (with review)', $data['average_days_reviewed'] ?? 0],
+                ['Average days to publication (all)', $data['average_days_all'] ?? 0],
+                ['Publications with review', $data['count_reviewed'] ?? 0],
+                ['Publications (all)', $data['count_all'] ?? 0],
+            ],
         ];
     }
 
@@ -598,12 +564,18 @@ class CsvExporter
     }
 
 
-    public function fullReport(int $contextId, ?string $year): array
+    public function fullReport(int $contextId, ?string $year, array $enabledSubsections): array
     {
         $range = $this->dateRanges($year);
-        $monthly = $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end']);
-        $annual = $this->statsService->getAnnualStats($contextId);
-        $countries = $this->statsService->getCountryStatistics($contextId);
+        $monthly = in_array('monthly-trends', $enabledSubsections, true)
+            ? $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end'])
+            : [];
+        $annual = in_array('annual-trends', $enabledSubsections, true)
+            ? $this->statsService->getAnnualStats($contextId)
+            : [];
+        $countries = in_array('geographic-distribution', $enabledSubsections, true)
+            ? $this->statsService->getCountryStatistics($contextId)
+            : [];
 
         $rows = [];
         foreach ($monthly as $item) {

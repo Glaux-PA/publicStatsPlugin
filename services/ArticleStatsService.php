@@ -22,6 +22,7 @@ use APP\statistics\StatisticsHelper;
 use APP\core\Application;
 use APP\facades\Repo;
 use PKP\core\PKPRequest;
+use PKP\submission\PKPSubmission;
 use PKP\userGroup\UserGroup;
 
 class ArticleStatsService
@@ -163,7 +164,9 @@ class ArticleStatsService
             return [];
         }
 
-        $collector = Repo::submission()->getCollector()->filterByContextIds([$contextId]);
+        $collector = Repo::submission()->getCollector()
+            ->filterByContextIds([$contextId])
+            ->filterByStatus([PKPSubmission::STATUS_PUBLISHED]);
         $rows = $collector->getQueryBuilder()
             ->whereIn('s.submission_id', $orderedIds)
             ->get();

@@ -150,6 +150,7 @@ class InputValidator
         // Unicode-aware so non-ASCII names pass; control chars, quotes, slashes, etc. are rejected.
         $patterns = [
             '/^orcid:\d{4}-\d{4}-\d{4}-\d{3}[\dXx]$/',
+            '/^author:\d+$/',
             '/^name_email:[\p{L}\p{N}_]+__[\p{L}\p{N}]+$/u',
             '/^name_only:[\p{L}\p{N}_]+$/u',
         ];

@@ -117,7 +117,7 @@ class AuthorStatsService extends BaseStatsService
     private function buildAuthorMap(int $contextId): array
     {
         return $this->cachedOnce(
-            "author_map_{$contextId}_" . Locale::getLocale(),
+            "author_map_v2_{$contextId}_" . Locale::getLocale(),
             PublicStatsConstants::CACHE_TTL_INTERNAL * 6,
             fn() => $this->buildAuthorMapUncached($contextId)
         );
@@ -198,7 +198,20 @@ class AuthorStatsService extends BaseStatsService
         $authorMap = $this->mergeByOrcid($authorMap);
         $authorMap = $this->mergeSimilarAuthorsWithoutEmail($authorMap);
 
-        return $authorMap;
+        return $this->withPublicKeys($authorMap);
+    }
+
+    private function withPublicKeys(array $authorMap): array
+    {
+        $result = [];
+        foreach ($authorMap as $key => $entry) {
+            if (str_starts_with($key, 'name_email:')) {
+                $key = 'author:' . min($entry['ids']);
+            }
+            $result[$key] = $entry;
+        }
+
+        return $result;
     }
 
     public function getAuthorsForContext(int $contextId, int $minPublications = 1): array
