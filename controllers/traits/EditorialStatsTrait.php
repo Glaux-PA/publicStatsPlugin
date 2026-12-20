@@ -16,149 +16,52 @@ namespace APP\plugins\generic\publicStats\controllers\traits;
 
 use PKP\core\PKPRequest;
 use APP\plugins\generic\publicStats\classes\InputValidator;
-use APP\plugins\generic\publicStats\classes\Logger;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
-use Illuminate\Support\Facades\Cache;
 
 trait EditorialStatsTrait
 {
     public function editorial(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('editorial-submissions', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $year = InputValidator::validateYear($request->getUserVar('year'));
-            $dateRanges = $this->getDateRanges($year);
-
-            $cacheKey = $this->cacheKey(sprintf(
-                "editorial_%d_%s_%s",
-                $contextId,
-                $dateRanges['start'],
-                $dateRanges['end']
-            ));
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->editorialService->getStats(
-                    $contextId,
-                    $dateRanges['start'],
-                    $dateRanges['end']
-                )
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in editorial", $e);
-            $this->outputError('Error loading editorial statistics', 500);
-        }
+        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $this->respond(
+            $request,
+            'editorial-submissions',
+            fn(int $contextId) => $this->editorialService->getStats($contextId, $range['start'], $range['end']),
+            "editorial_{$range['start']}_{$range['end']}"
+        );
     }
 
     public function editorialAnnual(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireAnySubsection(['editorial-annual', 'rejection-rate'], $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $cacheKey = $this->cacheKey("editorial_annual_{$contextId}");
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->editorialService->getAnnualStats($contextId)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in editorialAnnual", $e);
-            $this->outputError('Error loading annual editorial statistics', 500);
-        }
+        $this->respond(
+            $request,
+            ['editorial-annual', 'rejection-rate'],
+            fn(int $contextId) => $this->editorialService->getAnnualStats($contextId),
+            'editorial_annual'
+        );
     }
 
     public function firstDecision(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('first-decision-stats', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $year = InputValidator::validateYear($request->getUserVar('year'));
-            $dateRanges = $this->getDateRanges($year);
-
-            $cacheKey = $this->cacheKey(sprintf(
-                "first_decision_%d_%s_%s",
-                $contextId,
-                $dateRanges['start'],
-                $dateRanges['end']
-            ));
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 2,
-                fn() => $this->decisionService->getFirstDecisionStats(
-                    $contextId,
-                    $dateRanges['start'],
-                    $dateRanges['end']
-                )
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in firstDecision", $e);
-            $this->outputError('Error loading first decision statistics', 500);
-        }
+        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $this->respond(
+            $request,
+            'first-decision-stats',
+            fn(int $contextId) => $this->decisionService->getFirstDecisionStats($contextId, $range['start'], $range['end']),
+            "first_decision_{$range['start']}_{$range['end']}",
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 2
+        );
     }
 
     public function acceptancePublication(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('acceptance-publication-stats', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $year = InputValidator::validateYear($request->getUserVar('year'));
-            $dateRanges = $this->getDateRanges($year);
-
-            $cacheKey = $this->cacheKey(sprintf(
-                "acceptance_publication_%d_%s_%s",
-                $contextId,
-                $dateRanges['start'],
-                $dateRanges['end']
-            ));
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 2,
-                fn() => $this->decisionService->getAcceptancePublicationStats(
-                    $contextId,
-                    $dateRanges['start'],
-                    $dateRanges['end']
-                )
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in acceptancePublication", $e);
-            $this->outputError('Error loading acceptance-publication statistics', 500);
-        }
+        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $this->respond(
+            $request,
+            'acceptance-publication-stats',
+            fn(int $contextId) => $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end']),
+            "acceptance_publication_{$range['start']}_{$range['end']}",
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 2
+        );
     }
 }
