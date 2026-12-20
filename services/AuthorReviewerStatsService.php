@@ -188,7 +188,9 @@ class AuthorReviewerStatsService
     {
         $query = DB::table('review_assignments as ra')
             ->join('submissions as s', 'ra.submission_id', '=', 's.submission_id')
+            ->join('users as u', 'u.user_id', '=', 'ra.reviewer_id')
             ->where('s.context_id', $contextId)
+            ->where('u.disabled', 0)
             ->where('ra.declined', '<>', 1)
             ->where('ra.cancelled', '<>', 1)
             ->whereNotNull('ra.date_completed');
