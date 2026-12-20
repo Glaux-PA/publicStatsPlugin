@@ -13,6 +13,11 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - The full CSV report only includes the sections that are enabled.
 - Endpoints that the page never used are removed: totalEnriched, externalCitations, citingInstitutions (and its CSV export), sectionsList, articleCitationTimeline, topicsDistribution, topCitedArticles and authorsList.
 - Errors from the JSON endpoints return the right HTTP status code on OJS 3.5.
+- Far fewer database queries in the issue, section, editorial, author and reviewer statistics. CSV exports are cached.
+- The language export no longer picks the wrong issue when its id is over 1000.
+- OpenAlex data is computed in smaller chunks, so visitors wait less when OJS runs the jobs inside web requests. After a failure the plugin keeps the last good data and waits 30 minutes before trying again.
+- Requests to OpenAlex only ask for the fields that are used.
+- Settings: the OpenAlex API key can be replaced or removed, invalid values show an error, and the impact data can be recalculated.
 - The README explains that the plugin folder must be named publicStats.
 
 ## 2.1.0.0 - 2026-12-16
@@ -45,6 +50,11 @@ For OJS 3.4. Branch stable-3_4_0.
 - Changed how authors are identified in the author statistics.
 - The full CSV report only includes the sections that are enabled.
 - Endpoints that the page never used are removed: totalEnriched, externalCitations, citingInstitutions (and its CSV export), sectionsList, articleCitationTimeline, topicsDistribution, topCitedArticles and authorsList.
+- Far fewer database queries in the issue, section, editorial, author and reviewer statistics. CSV exports are cached.
+- The language export no longer picks the wrong issue when its id is over 1000.
+- OpenAlex data is computed in smaller chunks, so visitors wait less when OJS runs the jobs inside web requests. After a failure the plugin keeps the last good data and waits 30 minutes before trying again.
+- Requests to OpenAlex only ask for the fields that are used.
+- Settings: the OpenAlex API key can be replaced or removed, invalid values show an error, and the impact data can be recalculated.
 - The README explains that the plugin folder must be named publicStats.
 
 ## 1.2.0.0 - 2026-12-16

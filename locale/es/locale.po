@@ -698,13 +698,31 @@ msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "Clave API de OpenAlex"
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKeyDescription"
-msgstr "Clave gratuita en https://openalex.org/settings/api-key. Sin clave, puede que algunos datos de citas no se carguen."
+msgstr "Muy recomendable. Consiga una clave gratuita en https://openalex.org/settings/api. Sin clave, OpenAlex reparte una pequeña cuota diaria entre todos los sitios con la misma dirección IP, y los apartados de impacto pueden dejar de actualizarse."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeySaved"
+msgstr "Hay una clave guardada. Deje el campo vacío para conservarla."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyRemove"
+msgstr "Eliminar la clave guardada"
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyInvalid"
+msgstr "La clave API de OpenAlex solo puede contener caracteres visibles, sin espacios."
 
 msgid "plugins.generic.publicStats.settings.openAlexEmail"
 msgstr "Correo de contacto de OpenAlex"
 
 msgid "plugins.generic.publicStats.settings.openAlexEmailDescription"
 msgstr "Dirección de correo que se envía a OpenAlex solo cuando no hay clave API. Opcional."
+
+msgid "plugins.generic.publicStats.settings.openAlexEmailInvalid"
+msgstr "Introduzca un correo de contacto de OpenAlex válido o deje el campo vacío."
+
+msgid "plugins.generic.publicStats.settings.recalculateImpact"
+msgstr "Datos de impacto"
+
+msgid "plugins.generic.publicStats.settings.recalculateImpactDescription"
+msgstr "Borrar los datos guardados de OpenAlex y volver a calcularlos en segundo plano"
 
 msgid "plugins.generic.publicStats.settings.primaryColor"
 msgstr "Color principal"

@@ -24,7 +24,9 @@ namespace APP\plugins\generic\publicStats\services;
 
 use APP\core\Application;
 use APP\facades\Repo;
+use Illuminate\Support\Facades\DB;
 use PKP\core\PKPRequest;
+use PKP\submission\PKPSubmission;
 use PKP\userGroup\UserGroup;
 use APP\plugins\generic\publicStats\classes\Logger;
 use APP\plugins\generic\publicStats\jobs\ComputeOpenAlexAggregateJob;
@@ -89,13 +91,15 @@ class EnrichedStatsService extends BaseStatsService
     private function loadNextChunk(int $contextId, array $state): array
     {
         if (!isset($state['submission_ids'])) {
-            $ids = [];
-            foreach ($this->getPublishedSubmissions($contextId) as $submission) {
-                $publication = $submission->getCurrentPublication();
-                if (!$publication) continue;
-                if (!$publication->getDoi()) continue;
-                $ids[] = (int) $submission->getId();
-            }
+            $ids = DB::table('submissions as s')
+                ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+                ->where('s.context_id', $contextId)
+                ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+                ->whereNotNull('p.doi_id')
+                ->orderByDesc('s.date_submitted')
+                ->pluck('s.submission_id')
+                ->map(fn($id) => (int) $id)
+                ->all();
             $state['submission_ids'] = $ids;
             $state['total'] = count($ids);
             $state['processed'] = 0;
@@ -221,7 +225,7 @@ class EnrichedStatsService extends BaseStatsService
         $accumulator = $state['accumulator'] ?? ['articles' => []];
 
         if (!empty($chunk['submissions'])) {
-            $userGroups = UserGroup::withContextIds([$contextId])->get();
+            $userGroups = $this->getUserGroups($contextId);
 
             foreach ($chunk['submissions'] as $submission) {
                 $publication = $submission->getCurrentPublication();
@@ -476,8 +480,6 @@ class EnrichedStatsService extends BaseStatsService
 
         $accumulator = $state['accumulator'] ?? ['country_counts' => []];
 
-        $failed = 0;
-
         $this->openAlexService->warmCitingWorksForDois(array_map(
             fn($submission) => $submission->getCurrentPublication()?->getDoi(),
             $chunk['submissions']
@@ -493,14 +495,7 @@ class EnrichedStatsService extends BaseStatsService
             if (!$work || empty($work['id'])) continue;
 
             $citingWorks = $this->openAlexService->getCitingWorks($work['id']);
-            if ($citingWorks === null) {
-                $failed++;
-                if ($failed > PublicStatsConstants::MAX_CITING_FAILURES) {
-                    throw new \RuntimeException('OpenAlex unavailable: ' . $failed . ' failed citing lookups');
-                }
-
-                continue;
-            }
+            if ($citingWorks === null) continue;
 
             foreach ($citingWorks as $citingWork) {
                 if (empty($citingWork['authorships'])) continue;
@@ -563,11 +558,11 @@ class EnrichedStatsService extends BaseStatsService
     public function getCitingJournals(PKPRequest $request, int $contextId): ?array
     {
         try {
-            $journals = $this->openAlexService->getCitingJournals($contextId);
-
-            if ($journals === null) {
-                return ['is_computing' => true];
+            $result = $this->readOrAdvanceChunked(ComputeOpenAlexAggregateJob::TYPE_CITING_JOURNALS, $contextId);
+            if (empty($result['__complete__'])) {
+                return $result;
             }
+            $journals = $result['accumulator']['data'] ?? [];
 
             if (empty($journals)) {
                 return null;
@@ -629,5 +624,95 @@ class EnrichedStatsService extends BaseStatsService
             Logger::error("Error getting citing journals", $e);
             return null;
         }
+    }
+
+    public function getCitingJournalsChunk(int $contextId, array $state): array
+    {
+        if (!empty($state['is_complete']) && isset($state['accumulator']['data'])) {
+            return $state;
+        }
+
+        $chunk = $this->loadNextChunk($contextId, $state);
+        $state = $chunk['state'];
+        $journals = $state['accumulator']['journals'] ?? [];
+
+        $this->openAlexService->warmCitingWorksForDois(array_map(
+            fn($submission) => $submission->getCurrentPublication()?->getDoi(),
+            $chunk['submissions']
+        ));
+
+        $userGroups = $this->getUserGroups($contextId);
+
+        foreach ($chunk['submissions'] as $submission) {
+            $publication = $submission->getCurrentPublication();
+            $doi = $publication?->getDoi();
+            if (!$doi) continue;
+
+            $work = $this->openAlexService->getWorkByDOI($doi);
+            if (!$work || empty($work['id'])) continue;
+
+            $citingWorks = $this->openAlexService->getCitingWorks($work['id']);
+            if ($citingWorks === null) continue;
+
+            $datePublished = $publication->getData('datePublished');
+            $article = [
+                'id' => $submission->getId(),
+                'bestId' => $publication->getData('urlPath') ?: $submission->getId(),
+                'title' => $publication->getLocalizedTitle(),
+                'authors' => $publication->getAuthorString($userGroups),
+                'year' => $datePublished ? date('Y', strtotime($datePublished)) : null,
+                'doi' => $doi,
+            ];
+
+            foreach ($citingWorks as $citingWork) {
+                $source = $citingWork['primary_location']['source'] ?? null;
+                if (!is_array($source) || empty($source['id']) || trim((string) ($source['display_name'] ?? '')) === '') {
+                    continue;
+                }
+
+                $sourceId = $source['id'];
+                $citationYear = $citingWork['publication_year'] ?? null;
+
+                $journals[$sourceId] ??= [
+                    'id' => $sourceId,
+                    'name' => trim((string) $source['display_name']),
+                    'issn' => $source['issn_l'] ?? null,
+                    'type' => $source['type'] ?? 'unknown',
+                    'host_organization' => $source['host_organization_name'] ?? null,
+                    'citations' => 0,
+                    'citations_by_year' => [],
+                    'cited_articles' => [],
+                ];
+                $journals[$sourceId]['citations']++;
+                if ($citationYear) {
+                    $journals[$sourceId]['citations_by_year'][$citationYear] = ($journals[$sourceId]['citations_by_year'][$citationYear] ?? 0) + 1;
+                }
+
+                $articleKey = $article['id'] . '_' . $citationYear;
+                $journals[$sourceId]['cited_articles'][$articleKey] ??= $article + ['citation_year' => $citationYear, 'times_cited' => 0];
+                $journals[$sourceId]['cited_articles'][$articleKey]['times_cited']++;
+            }
+        }
+
+        if (empty($state['is_complete'])) {
+            $state['accumulator'] = ['journals' => $journals];
+            return $state;
+        }
+
+        foreach ($journals as &$journal) {
+            $journal['cited_articles'] = array_values($journal['cited_articles']);
+            usort($journal['cited_articles'], fn($a, $b) => $b['times_cited'] - $a['times_cited']);
+        }
+        unset($journal);
+        usort($journals, fn($a, $b) => $b['citations'] - $a['citations']);
+
+        $state['accumulator'] = ['data' => array_values($journals)];
+
+        return $state;
+    }
+
+    private function getUserGroups(int $contextId): iterable
+    {
+        return UserGroup::withContextIds([$contextId])->get();
     }
 }
