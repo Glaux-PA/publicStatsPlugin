@@ -34,9 +34,11 @@ class PublicStatsConstants
 
     public const CACHE_LOCK_TTL = 180;
 
-    public const CACHE_LOCK_WAIT_TRIES = 20;
+    public const CACHE_LOCK_WAIT_TRIES = 5;
 
-    public const CACHE_LOCK_WAIT_DELAY = 500000;
+    public const CACHE_LOCK_WAIT_DELAY = 200000;
+
+    public const CACHE_STALE_FACTOR = 24;
 
     /**
      * Submissions processed per chunked OpenAlex job invocation.

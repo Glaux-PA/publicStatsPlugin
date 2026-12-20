@@ -21,6 +21,7 @@ use APP\core\Services;
 use APP\statistics\StatisticsHelper;
 use APP\core\Application;
 use APP\facades\Repo;
+use Illuminate\Support\Facades\DB;
 use PKP\core\PKPRequest;
 use PKP\submission\PKPSubmission;
 use PKP\userGroup\UserGroup;
@@ -114,8 +115,6 @@ class ArticleStatsService
         $params = [
             'contextIds' => [$contextId],
             'assocTypes' => [$assocType],
-            'count' => $limit,
-            'orderBy' => 'total',
             'orderDirection' => 'DESC'
         ];
 
@@ -159,6 +158,14 @@ class ArticleStatsService
             }
             $metricById[$id] = $record->metric ?? 0;
         }
+
+        $published = DB::table('submissions')
+            ->where('context_id', $contextId)
+            ->where('status', PKPSubmission::STATUS_PUBLISHED)
+            ->pluck('submission_id')
+            ->flip()
+            ->all();
+        $orderedIds = array_slice(array_values(array_filter($orderedIds, fn($id) => isset($published[$id]))), 0, $limit);
 
         if (empty($orderedIds)) {
             return [];

@@ -20,6 +20,7 @@ namespace APP\plugins\generic\publicStats\controllers\traits;
 
 use APP\plugins\generic\publicStats\classes\InputValidator;
 use APP\plugins\generic\publicStats\classes\Logger;
+use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use PKP\core\PKPRequest;
 
 trait CsvExportTrait
@@ -103,8 +104,19 @@ trait CsvExportTrait
             return;
         }
 
+        $issueId = (string) $request->getUserVar('issueId');
+        $params = implode('_', [
+            InputValidator::validateYear($request->getUserVar('year')) ?? 'all',
+            InputValidator::validateLimit($request->getUserVar('limit')),
+            ctype_digit($issueId) ? $issueId : 'all',
+        ]);
+
         try {
-            $payload = $build($contextId);
+            $payload = $this->cachedOnce(
+                $this->cacheKey("csv_{$request->getRequestedOp()}_{$params}_{$contextId}"),
+                PublicStatsConstants::CACHE_TTL_INTERNAL,
+                fn() => $build($contextId)
+            );
             $this->outputCsv($payload['filename'], $payload['headers'], $payload['rows']);
         } catch (\RuntimeException $e) {
             if (str_starts_with($e->getMessage(), 'STATS_NOT_READY:')) {
@@ -273,7 +285,7 @@ trait CsvExportTrait
 
     public function exportLanguages(array $args, PKPRequest $request): void
     {
-        $issueId = InputValidator::validatePositiveInt($request->getUserVar('issueId'), 0, 0) ?: null;
+        $issueId = InputValidator::validatePositiveInt($request->getUserVar('issueId'), 0, 0, PHP_INT_MAX) ?: null;
         $this->runExport(
             $request,
             fn(int $ctx) => $this->csvExporter->languages($ctx, $issueId),

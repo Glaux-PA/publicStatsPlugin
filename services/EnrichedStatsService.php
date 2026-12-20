@@ -24,8 +24,6 @@ namespace APP\plugins\generic\publicStats\services;
 
 use APP\core\Application;
 use APP\facades\Repo;
-use Illuminate\Support\Facades\DB;
-use PKP\facades\Locale;
 use PKP\core\PKPRequest;
 use PKP\userGroup\UserGroup;
 use APP\plugins\generic\publicStats\classes\Logger;
@@ -561,46 +559,6 @@ class EnrichedStatsService extends BaseStatsService
         }
 
         return $ids;
-    }
-    private function resolveTitles(array $submissionIds): array
-    {
-        $submissionIds = array_values(array_unique(array_filter(array_map('intval', $submissionIds))));
-        if (empty($submissionIds)) {
-            return [];
-        }
-
-        $locale = Locale::getLocale();
-
-        $rows = DB::table('submissions as s')
-            ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
-            ->join('publication_settings as ps', function ($join) {
-                $join->on('ps.publication_id', '=', 'p.publication_id')
-                    ->where('ps.setting_name', '=', 'title');
-            })
-            ->whereIn('s.submission_id', $submissionIds)
-            ->select('s.submission_id', 's.locale as submission_locale', 'ps.locale', 'ps.setting_value')
-            ->get();
-
-        $titles = [];
-        foreach ($rows as $row) {
-            $value = trim((string) $row->setting_value);
-            if ($value === '') {
-                continue;
-            }
-
-            $rank = match (true) {
-                $row->locale === $locale => 3,
-                $row->locale === $row->submission_locale => 2,
-                default => 1,
-            };
-
-            $id = (int) $row->submission_id;
-            if (($titles[$id]['rank'] ?? 0) < $rank) {
-                $titles[$id] = ['rank' => $rank, 'title' => $value];
-            }
-        }
-
-        return array_map(fn($entry) => $entry['title'], $titles);
     }
     public function getCitingJournals(PKPRequest $request, int $contextId): ?array
     {
