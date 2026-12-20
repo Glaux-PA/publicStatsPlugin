@@ -153,8 +153,9 @@ class PublicStatisticsHandler extends Handler
 
     private function cacheKey(string $key): string
     {
-        return $key . '_' . Locale::getLocale();
+        return 'ps_' . $key . '_' . Locale::getLocale();
     }
+
     private function withinRateLimit(PKPRequest $request, string $bucket, int $max): bool
     {
         $key = 'ps_rate_' . $bucket . '_' . md5((string) $request->getRemoteAddr());
@@ -168,6 +169,7 @@ class PublicStatisticsHandler extends Handler
 
         return true;
     }
+
     /**
      * Return the first enabled subsection id (following sidebar order).
      */
@@ -183,164 +185,108 @@ class PublicStatisticsHandler extends Handler
         return 'monthly-trends';
     }
 
-    public function monthly(array $args, PKPRequest $request): void
-    {
+    protected function respond(
+        PKPRequest $request,
+        string|array $subsections,
+        callable $compute,
+        ?string $cacheKey = null,
+        int $ttl = PublicStatsConstants::CACHE_TTL_INTERNAL,
+        ?callable $shouldCache = null
+    ): void {
         $context = $request->getContext();
         if (!$context) {
             $this->outputError('Context not found', 404);
             return;
         }
 
-        if (!$this->requireSubsection('monthly-trends', $context)) return;
+        if (!$this->requireAnySubsection((array) $subsections, $context)) {
+            return;
+        }
 
-        $year = InputValidator::validateYear($request->getUserVar('year'));
+        $contextId = (int) $context->getId();
 
         try {
-            $contextId = $context->getId();
-            $dateRanges = $this->getDateRanges($year);
-
-            $cacheKey = $this->cacheKey(sprintf(
-                'monthly_%d_%s_%s',
-                $contextId,
-                $dateRanges['start'],
-                $dateRanges['end']
-            ));
-
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->statsService->getMonthlyStats(
-                    $contextId,
-                    $dateRanges['start'],
-                    $dateRanges['end']
-                )
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in monthly stats", $e);
-            $this->outputError('Error loading monthly statistics', 500);
+            $this->outputJson($this->cached($contextId, $compute, $cacheKey, $ttl, $shouldCache));
+        } catch (\Throwable $e) {
+            Logger::error('Error in ' . $request->getRequestedOp(), $e);
+            $this->outputError('Error loading statistics', 500);
         }
+    }
+
+    private function cached(int $contextId, callable $compute, ?string $cacheKey, int $ttl, ?callable $shouldCache): mixed
+    {
+        if ($cacheKey === null) {
+            return $compute($contextId);
+        }
+
+        $key = $this->cacheKey("{$cacheKey}_{$contextId}");
+
+        if ($shouldCache === null) {
+            return $this->cachedOnce($key, $ttl, fn() => $compute($contextId));
+        }
+
+        $data = Cache::get($key);
+        if ($data === null) {
+            $data = $compute($contextId);
+            if ($shouldCache($data)) {
+                Cache::put($key, $data, $ttl);
+            }
+        }
+
+        return $data;
+    }
+
+    public function monthly(array $args, PKPRequest $request): void
+    {
+        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $this->respond(
+            $request,
+            'monthly-trends',
+            fn(int $contextId) => $this->statsService->getMonthlyStats($contextId, $range['start'], $range['end']),
+            "monthly_{$range['start']}_{$range['end']}"
+        );
     }
 
     public function annual(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-
-        if (!$this->requireSubsection('annual-trends', $context)) return;
-
-        $contextId = $context->getId();
-
-        $cacheKey = $this->cacheKey(sprintf('annual_stats_%d', $contextId));
-
-        try {
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->statsService->getAnnualStats(
-                    $contextId,
-                    null,
-                    null,
-                    PublicStatsConstants::MIN_YEAR
-                )
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in annual stats", $e);
-            $this->outputError('Error loading annual statistics', 500);
-        }
+        $this->respond(
+            $request,
+            'annual-trends',
+            fn(int $contextId) => $this->statsService->getAnnualStats($contextId, null, null, PublicStatsConstants::MIN_YEAR),
+            'annual_stats'
+        );
     }
 
     public function countries(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-
-        if (!$this->requireSubsection('geographic-distribution', $context)) return;
-
-        $contextId = $context->getId();
-
-        try {
-            $data = $this->cachedOnce(
-                $this->cacheKey("country_data_{$contextId}"),
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->statsService->getCountryStatistics($contextId)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in countries", $e);
-            $this->outputError('Error loading country statistics', 500);
-        }
+        $this->respond(
+            $request,
+            'geographic-distribution',
+            fn(int $contextId) => $this->statsService->getCountryStatistics($contextId),
+            'country_data'
+        );
     }
 
     public function languages(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-
-        if (!$this->requireSubsection('general-languages', $context)) return;
-
-        $contextId = $context->getId();
         $issueIdRaw = $request->getUserVar('issueId');
-        // Match the strict ctype_digit pattern used in CsvExportTrait::exportLanguages
-        // and InputValidator: only accept positive whole numbers, never floats.
-        $issueId = ($issueIdRaw !== null && ctype_digit((string) $issueIdRaw))
-            ? (int) $issueIdRaw
-            : null;
-
-        $cacheKey = $this->cacheKey(sprintf('language_stats_%d_%s', $contextId, $issueId ?? 'all'));
-
-        try {
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->languageStatsService->getLanguageStats($contextId, $issueId)
-            );
-
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in language stats", $e);
-            $this->outputError('Error loading language statistics', 500);
-        }
+        $issueId = ($issueIdRaw !== null && ctype_digit((string) $issueIdRaw)) ? (int) $issueIdRaw : null;
+        $this->respond(
+            $request,
+            'general-languages',
+            fn(int $contextId) => $this->languageStatsService->getLanguageStats($contextId, $issueId),
+            'language_stats_' . ($issueId ?? 'all')
+        );
     }
 
     public function languageTrends(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-
-        if (!$this->requireSubsection('language-trends', $context)) return;
-
-        $contextId = $context->getId();
-        $cacheKey = $this->cacheKey("language_trends_{$contextId}");
-
-        try {
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->languageStatsService->getLanguageTrends($contextId)
-            );
-
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in language trends", $e);
-            $this->outputError('Error loading language trend statistics', 500);
-        }
+        $this->respond(
+            $request,
+            'language-trends',
+            fn(int $contextId) => $this->languageStatsService->getLanguageTrends($contextId),
+            'language_trends'
+        );
     }
 
 
@@ -486,12 +432,15 @@ class PublicStatisticsHandler extends Handler
         // Let OJS finish naturally so shutdown hooks (queue runner, cache flush) run.
         header('Content-Type: application/json; charset=UTF-8');
         header('X-Content-Type-Options: nosniff');
-        echo json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        echo json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     protected function outputError(string $message, int $code = 500): void
     {
         http_response_code($code);
+        if (app()->bound(\Illuminate\Http\Response::class)) {
+            app(\Illuminate\Http\Response::class)->setStatusCode($code);
+        }
         $this->outputJson([
             'error' => true,
             'message' => $message,

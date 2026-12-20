@@ -16,252 +16,93 @@ namespace APP\plugins\generic\publicStats\controllers\traits;
 
 use PKP\core\PKPRequest;
 use APP\plugins\generic\publicStats\classes\InputValidator;
-use APP\plugins\generic\publicStats\classes\Logger;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
-use Illuminate\Support\Facades\Cache;
 
 trait AuthorReviewerStatsTrait
 {
     public function authorsByCountry(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('authors-by-country', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $cacheKey = $this->cacheKey("authors_by_country_{$contextId}");
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 2,
-                fn() => $this->authorReviewerService->getAuthorsByCountry($contextId)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in authorsByCountry", $e);
-            $this->outputError('Error loading authors by country', 500);
-        }
+        $this->respond(
+            $request,
+            'authors-by-country',
+            fn(int $contextId) => $this->authorReviewerService->getAuthorsByCountry($contextId),
+            'authors_by_country',
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 2
+        );
     }
 
     public function authorsByInstitution(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('authors-by-institution', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $cacheKey = $this->cacheKey("authors_by_institution_{$contextId}");
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 2,
-                fn() => $this->authorReviewerService->getAuthorsByInstitution($contextId)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in authorsByInstitution", $e);
-            $this->outputError('Error loading authors by institution', 500);
-        }
+        $this->respond(
+            $request,
+            'authors-by-institution',
+            fn(int $contextId) => $this->authorReviewerService->getAuthorsByInstitution($contextId),
+            'authors_by_institution',
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 2
+        );
     }
 
     public function reviewersByCountry(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('reviewers-by-country', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $cacheKey = $this->cacheKey("reviewers_by_country_{$contextId}");
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 2,
-                fn() => $this->authorReviewerService->getReviewersByCountry($contextId)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in reviewersByCountry", $e);
-            $this->outputError('Error loading reviewers by country', 500);
-        }
+        $this->respond(
+            $request,
+            'reviewers-by-country',
+            fn(int $contextId) => $this->authorReviewerService->getReviewersByCountry($contextId),
+            'reviewers_by_country',
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 2
+        );
     }
 
     public function reviewersByInstitution(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('reviewers-by-institution', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $cacheKey = $this->cacheKey("reviewers_by_institution_{$contextId}");
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 2,
-                fn() => $this->authorReviewerService->getReviewersByInstitution($contextId)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in reviewersByInstitution", $e);
-            $this->outputError('Error loading reviewers by institution', 500);
-        }
+        $this->respond(
+            $request,
+            'reviewers-by-institution',
+            fn(int $contextId) => $this->authorReviewerService->getReviewersByInstitution($contextId),
+            'reviewers_by_institution',
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 2
+        );
     }
 
     public function reviewerList(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('reviewer-list', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $year      = InputValidator::validateYear($request->getUserVar('year'));
-            $yearInt   = $year !== null ? (int) $year : null;
-            $cacheKey  = $this->cacheKey("reviewer_list_{$contextId}_" . ($year ?? 'all'));
-
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 2,
-                fn() => $this->authorReviewerService->getReviewerList($contextId, $yearInt)
-            );
-
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in reviewerList", $e);
-            $this->outputError('Error loading reviewer list', 500);
-        }
-    }
-
-    public function authorsList(array $args, PKPRequest $request): void
-    {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('author-individual-stats', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $minPublications = InputValidator::validatePositiveInt(
-                $request->getUserVar('minPublications'),
-                default: 1,
-                min: 1,
-                max: 100
-            );
-            
-            $cacheKey = $this->cacheKey("authors_list_v2_{$contextId}_{$minPublications}");
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 2,
-                fn() => $this->authorStatsService->getAuthorsForContext($contextId, $minPublications)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in authorsList", $e);
-            $this->outputError('Error loading authors list', 500);
-        }
+        $year = InputValidator::validateYear($request->getUserVar('year'));
+        $this->respond(
+            $request,
+            'reviewer-list',
+            fn(int $contextId) => $this->authorReviewerService->getReviewerList($contextId, $year !== null ? (int) $year : null),
+            'reviewer_list_' . ($year ?? 'all'),
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 2
+        );
     }
 
     public function authorStats(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('author-individual-stats', $context)) return;
-
         $authorKey = InputValidator::validateAuthorKey($request->getUserVar('authorKey'));
         if (!$authorKey) {
             $this->outputError('Invalid author key', 400);
             return;
         }
-        
-        $authorKeySanitized = InputValidator::sanitizeForCacheKey($authorKey);
 
-        try {
-            $contextId = $context->getId();
-            $year = InputValidator::validateYear($request->getUserVar('year'));
-            $dateRanges = $this->getDateRanges($year);
-            
-            $cacheKey = $this->cacheKey(sprintf(
-                "author_stats_%d_%s_%s_%s",
-                $contextId,
-                $authorKeySanitized,
-                $dateRanges['start'],
-                $dateRanges['end']
-            ));
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL,
-                fn() => $this->authorStatsService->getAuthorStats(
-                    $request,
-                    $contextId,
-                    $authorKey,
-                    $dateRanges['start'],
-                    $dateRanges['end']
-                ),
-                fn($data) => ($data['author'] ?? null) !== null
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in authorStats", $e);
-            $this->outputError('Error loading author statistics', 500);
-        }
+        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $this->respond(
+            $request,
+            'author-individual-stats',
+            fn(int $contextId) => $this->authorStatsService->getAuthorStats($request, $contextId, $authorKey, $range['start'], $range['end']),
+            'author_stats_' . InputValidator::sanitizeForCacheKey($authorKey) . "_{$range['start']}_{$range['end']}",
+            PublicStatsConstants::CACHE_TTL_INTERNAL,
+            fn($data) => ($data['author'] ?? null) !== null
+        );
     }
 
     public function authorsListForStats(array $args, PKPRequest $request): void
     {
-        $context = $request->getContext();
-        if (!$context) {
-            $this->outputError('Context not found', 404);
-            return;
-        }
-        if (!$this->requireSubsection('author-individual-stats', $context)) return;
-
-        try {
-            $contextId = $context->getId();
-            $minPublications = 1;
-            
-            $cacheKey = $this->cacheKey("authors_list_stats_v2_{$contextId}");
-            
-            $data = $this->cachedOnce(
-                $cacheKey,
-                PublicStatsConstants::CACHE_TTL_INTERNAL * 24,
-                fn() => $this->authorStatsService->getAuthorsForContext($contextId, $minPublications)
-            );
-            
-            $this->outputJson($data);
-        } catch (\Exception $e) {
-            Logger::error("Error in authorsListForStats", $e);
-            $this->outputError('Error loading authors list for statistics', 500);
-        }
+        $this->respond(
+            $request,
+            'author-individual-stats',
+            fn(int $contextId) => $this->authorStatsService->getAuthorsForContext($contextId, 1),
+            'authors_list_stats',
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 24
+        );
     }
 }
