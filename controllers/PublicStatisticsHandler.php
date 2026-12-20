@@ -113,6 +113,7 @@ class PublicStatisticsHandler extends Handler
 
         $contextId = $context->getId();
         $colorVariants = $this->getColorSettings($contextId);
+        $chartColors = ColorHelper::calculateChartColors($colorVariants['primary']);
         $enabledSubsections = $this->getEnabledSubsections($contextId);
         $defaultSection = $this->getDefaultSection($enabledSubsections);
 
@@ -125,11 +126,18 @@ class PublicStatisticsHandler extends Handler
             'primaryColorDark' => $colorVariants['dark'],
             'primaryColorDarker' => $colorVariants['darker'],
             'primaryColorRgb' => $colorVariants['rgb'],
-            'enabledSubsections' => $enabledSubsections,
             'defaultSection'     => $defaultSection,
             'availableIssues'    => $this->languageStatsService->getPublishedIssues($contextId),
-            'publicStatsBaseUrl' => $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'publicStats'),
-            'publicStatsI18nJson' => $this->buildJsI18nJson(),
+            'colorScale'         => $chartColors['scale'],
+            'publicStatsConfigJson' => $this->encodeJsConfig([
+                'baseUrl'            => $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'publicStats'),
+                'selectedYear'       => $selectedYear,
+                'enabledSubsections' => $enabledSubsections,
+                'defaultSection'     => $defaultSection,
+                'colors'             => $chartColors,
+                'mapTiles'           => $this->plugin->getMapTiles($contextId),
+                'i18n'               => $this->buildJsI18n(),
+            ]),
         ]);
 
         $this->setupAssets($templateMgr, $request);
@@ -312,12 +320,11 @@ class PublicStatisticsHandler extends Handler
     }
 
     /**
-     * i18n bag for templates/js/*.js. Built in PHP and json_encoded so a
-     * translator using a quote or backslash in a msgstr can't break the inline script.
+     * i18n bag for templates/js/*.js.
      */
-    private function buildJsI18nJson(): string
+    private function buildJsI18n(): array
     {
-        $bag = [
+        return [
             'downloads' => __('plugins.generic.publicStats.downloads'),
             'views' => __('plugins.generic.publicStats.views'),
             'received' => __('plugins.generic.publicStats.received'),
@@ -428,7 +435,11 @@ class PublicStatisticsHandler extends Handler
             'retry' => __('plugins.generic.publicStats.retry'),
             'showAll' => __('plugins.generic.publicStats.showAll'),
         ];
-        return json_encode($bag, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    }
+
+    private function encodeJsConfig(array $config): string
+    {
+        return json_encode($config, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
 
     protected function outputJson(mixed $data): void

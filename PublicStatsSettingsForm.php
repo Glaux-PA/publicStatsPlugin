@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats;
 
+use PKP\core\PKPString;
 use PKP\form\Form;
 use PKP\form\validation\FormValidatorPost;
 use PKP\form\validation\FormValidatorCSRF;
@@ -44,6 +45,7 @@ class PublicStatsSettingsForm extends Form
         $this->addCheck(new FormValidatorCSRF($this));
         $this->addCheck(new FormValidatorEmail($this, 'openAlexEmail', 'optional', 'plugins.generic.publicStats.settings.openAlexEmailInvalid'));
         $this->addCheck(new FormValidatorRegExp($this, 'openAlexApiKey', 'optional', 'plugins.generic.publicStats.settings.openAlexApiKeyInvalid', '/^[\x21-\x7E]{1,255}$/'));
+        $this->addCheck(new FormValidatorRegExp($this, 'mapTileUrl', 'optional', 'plugins.generic.publicStats.settings.mapTileUrlInvalid', PublicStatsConstants::MAP_TILE_URL_PATTERN));
     }
 
     /**
@@ -58,6 +60,9 @@ class PublicStatsSettingsForm extends Form
         $primaryColor = $this->plugin->getSetting($contextId, 'primaryColor');
         $this->setData('primaryColor', $primaryColor ?: self::DEFAULT_PRIMARY_COLOR);
 
+        $this->setData('mapTileUrl', $this->plugin->getSetting($contextId, 'mapTileUrl'));
+        $this->setData('mapTileAttribution', $this->plugin->getSetting($contextId, 'mapTileAttribution'));
+
         $this->setData('enabledSubsections', $this->plugin->getEnabledSubsections($contextId));
     }
 
@@ -66,9 +71,11 @@ class PublicStatsSettingsForm extends Form
      */
     public function readInputData()
     {
-        $this->readUserVars(['openAlexApiKey', 'removeOpenAlexApiKey', 'openAlexEmail', 'recalculateImpact', 'primaryColor', 'enabledSubsections']);
+        $this->readUserVars(['openAlexApiKey', 'removeOpenAlexApiKey', 'openAlexEmail', 'recalculateImpact', 'primaryColor', 'mapTileUrl', 'mapTileAttribution', 'enabledSubsections']);
         $this->setData('openAlexApiKey', trim((string) $this->getData('openAlexApiKey')));
         $this->setData('openAlexEmail', trim((string) $this->getData('openAlexEmail')));
+        $this->setData('mapTileUrl', trim((string) $this->getData('mapTileUrl')));
+        $this->setData('mapTileAttribution', trim((string) $this->getData('mapTileAttribution')));
     }
 
     /**
@@ -95,6 +102,9 @@ class PublicStatsSettingsForm extends Form
             $primaryColor = self::DEFAULT_PRIMARY_COLOR;
         }
         $this->plugin->updateSetting($contextId, 'primaryColor', $primaryColor);
+
+        $this->plugin->updateSetting($contextId, 'mapTileUrl', $this->getData('mapTileUrl'));
+        $this->plugin->updateSetting($contextId, 'mapTileAttribution', PKPString::stripUnsafeHtml($this->getData('mapTileAttribution')));
 
         // Whitelist against known subsections.
         $allSubsections = array_merge(...array_values(array_map('array_keys', PublicStatsConstants::SUBSECTIONS)));
@@ -123,6 +133,8 @@ class PublicStatsSettingsForm extends Form
             'hasOpenAlexApiKey' => (bool) $this->plugin->getSetting($request->getContext()->getId(), 'openAlexApiKey'),
             'openAlexEmail'    => $this->getData('openAlexEmail'),
             'primaryColor'     => $this->getData('primaryColor') ?: self::DEFAULT_PRIMARY_COLOR,
+            'mapTileUrl'       => $this->getData('mapTileUrl'),
+            'mapTileAttribution' => $this->getData('mapTileAttribution'),
             'enabledSubsections' => $this->getData('enabledSubsections'),
             'sectionGroups'      => PublicStatsConstants::SECTION_GROUPS,
             'subsections'        => PublicStatsConstants::SUBSECTIONS,

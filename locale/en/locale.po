@@ -694,7 +694,7 @@ msgid "plugins.generic.publicStats.selectYear"
 msgstr "Select year:"
 
 msgid "plugins.generic.publicStats.settings.colorAffectedElements"
-msgstr "This color affects: active menu items, loading spinner, reset zoom button, metric values, table links, and export buttons."
+msgstr "This color affects: charts, author and reviewer maps, active menu items, loading spinner, reset zoom button, metric values, table links, and export buttons."
 
 msgid "plugins.generic.publicStats.settings.colorVariants"
 msgstr "Generated variants"
@@ -702,6 +702,21 @@ msgstr "Generated variants"
 # Settings
 msgid "plugins.generic.publicStats.settings.description"
 msgstr "Configure the public statistics plugin settings."
+
+msgid "plugins.generic.publicStats.settings.mapTileAttribution"
+msgstr "Map credits"
+
+msgid "plugins.generic.publicStats.settings.mapTileAttributionDescription"
+msgstr "Credits shown on the map, as required by the provider of the map server above. Links are allowed. Not used with OpenStreetMap."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrl"
+msgstr "Map server"
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlDescription"
+msgstr "Address of the map images, with {z}, {x} and {y}. Leave it empty to use OpenStreetMap. The browser of each visitor asks this server for the images, so the server receives their IP address."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlInvalid"
+msgstr "Enter an address that starts with http:// or https:// and contains {z}, {x} and {y}, or leave the field empty."
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "OpenAlex API key"

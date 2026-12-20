@@ -5,23 +5,21 @@
  * modules live in sibling files and attach themselves to window.PublicStats:
  *
  *   statistics-helpers.js  (escapeHtml, Utils, ChartInstances, ChartConfig,
- *                           YEAR_FILTERABLE_SECTIONS on window.PublicStatsHelpers)
+ *                           YEAR_FILTERABLE_SECTIONS, config, i18n, colors,
+ *                           data, state)
  *   statistics-api.js      (PS.API, PS.Export)
  *   statistics-charts.js   (PS.Charts)
  *   statistics-tables.js   (PS.Tables)
  *   statistics-maps.js     (PS.Maps)
  *   statistics-impact.js   (PS.AuthorStats, PS.Impact)
- *
- * Globals it reads (defined in publicStats.tpl before this script loads):
- *   statsData, selectedYear, selectedAuthor, i18n,
- *   window.enabledSubsections, window.defaultSection
  */
 (function () {
   "use strict";
 
-  const { Utils, YEAR_FILTERABLE_SECTIONS } = window.PublicStatsHelpers;
-  const PS = window.PublicStats || {};
+  const PS = window.PublicStats;
+  const { Utils, YEAR_FILTERABLE_SECTIONS, config, i18n, state } = PS;
   const { API, Export, Charts, Tables, Maps, AuthorStats, Impact } = PS;
+  const statsData = PS.data;
 
   const MAX_POLLS = 60;
 
@@ -43,7 +41,7 @@
 
     showSection(sectionId) {
       document.querySelectorAll(".content-section").forEach((section) => {
-        section.style.display = "none";
+        section.hidden = true;
       });
 
       document.querySelectorAll(".menu-link").forEach((link) => {
@@ -51,7 +49,7 @@
       });
 
       const targetSection = document.getElementById(sectionId);
-      if (targetSection) targetSection.style.display = "block";
+      if (targetSection) targetSection.hidden = false;
 
       const activeLink = document.querySelector(
         `.menu-link[data-section="${sectionId}"]`,
@@ -66,12 +64,7 @@
       const yearSelector = document.querySelector(".year-selector-container");
       if (!yearSelector) return;
 
-      if (YEAR_FILTERABLE_SECTIONS.includes(sectionId)) {
-        yearSelector.style.display = "block";
-        yearSelector.style.opacity = "1";
-      } else {
-        yearSelector.style.display = "none";
-      }
+      yearSelector.hidden = !YEAR_FILTERABLE_SECTIONS.includes(sectionId);
     },
 
     async loadAuthorSelector() {
@@ -106,7 +99,7 @@
         const text = `${author.name}${affiliation} - ${author.publicationCount} pub.`;
         const searchable = normalize(text);
         if (
-          author.key === selectedAuthor ||
+          author.key === state.author ||
           words.every((word) => searchable.includes(word))
         ) {
           options.push(new Option(text, author.key));
@@ -114,7 +107,7 @@
       });
 
       selector.replaceChildren(...options);
-      selector.value = selectedAuthor || "";
+      selector.value = state.author || "";
       selector.size = words.length ? Math.min(Math.max(options.length, 2), 8) : 1;
     },
 
@@ -130,7 +123,7 @@
       const delay = Math.min(3000 * 1.15 ** this.pollCount, 15000);
       this.pollTimer = setTimeout(() => {
         const section = document.getElementById(sectionId);
-        if (!section || section.style.display === "none") return;
+        if (!section || section.hidden) return;
         if (document.hidden) {
           this.schedulePoll(sectionId);
           return;
@@ -171,7 +164,7 @@
 
     initializeSectionContent(sectionId, isPoll = false) {
       const load = async () => {
-        const year = selectedYear || null;
+        const year = state.year || null;
 
         const handlers = {
           "monthly-trends": async () => {
@@ -289,10 +282,10 @@
           },
           "author-individual-stats": async () => {
             await this.loadAuthorSelector();
-            if (selectedAuthor) {
-              const y = selectedYear || null;
+            if (state.author) {
+              const y = state.year || null;
               AuthorStats.renderAll(
-                await API.getAuthorStats(selectedAuthor, y),
+                await API.getAuthorStats(state.author, y),
               );
             } else {
               AuthorStats.showNoData();
@@ -364,7 +357,7 @@
 
   const DataManager = {
     changeYear(year, updateHistory = true) {
-      selectedYear = year;
+      state.year = year;
       API.invalidateInflight();
       API.clearYearDependentCache();
       API.clearAuthorCache();
@@ -380,9 +373,7 @@
         window.history.pushState({ year: year }, "", newUrl.toString());
       }
 
-      const current = document.querySelector(
-        '.content-section[style*="display: block"]',
-      );
+      const current = document.querySelector(".content-section:not([hidden])");
       if (current) {
         Navigation.initializeSectionContent(current.id);
       }
@@ -392,120 +383,106 @@
   PS.Navigation = Navigation;
   PS.DataManager = DataManager;
 
-  window.toggleSection = function (sectionId) {
-    Navigation.toggleSection(sectionId);
-  };
+  const Actions = {
+    changeYear(year) {
+      DataManager.changeYear(year);
+    },
 
-  window.showSection = function (sectionId) {
-    Navigation.showSection(sectionId);
-  };
+    changeAuthor(authorKey) {
+      state.author = authorKey || null;
+      API.invalidateInflight();
+      API.clearAuthorCache();
 
-  window.changeYear = function (year) {
-    DataManager.changeYear(year);
-  };
-
-  window.resetChartZoom = function (chartId) {
-    Charts.resetZoom(chartId);
-  };
-
-  window.initializeSectionContent = function (sectionId) {
-    Navigation.initializeSectionContent(sectionId);
-  };
-
-  window.showNoDataMessage = function (containerId, message) {
-    Utils.showNoDataMessage(containerId, message);
-  };
-
-  window.changeAuthor = function (authorKey) {
-    selectedAuthor = authorKey || null;
-    API.invalidateInflight();
-    API.clearAuthorCache();
-
-    const search = document.getElementById("authorSearch");
-    if (search) search.value = "";
-    if (statsData.authorsList) {
-      Navigation.renderAuthorOptions(statsData.authorsList);
-    }
-
-    Navigation.initializeSectionContent("author-individual-stats");
-  };
-
-  window.searchAuthor = function (text) {
-    if (statsData.authorsList) {
-      Navigation.renderAuthorOptions(statsData.authorsList, text);
-    }
-  };
-
-  window.updateIssueChart = function (limit) {
-    Charts.issueChartLimit = limit;
-    Charts.initializeIssueChart();
-  };
-
-  window.updateJournalsChart = function (limit) {
-    Impact.journalsChartLimit = limit;
-    if (Impact.citingJournalsOriginalData) {
-      const filteredData = Impact.filterCitingJournalsByCitationYear(
-        Impact.citingJournalsSelectedYear,
-      );
-      Impact.renderCitingJournalsChart(filteredData);
-    }
-  };
-
-  window.filterLanguagesByIssue = function () {
-    API.invalidateInflight();
-    Navigation.initializeSectionContent("general-languages");
-  };
-
-  window.filterReviewerListByYear = function () {
-    statsData.reviewerList = null;
-    API.invalidateInflight();
-    Navigation.initializeSectionContent("reviewer-list");
-  };
-
-  window.filterCitedArticlesByYear = function (year) {
-    Impact.citedArticlesYear = year && year !== "all" ? year : null;
-    API.invalidateInflight();
-    Navigation.loadInSection("citation-evolution", () =>
-      Impact.renderCitedArticlesTable(),
-    );
-  };
-
-  window.filterCitingJournalsByYear = function (year) {
-    Impact.citingJournalsSelectedYear = year;
-    if (Impact.citingJournalsOriginalData) {
-      const filteredData = Impact.filterCitingJournalsByCitationYear(year);
-      Impact.renderCitingJournalsChart(filteredData);
-      Impact.renderCitingJournalsTable(filteredData);
-      Utils.limitTables(document.getElementById("citing-journals"));
-    }
-  };
-
-  window.toggleJournalArticles = function (index) {
-    const detailRow = document.getElementById(`journal-articles-${index}`);
-    const expandIcon = document.getElementById(`expand-icon-${index}`);
-
-    if (detailRow && expandIcon) {
-      if (detailRow.style.display === "none") {
-        detailRow.style.display = "table-row";
-        expandIcon.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
-      } else {
-        detailRow.style.display = "none";
-        expandIcon.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+      const search = document.getElementById("authorSearch");
+      if (search) search.value = "";
+      if (statsData.authorsList) {
+        Navigation.renderAuthorOptions(statsData.authorsList);
       }
-    }
+
+      Navigation.initializeSectionContent("author-individual-stats");
+    },
+
+    searchAuthor(text) {
+      if (statsData.authorsList) {
+        Navigation.renderAuthorOptions(statsData.authorsList, text);
+      }
+    },
+
+    updateIssueChart(limit) {
+      Charts.issueChartLimit = limit;
+      Charts.initializeIssueChart();
+    },
+
+    updateJournalsChart(limit) {
+      Impact.journalsChartLimit = limit === "all" ? null : Number(limit);
+      if (Impact.citingJournalsOriginalData) {
+        const filteredData = Impact.filterCitingJournalsByCitationYear(
+          Impact.citingJournalsSelectedYear,
+        );
+        Impact.renderCitingJournalsChart(filteredData);
+      }
+    },
+
+    updateThematicChart(limit) {
+      Impact.thematicChartLimit = limit === "all" ? null : Number(limit);
+      if (statsData.thematicProfile) {
+        Impact.renderThematicChart(statsData.thematicProfile.topics || []);
+      }
+    },
+
+    filterLanguagesByIssue() {
+      API.invalidateInflight();
+      Navigation.initializeSectionContent("general-languages");
+    },
+
+    filterReviewerListByYear() {
+      statsData.reviewerList = null;
+      API.invalidateInflight();
+      Navigation.initializeSectionContent("reviewer-list");
+    },
+
+    filterCitedArticlesByYear(year) {
+      Impact.citedArticlesYear = year && year !== "all" ? year : null;
+      API.invalidateInflight();
+      Navigation.loadInSection("citation-evolution", () =>
+        Impact.renderCitedArticlesTable(),
+      );
+    },
+
+    filterCitingJournalsByYear(year) {
+      Impact.citingJournalsSelectedYear = year;
+      if (Impact.citingJournalsOriginalData) {
+        const filteredData = Impact.filterCitingJournalsByCitationYear(year);
+        Impact.renderCitingJournalsChart(filteredData);
+        Impact.renderCitingJournalsTable(filteredData);
+        Utils.limitTables(document.getElementById("citing-journals"));
+      }
+    },
   };
 
-  window.updateSectionChart = function (limit) {
-    Charts.sectionChartLimit = limit;
-    Charts.initializeSectionChart();
-  };
+  function bindEvents(page) {
+    page.addEventListener("click", (event) => {
+      const target = event.target.closest(
+        "[data-toggle-section], .menu-link[data-section], [data-reset-zoom]",
+      );
+      if (!target) return;
 
-  window.updateThematicChart = function (limit) {
-    Impact.thematicChartLimit = limit;
-    if (statsData.thematicProfile) {
-      Impact.renderThematicChart(statsData.thematicProfile.topics || []);
-    }
-  };
+      const { toggleSection, section, resetZoom } = target.dataset;
+      if (toggleSection) Navigation.toggleSection(toggleSection);
+      else if (section) Navigation.showSection(section);
+      else Charts.resetZoom(resetZoom);
+    });
+
+    const runAction = (event) => {
+      const { action } = event.target.dataset;
+      const expected = event.target.tagName === "SELECT" ? "change" : "input";
+      if (action && event.type === expected) {
+        Actions[action](event.target.value);
+      }
+    };
+    page.addEventListener("change", runAction);
+    page.addEventListener("input", runAction);
+  }
 
   window.addEventListener("popstate", function (event) {
     if (event.state && event.state.year !== undefined) {
@@ -518,6 +495,8 @@
   });
 
   document.addEventListener("DOMContentLoaded", function () {
+    bindEvents(document.querySelector(".page_statistics"));
+
     document.querySelectorAll(".sidebar-section").forEach((section) => {
       const content = section.querySelector(".section-content");
       const toggle = section.querySelector(".section-toggle");
@@ -530,29 +509,23 @@
       }
     });
 
-    const enabledSubs = Array.isArray(window.enabledSubsections)
-      ? window.enabledSubsections
-      : null;
+    document.querySelectorAll(".menu-link[data-section]").forEach((link) => {
+      if (!config.enabledSubsections.includes(link.dataset.section)) {
+        link.closest(".menu-item").classList.add("ps-item-disabled");
+      }
+    });
 
-    if (enabledSubs) {
-      document.querySelectorAll(".menu-link[data-section]").forEach((link) => {
-        if (!enabledSubs.includes(link.dataset.section)) {
-          link.closest(".menu-item").classList.add("ps-item-disabled");
+    document
+      .querySelectorAll(".sidebar-section[data-group]")
+      .forEach((group) => {
+        const total = group.querySelectorAll(".menu-item").length;
+        const hidden = group.querySelectorAll(
+          ".menu-item.ps-item-disabled",
+        ).length;
+        if (total > 0 && total === hidden) {
+          group.classList.add("ps-group-disabled");
         }
       });
-
-      document
-        .querySelectorAll(".sidebar-section[data-group]")
-        .forEach((group) => {
-          const total = group.querySelectorAll(".menu-item").length;
-          const hidden = group.querySelectorAll(
-            ".menu-item.ps-item-disabled",
-          ).length;
-          if (total > 0 && total === hidden) {
-            group.classList.add("ps-group-disabled");
-          }
-        });
-    }
 
     const firstLink = document.querySelector(
       ".sidebar-section:not(.ps-group-disabled) .menu-item:not(.ps-item-disabled) .menu-link",
@@ -560,14 +533,10 @@
     if (firstLink) firstLink.classList.add("active");
 
     const yearSelector = document.getElementById("yearSelector");
-    if (yearSelector) yearSelector.value = selectedYear || "";
-    window.history.replaceState({ year: selectedYear || "" }, "");
+    if (yearSelector) yearSelector.value = state.year || "";
+    window.history.replaceState({ year: state.year || "" }, "");
 
-    const start =
-      typeof window.defaultSection === "string" && window.defaultSection
-        ? window.defaultSection
-        : "monthly-trends";
-    Navigation.showSection(start);
+    Navigation.showSection(config.defaultSection || "monthly-trends");
 
     setTimeout(() => {
       Export.initializeExportButtons();

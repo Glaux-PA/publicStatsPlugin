@@ -855,6 +855,158 @@
   display: none !important;
 }
 
+.page_statistics [hidden] {
+  display: none !important;
+}
+
+.page_statistics .ps-span-2 {
+  grid-column: span 2;
+}
+
+.page_statistics .ps-grid-2,
+.page_statistics .ps-grid-auto {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.page_statistics .ps-grid-auto {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.page_statistics .ps-gap-24 {
+  gap: 24px;
+}
+
+.page_statistics .ps-mt-20 {
+  margin-top: 20px;
+}
+
+.page_statistics .ps-mt-30 {
+  margin-top: 30px;
+}
+
+.page_statistics .ps-mr-10 {
+  margin-right: 10px;
+}
+
+.page_statistics .ps-text-center {
+  text-align: center;
+}
+
+.page_statistics .ps-text-right {
+  text-align: right;
+}
+
+.page_statistics .chart-container.ps-chart-tall {
+  height: 400px;
+}
+
+.page_statistics .chart-container.ps-chart-taller {
+  height: 500px;
+}
+
+.page_statistics .ps-map-tall {
+  height: 500px;
+  border-radius: 8px;
+}
+
+.page_statistics .ps-table-fixed {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.page_statistics .ps-th-narrow {
+  width: 40px;
+}
+
+.page_statistics .ps-th-index {
+  width: 50px;
+}
+
+.page_statistics .ps-th-citations {
+  width: 80px;
+}
+
+.page_statistics .ps-th-issn {
+  width: 120px;
+}
+
+.page_statistics .card-body.ps-card-summary {
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.page_statistics .ps-stat-value-small {
+  font-size: 22px;
+}
+
+.page_statistics .ps-stat-value-medium {
+  font-size: 28px;
+}
+
+.page_statistics .ps-figure {
+  text-align: center;
+  font-size: 48px;
+  font-weight: bold;
+}
+
+.page_statistics .ps-figure-downloads {
+  color: #36a2eb;
+}
+
+.page_statistics .ps-figure-views {
+  color: #4ecdc4;
+}
+
+.page_statistics .ps-figure-avg-downloads {
+  color: #ff6b6b;
+}
+
+.page_statistics .ps-figure-avg-views {
+  color: #45b7d1;
+}
+
+.page_statistics .ps-figure-accesses {
+  color: #2ecc71;
+}
+
+.page_statistics .ps-quartile-1 {
+  background: #ff6b6b;
+}
+
+.page_statistics .ps-quartile-2 {
+  background: #4ecdc4;
+}
+
+.page_statistics .ps-quartile-3 {
+  background: #45b7d1;
+}
+
+.page_statistics .ps-quartile-4 {
+  background: #96ceb4;
+}
+
+.page_statistics .ps-scale-1 {
+  background: var(--ps-scale-1);
+}
+
+.page_statistics .ps-scale-2 {
+  background: var(--ps-scale-2);
+}
+
+.page_statistics .ps-scale-3 {
+  background: var(--ps-scale-3);
+}
+
+.page_statistics .ps-scale-4 {
+  background: var(--ps-scale-4);
+}
+
+.page_statistics .ps-scale-5 {
+  background: var(--ps-scale-5);
+}
+
 .page_statistics .ps-text-btn {
   padding: 8px 16px;
   border: 1px solid var(--ps-primary);
@@ -877,6 +1029,7 @@
 
 .page_statistics .ps-author-search,
 .page_statistics #authorSelector {
+  width: 300px;
   vertical-align: top;
 }
 
