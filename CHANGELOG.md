@@ -3,6 +3,16 @@
 The entries from before this file existed are reconstructed from the git
 history and from the release numbers in version.xml.
 
+## 2.1.1.0 - 2026-12-20
+
+For OJS 3.5. Branches main and stable-3_5_0.
+
+- The first decision and acceptance to publication sections only show aggregate figures. The per-submission tables, which included reviewer recommendations, are removed from the page, the JSON endpoints and the CSV exports.
+- The most downloaded and most viewed rankings only list published articles.
+- Changed how authors are identified in the author statistics.
+- The full CSV report only includes the sections that are enabled.
+- The README explains that the plugin folder must be named publicStats.
+
 ## 2.1.0.0 - 2026-12-16
 
 For OJS 3.5. Branches main and stable-3_5_0.
@@ -23,6 +33,16 @@ For OJS 3.5. Branches main and stable-3_5_0.
 
 - Support for OJS 3.5.
 - Annual editorial contributions section.
+
+## 1.2.1.0 - 2026-12-20
+
+For OJS 3.4. Branch stable-3_4_0.
+
+- The first decision and acceptance to publication sections only show aggregate figures. The per-submission tables, which included reviewer recommendations, are removed from the page, the JSON endpoints and the CSV exports.
+- The most downloaded and most viewed rankings only list published articles.
+- Changed how authors are identified in the author statistics.
+- The full CSV report only includes the sections that are enabled.
+- The README explains that the plugin folder must be named publicStats.
 
 ## 1.2.0.0 - 2026-12-16
 

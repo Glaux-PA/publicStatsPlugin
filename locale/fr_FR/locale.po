@@ -203,14 +203,8 @@ msgstr "Pays"
 msgid "plugins.generic.publicStats.countryStats"
 msgstr "Statistiques par pays"
 
-msgid "plugins.generic.publicStats.dateDecided"
-msgstr "Date de la décision"
-
 msgid "plugins.generic.publicStats.datePublished"
 msgstr "Date de publication"
-
-msgid "plugins.generic.publicStats.dateSubmitted"
-msgstr "Date de soumission"
 
 msgid "plugins.generic.publicStats.days"
 msgstr "jours"
@@ -218,32 +212,8 @@ msgstr "jours"
 msgid "plugins.generic.publicStats.daysAverage"
 msgstr "jours en moyenne"
 
-msgid "plugins.generic.publicStats.daysFirstDecision"
-msgstr "Jours jusqu'à la première décision"
-
 msgid "plugins.generic.publicStats.daysForMostSubmissions"
 msgstr "jours pour 80 % des soumissions"
-
-msgid "plugins.generic.publicStats.daysToPublication"
-msgstr "Jours jusqu'à la publication"
-
-msgid "plugins.generic.publicStats.decision.accepted"
-msgstr "Accepté"
-
-msgid "plugins.generic.publicStats.decision.declined"
-msgstr "Refusé"
-
-msgid "plugins.generic.publicStats.decision.other"
-msgstr "Autre"
-
-msgid "plugins.generic.publicStats.decision.revisions"
-msgstr "Révisions demandées"
-
-msgid "plugins.generic.publicStats.decision.sentToProduction"
-msgstr "Envoyé en production"
-
-msgid "plugins.generic.publicStats.decision.sentToReview"
-msgstr "Envoyé en évaluation"
 
 msgid "plugins.generic.publicStats.declined"
 msgstr "Refusées"
@@ -605,15 +575,6 @@ msgstr "Classement des articles par nombre de consultations"
 msgid "plugins.generic.publicStats.received"
 msgstr "Reçues"
 
-msgid "plugins.generic.publicStats.recentDecisions"
-msgstr "Décisions récentes"
-
-msgid "plugins.generic.publicStats.recentPublications"
-msgstr "Publications récentes"
-
-msgid "plugins.generic.publicStats.recommendation"
-msgstr "Recommandation"
-
 msgid "plugins.generic.publicStats.researchAreas"
 msgstr "Domaines de recherche"
 
@@ -730,9 +691,6 @@ msgstr "Statistiques par rubrique"
 
 msgid "plugins.generic.publicStats.submissionActivity"
 msgstr "Activité des soumissions"
-
-msgid "plugins.generic.publicStats.submissionId"
-msgstr "ID"
 
 msgid "plugins.generic.publicStats.submissions"
 msgstr "Soumissions"
