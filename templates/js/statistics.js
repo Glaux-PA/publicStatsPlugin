@@ -82,32 +82,40 @@
         const minPubs = 1;
         const authors = await API.getAuthorsList(minPubs);
 
-        selector.innerHTML =
-          '<option value="">' +
-          (i18n.selectAuthorPlaceholder || "Select an author...") +
-          "</option>";
-
-        authors.forEach((author) => {
-          const option = document.createElement("option");
-          option.value = author.key;
-
-          let text = author.name;
-          if (author.affiliation) {
-            text += ` (${author.affiliation})`;
-          }
-          text += ` - ${author.publicationCount} pub.`;
-
-          option.textContent = text;
-          selector.appendChild(option);
-        });
-
-        if (selectedAuthor) {
-          selector.value = selectedAuthor;
-        }
+        this.renderAuthorOptions(authors);
       } catch (error) {
         if (error && error.code === "STALE_REQUEST") return;
         console.error("Error loading authors list:", error);
       }
+    },
+
+    renderAuthorOptions(authors, search = "") {
+      const selector = document.getElementById("authorSelector");
+      const normalize = (text) =>
+        text
+          .normalize("NFD")
+          .replace(/\p{M}/gu, "")
+          .toLowerCase();
+      const words = normalize(search).split(/\s+/).filter(Boolean);
+
+      const options = [new Option(i18n.selectAuthorPlaceholder, "")];
+      authors.forEach((author) => {
+        const affiliation = author.affiliation
+          ? ` (${author.affiliation})`
+          : "";
+        const text = `${author.name}${affiliation} - ${author.publicationCount} pub.`;
+        const searchable = normalize(text);
+        if (
+          author.key === selectedAuthor ||
+          words.every((word) => searchable.includes(word))
+        ) {
+          options.push(new Option(text, author.key));
+        }
+      });
+
+      selector.replaceChildren(...options);
+      selector.value = selectedAuthor || "";
+      selector.size = words.length ? Math.min(Math.max(options.length, 2), 8) : 1;
     },
 
     activeSection: null,
@@ -132,15 +140,37 @@
       }, delay);
     },
 
-    async initializeSectionContent(sectionId, isPoll = false) {
+    async loadInSection(sectionId, load, isPoll = false) {
       clearTimeout(this.pollTimer);
       this.activeSection = sectionId;
       if (!isPoll) this.pollCount = 0;
       API.isComputing = false;
-      Utils.quiet = isPoll;
-      Utils.showLoadingIndicator();
+
+      const section = document.getElementById(sectionId);
+      const stopLoading = isPoll ? () => {} : Utils.startLoading();
+      Utils.clearSectionError(section);
 
       try {
+        await load();
+        Utils.limitTables(section);
+      } catch (error) {
+        if (error && error.code === "STALE_REQUEST") return;
+        console.error(`Error loading ${sectionId}:`, error);
+        if (isPoll) {
+          API.isComputing = true;
+        } else {
+          Utils.showSectionError(section, () =>
+            this.initializeSectionContent(sectionId),
+          );
+        }
+      } finally {
+        stopLoading();
+        this.schedulePoll(sectionId);
+      }
+    },
+
+    initializeSectionContent(sectionId, isPoll = false) {
+      const load = async () => {
         const year = selectedYear || null;
 
         const handlers = {
@@ -261,8 +291,11 @@
             await this.loadAuthorSelector();
             if (selectedAuthor) {
               const y = selectedYear || null;
-              await API.getAuthorStats(selectedAuthor, y);
-              AuthorStats.renderAll();
+              AuthorStats.renderAll(
+                await API.getAuthorStats(selectedAuthor, y),
+              );
+            } else {
+              AuthorStats.showNoData();
             }
           },
           "top-cited": async () => {
@@ -294,17 +327,9 @@
         }
 
         Export.initializeExportButtons();
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") {
-          // The user changed year mid-fetch; the new fetch already owns the UI.
-          return;
-        }
-        console.error("Error loading section:", error);
-        alert(i18n.errorLoading || "Error loading data");
-      } finally {
-        Utils.hideLoadingIndicator();
-        this.schedulePoll(sectionId);
-      }
+      };
+
+      return this.loadInSection(sectionId, load, isPoll);
     },
 
     updateSectionTitles(year) {
@@ -338,20 +363,22 @@
   };
 
   const DataManager = {
-    changeYear(year) {
+    changeYear(year, updateHistory = true) {
       selectedYear = year;
       API.invalidateInflight();
       API.clearYearDependentCache();
       API.clearAuthorCache();
       Navigation.updateSectionTitles(year);
 
-      const newUrl = new URL(window.location.href);
-      if (year) {
-        newUrl.searchParams.set("year", year);
-      } else {
-        newUrl.searchParams.delete("year");
+      if (updateHistory) {
+        const newUrl = new URL(window.location.href);
+        if (year) {
+          newUrl.searchParams.set("year", year);
+        } else {
+          newUrl.searchParams.delete("year");
+        }
+        window.history.pushState({ year: year }, "", newUrl.toString());
       }
-      window.history.pushState({ year: year }, "", newUrl.toString());
 
       const current = document.querySelector(
         '.content-section[style*="display: block"]',
@@ -389,27 +416,23 @@
     Utils.showNoDataMessage(containerId, message);
   };
 
-  window.changeAuthor = async function (authorKey) {
-    if (!authorKey) {
-      selectedAuthor = null;
-      AuthorStats.showNoData();
-      return;
-    }
-
-    selectedAuthor = authorKey;
+  window.changeAuthor = function (authorKey) {
+    selectedAuthor = authorKey || null;
+    API.invalidateInflight();
     API.clearAuthorCache();
 
-    Utils.showLoadingIndicator();
-    try {
-      const year = selectedYear || null;
-      await API.getAuthorStats(authorKey, year);
-      AuthorStats.renderAll();
-    } catch (error) {
-      if (error && error.code === "STALE_REQUEST") return;
-      console.error("Error loading author stats:", error);
-      alert(i18n.errorLoading || "Error loading data");
-    } finally {
-      Utils.hideLoadingIndicator();
+    const search = document.getElementById("authorSearch");
+    if (search) search.value = "";
+    if (statsData.authorsList) {
+      Navigation.renderAuthorOptions(statsData.authorsList);
+    }
+
+    Navigation.initializeSectionContent("author-individual-stats");
+  };
+
+  window.searchAuthor = function (text) {
+    if (statsData.authorsList) {
+      Navigation.renderAuthorOptions(statsData.authorsList, text);
     }
   };
 
@@ -425,58 +448,26 @@
         Impact.citingJournalsSelectedYear,
       );
       Impact.renderCitingJournalsChart(filteredData);
-      Impact.renderCitingJournalsTable(filteredData);
     }
   };
 
-  window.filterLanguagesByIssue = async function (issueId) {
-    const id = issueId ? parseInt(issueId, 10) : null;
-    Utils.showLoadingIndicator();
-    try {
-      await API.getLanguageStats(id);
-      Charts.initializeLanguageChart();
-      Tables.renderLanguageTable();
-    } catch (error) {
-      if (error && error.code === "STALE_REQUEST") return;
-      console.error("Error filtering languages by issue:", error);
-    } finally {
-      Utils.hideLoadingIndicator();
-    }
+  window.filterLanguagesByIssue = function () {
+    API.invalidateInflight();
+    Navigation.initializeSectionContent("general-languages");
   };
 
-  window.filterReviewerListByYear = async function (year) {
+  window.filterReviewerListByYear = function () {
     statsData.reviewerList = null;
     API.invalidateInflight();
-    const title = document.getElementById("reviewerListCardTitle");
-    if (title) {
-      title.textContent = year
-        ? `${i18n.reviewerListCardTitle} ${year}`
-        : i18n.reviewerListCardTitle;
-    }
-    Utils.showLoadingIndicator();
-    try {
-      await API.getReviewerList(year || null);
-      Tables.renderReviewerListTable();
-    } catch (error) {
-      if (error && error.code === "STALE_REQUEST") return;
-      console.error("Error loading reviewer list:", error);
-    } finally {
-      Utils.hideLoadingIndicator();
-    }
+    Navigation.initializeSectionContent("reviewer-list");
   };
 
-  window.filterCitedArticlesByYear = async function (year) {
+  window.filterCitedArticlesByYear = function (year) {
     Impact.citedArticlesYear = year && year !== "all" ? year : null;
     API.invalidateInflight();
-    Utils.showLoadingIndicator();
-    try {
-      await Impact.renderCitedArticlesTable();
-    } catch (error) {
-      if (error && error.code === "STALE_REQUEST") return;
-      console.error("Error filtering cited articles:", error);
-    } finally {
-      Utils.hideLoadingIndicator();
-    }
+    Navigation.loadInSection("citation-evolution", () =>
+      Impact.renderCitedArticlesTable(),
+    );
   };
 
   window.filterCitingJournalsByYear = function (year) {
@@ -485,6 +476,7 @@
       const filteredData = Impact.filterCitingJournalsByCitationYear(year);
       Impact.renderCitingJournalsChart(filteredData);
       Impact.renderCitingJournalsTable(filteredData);
+      Utils.limitTables(document.getElementById("citing-journals"));
     }
   };
 
@@ -508,11 +500,11 @@
     Charts.initializeSectionChart();
   };
 
-  window.updateThematicChart = async function (limit) {
+  window.updateThematicChart = function (limit) {
     Impact.thematicChartLimit = limit;
-    const response = await API.getThematicProfile();
-    if (response && response.is_computing) return;
-    Impact.renderThematicChart((response && response.topics) || []);
+    if (statsData.thematicProfile) {
+      Impact.renderThematicChart(statsData.thematicProfile.topics || []);
+    }
   };
 
   window.addEventListener("popstate", function (event) {
@@ -520,7 +512,7 @@
       const yearSelector = document.getElementById("yearSelector");
       if (yearSelector) {
         yearSelector.value = event.state.year || "";
-        DataManager.changeYear(event.state.year);
+        DataManager.changeYear(event.state.year, false);
       }
     }
   });
@@ -566,6 +558,10 @@
       ".sidebar-section:not(.ps-group-disabled) .menu-item:not(.ps-item-disabled) .menu-link",
     );
     if (firstLink) firstLink.classList.add("active");
+
+    const yearSelector = document.getElementById("yearSelector");
+    if (yearSelector) yearSelector.value = selectedYear || "";
+    window.history.replaceState({ year: selectedYear || "" }, "");
 
     const start =
       typeof window.defaultSection === "string" && window.defaultSection

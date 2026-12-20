@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats\controllers;
 
+use APP\core\Application;
 use APP\handler\Handler;
 use APP\template\TemplateManager;
 use PKP\core\PKPRequest;
@@ -127,6 +128,7 @@ class PublicStatisticsHandler extends Handler
             'enabledSubsections' => $enabledSubsections,
             'defaultSection'     => $defaultSection,
             'availableIssues'    => $this->languageStatsService->getPublishedIssues($contextId),
+            'publicStatsBaseUrl' => $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'publicStats'),
             'publicStatsI18nJson' => $this->buildJsI18nJson(),
         ]);
 
@@ -423,6 +425,8 @@ class PublicStatisticsHandler extends Handler
             'topViewed' => __('plugins.generic.publicStats.topViewed'),
             'totalPublications' => __('plugins.generic.publicStats.totalPublications'),
             'totalSubmissions' => __('plugins.generic.publicStats.totalSubmissions'),
+            'retry' => __('plugins.generic.publicStats.retry'),
+            'showAll' => __('plugins.generic.publicStats.showAll'),
         ];
         return json_encode($bag, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
