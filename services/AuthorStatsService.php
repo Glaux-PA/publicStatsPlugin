@@ -116,7 +116,7 @@ class AuthorStatsService extends BaseStatsService
     private function buildAuthorMap(int $contextId): array
     {
         return $this->cachedOnce(
-            "author_map_v2_{$contextId}_" . Locale::getLocale(),
+            "author_map_v3_{$contextId}_" . Locale::getLocale(),
             PublicStatsConstants::CACHE_TTL_INTERNAL * 6,
             fn() => $this->buildAuthorMapUncached($contextId)
         );
@@ -159,6 +159,7 @@ class AuthorStatsService extends BaseStatsService
                 if (!isset($authorMap[$key])) {
                     $authorMap[$key] = [
                         'name'        => $author->getFullName(),
+                        'matchName'   => $this->matchName($author),
                         'email'       => $author->getEmail(),
                         'affiliation' => $author->getLocalizedAffiliation(),
                         'orcid'       => $author->getOrcid(),
@@ -178,6 +179,11 @@ class AuthorStatsService extends BaseStatsService
 
                 if (strlen($author->getFullName()) > strlen($authorMap[$key]['name'])) {
                     $authorMap[$key]['name'] = $author->getFullName();
+                }
+
+                $matchName = $this->matchName($author);
+                if (strlen($matchName) > strlen($authorMap[$key]['matchName'])) {
+                    $authorMap[$key]['matchName'] = $matchName;
                 }
 
                 if (empty($authorMap[$key]['email']) && !empty($author->getEmail())) {
@@ -238,6 +244,19 @@ class AuthorStatsService extends BaseStatsService
         return $result;
     }
     
+    private function matchName($author): string
+    {
+        $name = trim($author->getFullName(true, false, $author->getDefaultLocale()));
+        if ($name !== '') {
+            return $name;
+        }
+
+        $names = array_filter(array_map('trim', $author->getFullNames()));
+        ksort($names);
+
+        return (string) reset($names);
+    }
+
     private function createAuthorKey($author): string
     {
         $orcid = $author->getOrcid();
@@ -245,7 +264,7 @@ class AuthorStatsService extends BaseStatsService
             return 'orcid:' . $this->normalizeOrcid($orcid);
         }
         
-        $name = $this->normalizeString($author->getFullName());
+        $name = $this->normalizeString($this->matchName($author));
         $emailRaw = $author->getEmail() ?? '';
 
         if (!empty($emailRaw)) {
@@ -364,7 +383,7 @@ class AuthorStatsService extends BaseStatsService
             foreach ($noEmailGroups as $key2 => $group2) {
                 if ($key1 === $key2 || in_array($key2, $processed)) continue;
                 
-                if ($this->areNamesSimilar($group1['name'], $group2['name'])) {
+                if ($this->areNamesSimilar($group1['matchName'], $group2['matchName'])) {
                     $mergedGroup['ids'] = array_merge($mergedGroup['ids'], $group2['ids']);
                     $mergedGroup['submissionIds'] = array_merge($mergedGroup['submissionIds'], $group2['submissionIds']);
                     

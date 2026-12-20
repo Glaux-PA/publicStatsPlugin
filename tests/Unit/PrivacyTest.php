@@ -107,6 +107,11 @@ final class PrivacyTest extends TestCase
                 return null;
             }
 
+            public function getDefaultLocale(): ?string
+            {
+                return 'es';
+            }
+
             public function getFullName(): string
             {
                 return $this->fullName;

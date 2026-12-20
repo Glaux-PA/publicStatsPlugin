@@ -170,18 +170,7 @@ class StatisticsService extends BaseStatsService
                 'dateStart' => StatisticsHelper::STATISTICS_EARLIEST_DATE,
                 'dateEnd' => date('Ymd', strtotime('yesterday')),
                 'orderDirection' => StatisticsHelper::STATISTICS_ORDER_DESC,
-                'count' => 50,
-                'offset' => 0
             ];
-
-            $totalCountries = $geoStatsService->getCount(
-                $params,
-                StatisticsHelper::STATISTICS_DIMENSION_COUNTRY
-            );
-
-            if ($totalCountries == 0) {
-                return [];
-            }
 
             $countriesData = $geoStatsService->getTotals(
                 $params,
