@@ -48,6 +48,12 @@ ojs/
             └── version.xml
 ```
 
+> **Important:** the folder must be named exactly `publicStats`. OJS locates the plugin class from the folder name, so a folder named after the repository (`publicStatsPlugin`) or a GitHub ZIP (`publicStatsPlugin-main`) is silently ignored and the plugin never appears in the list. When cloning, set the target folder explicitly:
+>
+> ```
+> git clone -b stable-3_5_0 https://github.com/Glaux-PA/publicStatsPlugin.git plugins/generic/publicStats
+> ```
+
 ### Step 2: Enable the Plugin
 
 1. Log in to your OJS installation as an administrator
