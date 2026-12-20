@@ -70,6 +70,13 @@ final class InputValidatorTest extends TestCase
         $this->assertSame($expected, InputValidator::validateLimit($input));
     }
 
+    public function testArrayParametersAreIgnored(): void
+    {
+        $this->assertNull(InputValidator::validateYear(['2024']));
+        $this->assertSame(20, InputValidator::validateLimit(['5']));
+        $this->assertNull(InputValidator::validateAuthorKey(['orcid:0000-0002-1234-5678']));
+    }
+
     public static function authorKeys(): array
     {
         return [

@@ -24,9 +24,9 @@ class InputValidator
     /**
      * @return string|null Validated YYYY year, or null if out of range.
      */
-    public static function validateYear(?string $year): ?string
+    public static function validateYear(mixed $year): ?string
     {
-        if ($year === null || $year === '') {
+        if (!is_string($year) || $year === '') {
             return null;
         }
 
@@ -48,16 +48,16 @@ class InputValidator
      * @return int Value clamped to [$min, $max], or $default when input is absent/invalid.
      */
     public static function validateLimit(
-        string|int|null $limit,
+        mixed $limit,
         int $default = 20,
         int $max = 100,
         int $min = 1
     ): int {
-        if ($limit === null || $limit === '') {
-            return $default;
+        if (is_int($limit)) {
+            return max($min, min($max, $limit));
         }
 
-        if (is_string($limit) && !ctype_digit($limit)) {
+        if (!is_string($limit) || !ctype_digit($limit)) {
             return $default;
         }
 
@@ -75,9 +75,9 @@ class InputValidator
      *
      * @return string|null The key unchanged, or null if it doesn't match any shape.
      */
-    public static function validateAuthorKey(?string $authorKey): ?string
+    public static function validateAuthorKey(mixed $authorKey): ?string
     {
-        if ($authorKey === null || $authorKey === '') {
+        if (!is_string($authorKey) || $authorKey === '') {
             return null;
         }
 
