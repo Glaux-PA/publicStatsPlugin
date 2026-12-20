@@ -118,7 +118,7 @@ class AuthorStatsService extends BaseStatsService
     private function buildAuthorMap(int $contextId): array
     {
         return $this->cachedOnce(
-            "author_map_v3_{$contextId}_" . Locale::getLocale(),
+            "author_map_{$contextId}_" . Locale::getLocale(),
             PublicStatsConstants::CACHE_TTL_INTERNAL * 6,
             fn() => $this->buildAuthorMapUncached($contextId)
         );

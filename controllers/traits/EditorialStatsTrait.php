@@ -22,7 +22,7 @@ trait EditorialStatsTrait
 {
     public function editorial(array $args, PKPRequest $request): void
     {
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'editorial-submissions',
@@ -43,7 +43,7 @@ trait EditorialStatsTrait
 
     public function firstDecision(array $args, PKPRequest $request): void
     {
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'first-decision-stats',
@@ -55,7 +55,7 @@ trait EditorialStatsTrait
 
     public function acceptancePublication(array $args, PKPRequest $request): void
     {
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'acceptance-publication-stats',

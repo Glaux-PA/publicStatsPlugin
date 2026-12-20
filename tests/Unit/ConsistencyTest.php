@@ -141,6 +141,15 @@ final class ConsistencyTest extends TestCase
         );
     }
 
+    public function testCacheCountersAlwaysExpire(): void
+    {
+        foreach (['', 'classes', 'controllers', 'controllers/traits', 'services', 'helpers', 'jobs'] as $directory) {
+            foreach (glob(self::pluginPath(trim($directory . '/*.php', '/'))) as $file) {
+                $this->assertDoesNotMatchRegularExpression('/Cache::(?:increment|decrement|forever)\(/', (string) file_get_contents($file), basename($file));
+            }
+        }
+    }
+
     public function testThePageHasNoInlineHandlersOrStyles(): void
     {
         $files = array_merge(

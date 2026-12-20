@@ -84,7 +84,7 @@ trait AuthorReviewerStatsTrait
             return;
         }
 
-        $range = $this->getDateRanges(InputValidator::validateYear($request->getUserVar('year')));
+        $range = $this->getDateRanges($request);
         $this->respond(
             $request,
             'author-individual-stats',
@@ -100,9 +100,7 @@ trait AuthorReviewerStatsTrait
         $this->respond(
             $request,
             'author-individual-stats',
-            fn(int $contextId) => $this->authorStatsService->getAuthorsForContext($contextId, 1),
-            'authors_list_stats',
-            PublicStatsConstants::CACHE_TTL_INTERNAL * 24
+            fn(int $contextId) => $this->authorStatsService->getAuthorsForContext($contextId, 1)
         );
     }
 }

@@ -36,6 +36,32 @@ abstract class BaseStatsService
         ];
     }
 
+    public function firstYear(int $contextId): int
+    {
+        return $this->cachedOnce(
+            "first_year_{$contextId}",
+            PublicStatsConstants::CACHE_TTL_INTERNAL * 24,
+            function () use ($contextId) {
+                $dates = array_filter([
+                    DB::table('submissions')->where('context_id', $contextId)->where('submission_progress', '')->min('date_submitted'),
+                    DB::table('metrics_context')->where('context_id', $contextId)->min('date'),
+                ]);
+                $currentYear = (int) date('Y');
+                $year = $dates ? (int) substr((string) min($dates), 0, 4) : $currentYear;
+
+                return max(PublicStatsConstants::MIN_YEAR, min($year, $currentYear));
+            }
+        );
+    }
+
+    public function yearRange(int $contextId, ?string $year): array
+    {
+        return [
+            'start' => ($year ?? $this->firstYear($contextId)) . '0101',
+            'end' => $year ? $year . '1231' : date('Ymd', strtotime('yesterday')),
+        ];
+    }
+
     protected function monthLabel(int $timestamp): string
     {
         return Carbon::createFromTimestamp($timestamp)->locale(Locale::getLocale())->isoFormat('MMM YYYY');
