@@ -2,14 +2,15 @@
  * Public Statistics - Leaflet map renderers.
  *
  * Registers window.PublicStats.Maps. Depends on Leaflet (global L),
- * window.PublicStatsHelpers (escapeHtml, Utils, ChartInstances) and
+ * statistics-helpers.js and
  * window.PublicStats.API (for the citations map).
  */
 (function () {
   "use strict";
 
-  const { escapeHtml, Utils, ChartInstances } = window.PublicStatsHelpers;
-  const PS = (window.PublicStats = window.PublicStats || {});
+  const PS = window.PublicStats;
+  const { escapeHtml, Utils, ChartInstances, config, i18n, colors } = PS;
+  const statsData = PS.data;
 
   const Maps = {
     getCountryCoordinates(code) {
@@ -268,6 +269,12 @@
       return coords[code] || null;
     },
 
+    addTiles(map) {
+      L.tileLayer(config.mapTiles.url, {
+        attribution: config.mapTiles.attribution,
+      }).addTo(map);
+    },
+
     initializeWorldMap() {
       const container = document.getElementById("worldMap");
       if (!container || typeof L === "undefined") return;
@@ -281,9 +288,7 @@
 
       ChartInstances.worldMap = L.map("worldMap", { center: [20, 0], zoom: 2 });
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
-      }).addTo(ChartInstances.worldMap);
+      this.addTiles(ChartInstances.worldMap);
 
       const maxAccess = Math.max(
         ...statsData.countryData.map((c) => c.total_access),
@@ -368,9 +373,7 @@
         zoom: 2,
       });
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
-      }).addTo(ChartInstances.authorsMap);
+      this.addTiles(ChartInstances.authorsMap);
 
       const maxAuthors = Math.max(
         ...statsData.authorsByCountry.map((c) => c.total_count),
@@ -382,14 +385,14 @@
           const size = (country.total_count / maxAuthors) * 17 + 8;
           const color =
             country.total_count >= 100
-              ? "#8b2635"
+              ? colors.scale[0]
               : country.total_count >= 50
-                ? "#c74251"
+                ? colors.scale[1]
                 : country.total_count >= 20
-                  ? "#e6677a"
+                  ? colors.scale[2]
                   : country.total_count >= 10
-                    ? "#f096a6"
-                    : "#f8c5cf";
+                    ? colors.scale[3]
+                    : colors.scale[4];
 
           const marker = L.circleMarker(coords, {
             radius: size,
@@ -436,9 +439,7 @@
         zoom: 2,
       });
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
-      }).addTo(ChartInstances.reviewersMap);
+      this.addTiles(ChartInstances.reviewersMap);
 
       const maxReviewers = Math.max(
         ...statsData.reviewersByCountry.map((c) => c.total_count),
@@ -450,14 +451,14 @@
           const size = (country.total_count / maxReviewers) * 17 + 8;
           const color =
             country.total_count >= 100
-              ? "#8b2635"
+              ? colors.scale[0]
               : country.total_count >= 50
-                ? "#c74251"
+                ? colors.scale[1]
                 : country.total_count >= 20
-                  ? "#e6677a"
+                  ? colors.scale[2]
                   : country.total_count >= 10
-                    ? "#f096a6"
-                    : "#f8c5cf";
+                    ? colors.scale[3]
+                    : colors.scale[4];
 
           const marker = L.circleMarker(coords, {
             radius: size,
@@ -525,10 +526,7 @@
       const map = L.map("citationsMapContainer").setView([20, 0], 2);
       this.citationsMapInstance = map;
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
-        maxZoom: 18,
-      }).addTo(map);
+      this.addTiles(map);
 
       const maxCitations = Math.max(...data.map((d) => d.citations_count));
 

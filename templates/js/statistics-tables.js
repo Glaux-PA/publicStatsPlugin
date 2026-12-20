@@ -1,16 +1,14 @@
 /**
  * Public Statistics - Table renderers.
  *
- * Registers window.PublicStats.Tables. Depends on
- * window.PublicStatsHelpers (escapeHtml, Utils) and window.PublicStats.API
- * (for lazy top-downloaded / top-viewed fetches). Template globals:
- * statsData, selectedYear, i18n.
+ * Registers window.PublicStats.Tables. Depends on statistics-helpers.js and on
+ * window.PublicStats.API (for lazy top-downloaded / top-viewed fetches).
  */
 (function () {
   "use strict";
 
-  const { escapeHtml, Utils } = window.PublicStatsHelpers;
-  const PS = (window.PublicStats = window.PublicStats || {});
+  const PS = window.PublicStats;
+  const { escapeHtml, Utils, i18n, state, data: statsData } = PS;
 
   const Tables = {
     renderArticlesTable(bodyId, articles, key) {
@@ -33,7 +31,7 @@
       const body = document.getElementById("topArticlesByDownloadsTableBody");
       if (!body) return;
 
-      await PS.API.getTopDownloaded(selectedYear);
+      await PS.API.getTopDownloaded(state.year);
       const localArticles = statsData.topArticlesByDownloads;
 
       if (!localArticles || localArticles.length === 0) {
@@ -61,7 +59,7 @@
       const body = document.getElementById("topArticlesByViewsTableBody");
       if (!body) return;
 
-      await PS.API.getTopViewed(selectedYear);
+      await PS.API.getTopViewed(state.year);
       const localArticles = statsData.topArticlesByViews;
 
       if (!localArticles || localArticles.length === 0) {
@@ -170,8 +168,7 @@
       statsData.sectionStats.forEach((section, i) => {
         const row = body.insertRow();
         row.insertCell(0).textContent = index;
-        row.insertCell(1).innerHTML =
-          `<span class="table-color-indicator" style="background-color: ${colors[i]}"></span>`;
+        Utils.renderColorIndicator(row.insertCell(1), colors[i]);
         row.insertCell(2).textContent = section.sectionTitle;
         row.insertCell(3).textContent = section.downloads.toLocaleString();
         row.insertCell(4).textContent = section.views.toLocaleString();
@@ -202,8 +199,7 @@
       items.forEach((item, i) => {
         const row = body.insertRow();
         row.insertCell(0).textContent = i + 1;
-        row.insertCell(1).innerHTML =
-          `<span class="table-color-indicator" style="background-color: ${colors[i]}"></span>`;
+        Utils.renderColorIndicator(row.insertCell(1), colors[i]);
         row.insertCell(2).textContent = item.name;
         row.insertCell(3).textContent = item.count.toLocaleString();
       });
@@ -243,11 +239,11 @@
           <div class="ps-stat-label">${i18n.languagesIdentified}</div>
         </div>
         <div class="ps-stat-box">
-          <div class="ps-stat-value ps-color-primary" style="font-size:22px">${escapeHtml(leadingLanguage)}</div>
+          <div class="ps-stat-value ps-stat-value-small ps-color-primary">${escapeHtml(leadingLanguage)}</div>
           <div class="ps-stat-label">${i18n.leadingLanguage}</div>
         </div>
         <div class="ps-stat-box">
-          <div class="ps-stat-value ps-color-muted" style="font-size:22px">${escapeHtml(dataSpan)}</div>
+          <div class="ps-stat-value ps-stat-value-small ps-color-muted">${escapeHtml(dataSpan)}</div>
           <div class="ps-stat-label">${i18n.dataPeriod}</div>
         </div>
       `;
@@ -420,8 +416,7 @@
         );
         let color = colorIndex !== -1 ? colors[colorIndex] : "#cccccc";
 
-        row.insertCell(1).innerHTML =
-          `<span class="table-color-indicator" style="background-color: ${color}"></span>`;
+        Utils.renderColorIndicator(row.insertCell(1), color);
         row.insertCell(2).textContent = item.institution;
         row.insertCell(3).textContent = item.total_count.toLocaleString();
       });
@@ -519,8 +514,7 @@
         );
         let color = colorIndex !== -1 ? colors[colorIndex] : "#cccccc";
 
-        row.insertCell(1).innerHTML =
-          `<span class="table-color-indicator" style="background-color: ${color}"></span>`;
+        Utils.renderColorIndicator(row.insertCell(1), color);
         row.insertCell(2).textContent = item.institution;
         row.insertCell(3).textContent = item.total_count.toLocaleString();
       });

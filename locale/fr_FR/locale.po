@@ -666,13 +666,28 @@ msgid "plugins.generic.publicStats.selectYear"
 msgstr "Sélectionner l'année :"
 
 msgid "plugins.generic.publicStats.settings.colorAffectedElements"
-msgstr "Cette couleur s'applique aux éléments suivants : éléments actifs du menu, indicateur de chargement, bouton de réinitialisation du zoom, valeurs des indicateurs, liens des tableaux et boutons d'exportation."
+msgstr "Cette couleur s'applique aux éléments suivants : graphiques, cartes des auteurs et des évaluateurs, éléments actifs du menu, indicateur de chargement, bouton de réinitialisation du zoom, valeurs des indicateurs, liens des tableaux et boutons d'exportation."
 
 msgid "plugins.generic.publicStats.settings.colorVariants"
 msgstr "Variantes générées"
 
 msgid "plugins.generic.publicStats.settings.description"
 msgstr "Configurez les paramètres du plugin de statistiques publiques."
+
+msgid "plugins.generic.publicStats.settings.mapTileAttribution"
+msgstr "Crédits de la carte"
+
+msgid "plugins.generic.publicStats.settings.mapTileAttributionDescription"
+msgstr "Crédits affichés sur la carte, selon les exigences du fournisseur du serveur ci-dessus. Les liens sont acceptés. Non utilisé avec OpenStreetMap."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrl"
+msgstr "Serveur de cartes"
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlDescription"
+msgstr "Adresse des images de la carte, avec {z}, {x} et {y}. Laissez-la vide pour utiliser OpenStreetMap. Le navigateur de chaque visiteur demande les images à ce serveur, qui reçoit donc son adresse IP."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlInvalid"
+msgstr "Saisissez une adresse qui commence par http:// ou https:// et contient {z}, {x} et {y}, ou laissez le champ vide."
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "Clé API OpenAlex"

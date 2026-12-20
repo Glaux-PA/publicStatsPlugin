@@ -287,6 +287,16 @@
     </div>
     {/fbvFormSection}
 
+    {fbvFormSection title="plugins.generic.publicStats.settings.mapTileUrl"}
+    {fbvElement type="text" id="mapTileUrl" value=$mapTileUrl}
+    <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.mapTileUrlDescription"}</p>
+    {/fbvFormSection}
+
+    {fbvFormSection title="plugins.generic.publicStats.settings.mapTileAttribution"}
+    {fbvElement type="text" id="mapTileAttribution" value=$mapTileAttribution}
+    <p class="pkp_help">{translate key="plugins.generic.publicStats.settings.mapTileAttributionDescription"}</p>
+    {/fbvFormSection}
+
     {/fbvFormArea}
 
     {fbvFormButtons}

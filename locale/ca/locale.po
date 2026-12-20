@@ -696,7 +696,7 @@ msgid "plugins.generic.publicStats.selectYear"
 msgstr "Seleccionar any:"
 
 msgid "plugins.generic.publicStats.settings.colorAffectedElements"
-msgstr "Aquest color afecta: elements de menú actius, indicador de càrrega, botó de restablir zoom, valors de mètriques, enllaços de taules i botons d'exportació."
+msgstr "Aquest color afecta: gràfics, mapes d'autors i revisors, elements de menú actius, indicador de càrrega, botó de restablir zoom, valors de mètriques, enllaços de taules i botons d'exportació."
 
 msgid "plugins.generic.publicStats.settings.colorVariants"
 msgstr "Variants generades"
@@ -704,6 +704,21 @@ msgstr "Variants generades"
 # Settings
 msgid "plugins.generic.publicStats.settings.description"
 msgstr "Configureu els paràmetres del plugin d'estadístiques públiques."
+
+msgid "plugins.generic.publicStats.settings.mapTileAttribution"
+msgstr "Crèdits del mapa"
+
+msgid "plugins.generic.publicStats.settings.mapTileAttributionDescription"
+msgstr "Crèdits que es mostren al mapa, segons exigeixi el proveïdor del servidor anterior. Admet enllaços. No s'usa amb OpenStreetMap."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrl"
+msgstr "Servidor de mapes"
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlDescription"
+msgstr "Adreça de les imatges del mapa, amb {z}, {x} i {y}. Deixeu-la buida per usar OpenStreetMap. El navegador de cada visitant demana les imatges a aquest servidor, que per tant en rep l'adreça IP."
+
+msgid "plugins.generic.publicStats.settings.mapTileUrlInvalid"
+msgstr "Escriviu una adreça que comenci per http:// o https:// i contingui {z}, {x} i {y}, o deixeu el camp buit."
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "Clau API d'OpenAlex"
