@@ -33,66 +33,54 @@
       const body = document.getElementById("topArticlesByDownloadsTableBody");
       if (!body) return;
 
-      try {
-        await PS.API.getTopDownloaded(selectedYear);
-        const localArticles = statsData.topArticlesByDownloads;
+      await PS.API.getTopDownloaded(selectedYear);
+      const localArticles = statsData.topArticlesByDownloads;
 
-        if (!localArticles || localArticles.length === 0) {
-          body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-            i18n.noDownloadsData || "No data available"
-          }</td></tr>`;
-          return;
-        }
-
-        body.innerHTML = "";
-        localArticles.forEach((article, index) => {
-          const row = body.insertRow();
-          row.insertCell(0).textContent = index + 1;
-          row.insertCell(1).innerHTML = `<a href="${escapeHtml(
-            article.urlPublished,
-          )}">${escapeHtml(article.title)}</a>`;
-          row.insertCell(2).textContent = article.authors || "-";
-          row.insertCell(3).textContent = (
-            article.downloads || 0
-          ).toLocaleString();
-        });
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading downloads:", error);
-        body.innerHTML = `<tr><td colspan="4" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
+      if (!localArticles || localArticles.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
+          i18n.noDownloadsData || "No data available"
+        }</td></tr>`;
+        return;
       }
+
+      body.innerHTML = "";
+      localArticles.forEach((article, index) => {
+        const row = body.insertRow();
+        row.insertCell(0).textContent = index + 1;
+        row.insertCell(1).innerHTML = `<a href="${escapeHtml(
+          article.urlPublished,
+        )}">${escapeHtml(article.title)}</a>`;
+        row.insertCell(2).textContent = article.authors || "-";
+        row.insertCell(3).textContent = (
+          article.downloads || 0
+        ).toLocaleString();
+      });
     },
 
     async renderTopViewedArticles() {
       const body = document.getElementById("topArticlesByViewsTableBody");
       if (!body) return;
 
-      try {
-        await PS.API.getTopViewed(selectedYear);
-        const localArticles = statsData.topArticlesByViews;
+      await PS.API.getTopViewed(selectedYear);
+      const localArticles = statsData.topArticlesByViews;
 
-        if (!localArticles || localArticles.length === 0) {
-          body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
-            i18n.noViewsData || "No data available"
-          }</td></tr>`;
-          return;
-        }
-
-        body.innerHTML = "";
-        localArticles.forEach((article, index) => {
-          const row = body.insertRow();
-          row.insertCell(0).textContent = index + 1;
-          row.insertCell(1).innerHTML = `<a href="${escapeHtml(
-            article.urlPublished,
-          )}">${escapeHtml(article.title)}</a>`;
-          row.insertCell(2).textContent = article.authors || "-";
-          row.insertCell(3).textContent = (article.views || 0).toLocaleString();
-        });
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading views:", error);
-        body.innerHTML = `<tr><td colspan="4" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
+      if (!localArticles || localArticles.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${
+          i18n.noViewsData || "No data available"
+        }</td></tr>`;
+        return;
       }
+
+      body.innerHTML = "";
+      localArticles.forEach((article, index) => {
+        const row = body.insertRow();
+        row.insertCell(0).textContent = index + 1;
+        row.insertCell(1).innerHTML = `<a href="${escapeHtml(
+          article.urlPublished,
+        )}">${escapeHtml(article.title)}</a>`;
+        row.insertCell(2).textContent = article.authors || "-";
+        row.insertCell(3).textContent = (article.views || 0).toLocaleString();
+      });
     },
 
     renderRecentTopDownloaded() {

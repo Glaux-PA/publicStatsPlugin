@@ -943,3 +943,12 @@ msgstr "Nenhum avaliador encontrado para o período selecionado."
 
 msgid "plugins.generic.publicStats.noArticlesData"
 msgstr "Sem dados de artigos disponíveis"
+
+msgid "plugins.generic.publicStats.showAll"
+msgstr "Mostrar tudo"
+
+msgid "plugins.generic.publicStats.searchAuthor"
+msgstr "Procurar autor"
+
+msgid "plugins.generic.publicStats.retry"
+msgstr "Tentar novamente"

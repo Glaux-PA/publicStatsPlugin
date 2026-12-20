@@ -984,3 +984,12 @@ msgstr "No hi ha revisors per al període seleccionat."
 
 msgid "plugins.generic.publicStats.noArticlesData"
 msgstr "No hi ha dades d'articles"
+
+msgid "plugins.generic.publicStats.showAll"
+msgstr "Mostra-ho tot"
+
+msgid "plugins.generic.publicStats.searchAuthor"
+msgstr "Cerca un autor"
+
+msgid "plugins.generic.publicStats.retry"
+msgstr "Torna-ho a provar"

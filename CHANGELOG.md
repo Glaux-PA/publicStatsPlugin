@@ -23,6 +23,13 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - The most cited ranking by year looks at every article instead of the 100 most cited ones.
 - An article with galleys in two variants of a language, such as es_ES and es_MX, counts once for that language.
 - Author links no longer depend on the language of the page.
+- Choosing a year without data no longer leaves the previous chart on screen.
+- When the author, issue or year changes quickly, the last choice is the one shown.
+- Loading errors appear inside the page with a button to try again, instead of a browser alert.
+- The back and forward buttons of the browser work after changing the year.
+- The reset zoom buttons work in every chart.
+- Long tables start with the first rows and a button to show all, and the author list can be searched.
+- The page works in journals whose path contains "total".
 - The README explains that the plugin folder must be named publicStats.
 
 ## 2.1.0.0 - 2026-12-16

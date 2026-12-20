@@ -2,13 +2,13 @@
  * Public Statistics - Chart.js renderers.
  *
  * Registers window.PublicStats.Charts. Depends on
- * window.PublicStatsHelpers (Utils, ChartInstances, ChartConfig) and the
+ * window.PublicStatsHelpers (Utils, ChartConfig) and the
  * template globals statsData and i18n.
  */
 (function () {
   "use strict";
 
-  const { Utils, ChartInstances, ChartConfig } = window.PublicStatsHelpers;
+  const { Utils, ChartConfig } = window.PublicStatsHelpers;
   const PS = (window.PublicStats = window.PublicStats || {});
 
   const Charts = {
@@ -21,9 +21,7 @@
         return;
       }
 
-      if (ChartInstances.monthly) ChartInstances.monthly.destroy();
-
-      ChartInstances.monthly = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "line",
         data: {
           labels: statsData.monthlyStats.map((item) => item.downloads.label),
@@ -69,9 +67,7 @@
         return;
       }
 
-      if (ChartInstances.annual) ChartInstances.annual.destroy();
-
-      ChartInstances.annual = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "line",
         data: {
           labels: statsData.annualStats.map((item) => item.year),
@@ -110,16 +106,14 @@
 
     initializeEditorialChart() {
       const ctx = document.getElementById("editorialStatsChart");
-      if (!ctx || !ctx.getContext || !statsData.editorialStats) return;
+      if (!ctx || !ctx.getContext) return;
 
       if (!statsData.editorialStats || statsData.editorialStats.length === 0) {
         Utils.showNoDataMessage("editorialStatsChart", i18n.noEditorialData);
         return;
       }
 
-      if (ChartInstances.editorial) ChartInstances.editorial.destroy();
-
-      ChartInstances.editorial = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "line",
         data: {
           labels: statsData.editorialStats.map((item) => item.label),
@@ -184,7 +178,7 @@
 
     initializeEditorialAnnualChart() {
       const ctx = document.getElementById("editorialAnnualChart");
-      if (!ctx || !ctx.getContext || !statsData.editorialStatsAnnual) return;
+      if (!ctx || !ctx.getContext) return;
 
       if (
         !statsData.editorialStatsAnnual ||
@@ -197,10 +191,7 @@
         return;
       }
 
-      if (ChartInstances.editorialAnnual)
-        ChartInstances.editorialAnnual.destroy();
-
-      ChartInstances.editorialAnnual = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "line",
         data: {
           labels: statsData.editorialStatsAnnual.map((item) => item.label),
@@ -269,14 +260,12 @@
 
     initializeIssueChart() {
       const ctx = document.getElementById("issueStatsChart");
-      if (!ctx || !ctx.getContext || !statsData.issueStats) return;
+      if (!ctx || !ctx.getContext) return;
 
       if (!statsData.issueStats || statsData.issueStats.length === 0) {
         Utils.showNoDataMessage("issueStatsChart", i18n.noIssueData);
         return;
       }
-
-      if (ChartInstances.issue) ChartInstances.issue.destroy();
 
       const limit = this.issueChartLimit || statsData.issueStats.length;
       const data =
@@ -284,7 +273,7 @@
           ? statsData.issueStats
           : statsData.issueStats.slice(0, parseInt(limit));
 
-      ChartInstances.issue = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "bar",
         data: {
           labels: data.map((item) => item.issueTitle),
@@ -345,18 +334,16 @@
 
     initializeSectionChart() {
       const ctx = document.getElementById("sectionStatsChart");
-      if (!ctx || !ctx.getContext || !statsData.sectionStats) return;
+      if (!ctx || !ctx.getContext) return;
 
       if (!statsData.sectionStats || statsData.sectionStats.length === 0) {
         Utils.showNoDataMessage("sectionStatsChart", i18n.noSectionData);
         return;
       }
 
-      if (ChartInstances.section) ChartInstances.section.destroy();
-
       const colors = Utils.generateColors(statsData.sectionStats.length);
 
-      ChartInstances.section = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "pie",
         data: {
           labels: statsData.sectionStats.map((item) => item.sectionTitle),
@@ -386,11 +373,9 @@
         return;
       }
 
-      if (ChartInstances.language) ChartInstances.language.destroy();
-
       const colors = Utils.generateColors(items.length);
 
-      ChartInstances.language = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "pie",
         data: {
           labels: items.map((item) => item.name),
@@ -426,9 +411,6 @@
         return;
       }
 
-      if (ChartInstances.languageTrends)
-        ChartInstances.languageTrends.destroy();
-
       const colors = Utils.generateColors(data.series.length);
 
       const toBg = (color) => {
@@ -458,7 +440,7 @@
         tension: 0.4,
       }));
 
-      ChartInstances.languageTrends = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "line",
         data: { labels: data.labels, datasets },
         options: ChartConfig.getLineChartOptions(),
@@ -467,7 +449,7 @@
 
     initializeInstitutionChart() {
       const ctx = document.getElementById("institutionStatsChart");
-      if (!ctx || !ctx.getContext || !statsData.authorsByInstitution) return;
+      if (!ctx || !ctx.getContext) return;
 
       if (
         !statsData.authorsByInstitution ||
@@ -479,8 +461,6 @@
         );
         return;
       }
-
-      if (ChartInstances.institution) ChartInstances.institution.destroy();
 
       const TOP_INSTITUTIONS = 10;
       const MIN_AUTHORS = 2;
@@ -505,7 +485,7 @@
 
       const colors = Utils.generateColors(topInstitutions.length);
 
-      ChartInstances.institution = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "pie",
         data: {
           labels: topInstitutions.map((item) => item.institution),
@@ -524,7 +504,7 @@
 
     initializeReviewerInstitutionChart() {
       const ctx = document.getElementById("reviewerInstitutionStatsChart");
-      if (!ctx || !ctx.getContext || !statsData.reviewersByInstitution) return;
+      if (!ctx || !ctx.getContext) return;
 
       if (
         !statsData.reviewersByInstitution ||
@@ -536,9 +516,6 @@
         );
         return;
       }
-
-      if (ChartInstances.reviewerInstitution)
-        ChartInstances.reviewerInstitution.destroy();
 
       const TOP_INSTITUTIONS = 10;
       const MIN_REVIEWERS = 2;
@@ -563,7 +540,7 @@
 
       const colors = Utils.generateColors(topInstitutions.length);
 
-      ChartInstances.reviewerInstitution = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "pie",
         data: {
           labels: topInstitutions.map((item) => item.institution),
@@ -581,20 +558,9 @@
     },
 
     resetZoom(chartId) {
-      const chartMap = {
-        monthlyStatsChart: ChartInstances.monthly,
-        annualStatsChart: ChartInstances.annual,
-        editorialStatsChart: ChartInstances.editorial,
-        editorialAnnualChart: ChartInstances.editorialAnnual,
-        issueStatsChart: ChartInstances.issue,
-        sectionStatsChart: ChartInstances.section,
-        rejectionRateChart: ChartInstances.rejectionRate,
-      };
-
-      const chart = chartMap[chartId];
-      if (chart && chart.resetZoom) {
-        chart.resetZoom();
-      }
+      const canvas = document.getElementById(chartId);
+      const chart = canvas && Chart.getChart(canvas);
+      if (chart && chart.resetZoom) chart.resetZoom();
     },
 
     initializeRejectionRateChart() {
@@ -619,10 +585,8 @@
         return;
       }
 
-      if (ChartInstances.rejectionRate) ChartInstances.rejectionRate.destroy();
-
       const baseOpts = ChartConfig.getLineChartOptions();
-      ChartInstances.rejectionRate = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "bar",
         data: {
           labels: filtered.map((d) => d.label),

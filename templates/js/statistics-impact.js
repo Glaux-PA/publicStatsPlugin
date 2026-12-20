@@ -24,14 +24,7 @@
   }
 
   const AuthorStats = {
-    chartInstances: {
-      temporal: null,
-      sections: null,
-    },
-
-    async renderAll() {
-      const data = statsData.authorStats;
-
+    renderAll(data) {
       if (!data || !data.author) {
         this.showNoData();
         return;
@@ -113,13 +106,13 @@
 
     renderTemporalChart(temporal) {
       const ctx = document.getElementById("authorTemporalChart");
-      if (!ctx || !temporal || temporal.length === 0) return;
-
-      if (this.chartInstances.temporal) {
-        this.chartInstances.temporal.destroy();
+      if (!ctx) return;
+      if (!temporal || temporal.length === 0) {
+        Utils.showNoDataMessage("authorTemporalChart");
+        return;
       }
 
-      this.chartInstances.temporal = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "bar",
         data: {
           labels: temporal.map((t) => t.year),
@@ -151,15 +144,15 @@
 
     renderSectionsChart(sections) {
       const ctx = document.getElementById("authorSectionsChart");
-      if (!ctx || !sections || sections.length === 0) return;
-
-      if (this.chartInstances.sections) {
-        this.chartInstances.sections.destroy();
+      if (!ctx) return;
+      if (!sections || sections.length === 0) {
+        Utils.showNoDataMessage("authorSectionsChart");
+        return;
       }
 
       const colors = Utils.generateColors(sections.length);
 
-      this.chartInstances.sections = new Chart(ctx.getContext("2d"), {
+      Utils.createChart(ctx, {
         type: "pie",
         data: {
           labels: sections.map((s) => s.sectionTitle),
@@ -237,259 +230,194 @@
   };
 
   const Impact = {
-    chartInstance: null,
     citedArticlesYear: null,
 
     async renderTopCited() {
       const body = document.getElementById("topCitedArticlesTableBody");
       if (!body) return;
 
-      Utils.showLoadingIndicator();
-      try {
-        const response = await PS.API.getTopCited(20);
+      const response = await PS.API.getTopCited(20);
 
-        if (response && response.is_computing) {
-          body.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${escapeHtml(computingText(response))}</td></tr>`;
-          return;
-        }
-
-        const articles = (response && response.articles) || [];
-
-        if (!articles || articles.length === 0) {
-          body.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${i18n.noCitationData}</td></tr>`;
-          return;
-        }
-
-        body.innerHTML = "";
-        articles.forEach((article, index) => {
-          const row = body.insertRow();
-          row.insertCell(0).textContent = index + 1;
-          row.insertCell(1).innerHTML = `<a href="${escapeHtml(
-            article.urlPublished,
-          )}">${escapeHtml(article.title)}</a>`;
-          row.insertCell(2).textContent = article.authors || "-";
-          row.insertCell(3).textContent = article.year || "-";
-
-          const citCell = row.insertCell(4);
-          citCell.textContent = (article.citations || 0).toLocaleString();
-          citCell.className =
-            "ps-cell-bold-right " +
-            (article.citations > 50
-              ? "ps-color-success"
-              : article.citations > 20
-                ? "ps-color-warning"
-                : "ps-color-muted");
-        });
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading cited articles:", error);
-        body.innerHTML = `<tr><td colspan="5" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
-      } finally {
-        Utils.hideLoadingIndicator();
+      if (response && response.is_computing) {
+        body.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${escapeHtml(computingText(response))}</td></tr>`;
+        return;
       }
+
+      const articles = (response && response.articles) || [];
+
+      if (!articles || articles.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${i18n.noCitationData}</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = "";
+      articles.forEach((article, index) => {
+        const row = body.insertRow();
+        row.insertCell(0).textContent = index + 1;
+        row.insertCell(1).innerHTML = `<a href="${escapeHtml(
+          article.urlPublished,
+        )}">${escapeHtml(article.title)}</a>`;
+        row.insertCell(2).textContent = article.authors || "-";
+        row.insertCell(3).textContent = article.year || "-";
+
+        const citCell = row.insertCell(4);
+        citCell.textContent = (article.citations || 0).toLocaleString();
+        citCell.className =
+          "ps-cell-bold-right " +
+          (article.citations > 50
+            ? "ps-color-success"
+            : article.citations > 20
+              ? "ps-color-warning"
+              : "ps-color-muted");
+      });
     },
 
     async renderCitationEvolution() {
       const canvas = document.getElementById("citationEvolutionChart");
       if (!canvas) return;
 
-      // Show/hide a sibling <p> to keep the canvas in the DOM.
-      const showPlaceholder = (text, cls) => {
-        const container = canvas.parentElement;
-        canvas.style.display = "none";
-        let ph = container.querySelector(".ps-computing-placeholder");
-        if (!ph) {
-          ph = document.createElement("p");
-          ph.className = "ps-computing-placeholder";
-          ph.style.cssText =
-            "display:flex;align-items:center;justify-content:center;height:100%;margin:0;text-align:center;";
-          container.appendChild(ph);
-        }
-        ph.className = `ps-computing-placeholder ${cls}`;
-        ph.textContent = text || "";
-      };
-      const clearPlaceholder = () => {
-        const ph = canvas.parentElement.querySelector(
-          ".ps-computing-placeholder",
-        );
-        if (ph) ph.remove();
-        canvas.style.display = "";
-      };
+      const response = await PS.API.getCitationEvolution();
 
-      Utils.showLoadingIndicator();
-      try {
-        const response = await PS.API.getCitationEvolution();
-
-        if (response && response.is_computing) {
-          showPlaceholder(computingText(response), "ps-empty-message");
-          await PS.API.getTopCited(20);
-          return;
-        }
-
-        const data = (response && response.data) || [];
-
-        if (!data || data.length === 0) {
-          showPlaceholder(i18n.noCitationData, "ps-empty-message");
-          return;
-        }
-
-        clearPlaceholder();
-
-        if (this.chartInstance) {
-          this.chartInstance.destroy();
-        }
-
-        this.chartInstance = new Chart(canvas.getContext("2d"), {
-          type: "line",
-          data: {
-            labels: data.map((d) => d.year),
-            datasets: [
-              {
-                label: i18n.citationsReceived || "Citations received",
-                data: data.map((d) => d.citations),
-                borderColor: "#8b2635",
-                backgroundColor: "rgba(139, 38, 53, 0.1)",
-                borderWidth: 3,
-                fill: true,
-                tension: 0.4,
-                pointRadius: 4,
-                pointHoverRadius: 6,
-                pointBackgroundColor: "#8b2635",
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              zoom: {
-                zoom: {
-                  wheel: { enabled: true },
-                  pinch: { enabled: true },
-                  mode: "x",
-                },
-                pan: {
-                  enabled: true,
-                  mode: "x",
-                },
-              },
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: { precision: 0 },
-              },
-              x: {
-                ticks: { maxRotation: 45, minRotation: 45 },
-              },
-            },
-          },
-        });
-
-        await this.renderCitedArticlesTable();
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading citation evolution:", error);
-        showPlaceholder(i18n.errorLoading, "ps-error-message");
-      } finally {
-        Utils.hideLoadingIndicator();
+      if (response && response.is_computing) {
+        Utils.showChartMessage(canvas, escapeHtml(computingText(response)));
+        await PS.API.getTopCited(20);
+        return;
       }
+
+      const data = (response && response.data) || [];
+
+      if (!data || data.length === 0) {
+        Utils.showNoDataMessage("citationEvolutionChart", i18n.noCitationData);
+        return;
+      }
+
+      Utils.createChart(canvas, {
+        type: "line",
+        data: {
+          labels: data.map((d) => d.year),
+          datasets: [
+            {
+              label: i18n.citationsReceived || "Citations received",
+              data: data.map((d) => d.citations),
+              borderColor: "#8b2635",
+              backgroundColor: "rgba(139, 38, 53, 0.1)",
+              borderWidth: 3,
+              fill: true,
+              tension: 0.4,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: "#8b2635",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            zoom: {
+              zoom: {
+                wheel: { enabled: true },
+                pinch: { enabled: true },
+                mode: "x",
+              },
+              pan: {
+                enabled: true,
+                mode: "x",
+              },
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 },
+            },
+            x: {
+              ticks: { maxRotation: 45, minRotation: 45 },
+            },
+          },
+        },
+      });
+
+      await this.renderCitedArticlesTable();
     },
 
     async renderCitedArticlesTable() {
       const tbody = document.getElementById("citedArticlesTableBody");
       if (!tbody) return;
 
-      try {
-        const year = this.citedArticlesYear || null;
-        const response = await PS.API.getTopCited(20, year);
+      const year = this.citedArticlesYear || null;
+      const response = await PS.API.getTopCited(20, year);
 
-        const table = tbody.closest("table");
-        if (table) {
-          const citationsHeader = table.querySelector("thead tr th:last-child");
-          if (citationsHeader) {
-            citationsHeader.textContent = year
-              ? (i18n.citationsReceivedInYear || "Citations received in ") +
-                year
-              : i18n.externalCitations || "External Citations";
-          }
+      const table = tbody.closest("table");
+      if (table) {
+        const citationsHeader = table.querySelector("thead tr th:last-child");
+        if (citationsHeader) {
+          citationsHeader.textContent = year
+            ? (i18n.citationsReceivedInYear || "Citations received in ") +
+              year
+            : i18n.externalCitations || "External Citations";
         }
-
-        const title = document.getElementById("citedArticlesCardTitle");
-        if (title) {
-          const base = i18n.topCitedArticles || "Top cited articles";
-          title.textContent = year ? `${base} (${year})` : base;
-        }
-
-        if (response && response.is_computing) {
-          tbody.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${escapeHtml(computingText(response))}</td></tr>`;
-          return;
-        }
-
-        const articles = (response && response.articles) || [];
-
-        if (!articles || articles.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${i18n.noCitationData}</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = "";
-        articles.forEach((article, index) => {
-          const row = tbody.insertRow();
-          row.insertCell(0).textContent = index + 1;
-          row.insertCell(1).innerHTML = `<a href="${escapeHtml(
-            article.urlPublished,
-          )}">${escapeHtml(article.title)}</a>`;
-          row.insertCell(2).textContent = article.authors || "-";
-          row.insertCell(3).textContent = article.year || "-";
-
-          const citCell = row.insertCell(4);
-          citCell.textContent = (article.citations || 0).toLocaleString();
-          citCell.className =
-            "ps-cell-bold-right " +
-            (article.citations > 50
-              ? "ps-color-success"
-              : article.citations > 20
-                ? "ps-color-warning"
-                : "ps-color-muted");
-        });
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading cited articles table:", error);
-        tbody.innerHTML = `<tr><td colspan="5" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
       }
+
+      const title = document.getElementById("citedArticlesCardTitle");
+      if (title) {
+        const base = i18n.topCitedArticles || "Top cited articles";
+        title.textContent = year ? `${base} (${year})` : base;
+      }
+
+      if (response && response.is_computing) {
+        tbody.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${escapeHtml(computingText(response))}</td></tr>`;
+        return;
+      }
+
+      const articles = (response && response.articles) || [];
+
+      if (!articles || articles.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${i18n.noCitationData}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      articles.forEach((article, index) => {
+        const row = tbody.insertRow();
+        row.insertCell(0).textContent = index + 1;
+        row.insertCell(1).innerHTML = `<a href="${escapeHtml(
+          article.urlPublished,
+        )}">${escapeHtml(article.title)}</a>`;
+        row.insertCell(2).textContent = article.authors || "-";
+        row.insertCell(3).textContent = article.year || "-";
+
+        const citCell = row.insertCell(4);
+        citCell.textContent = (article.citations || 0).toLocaleString();
+        citCell.className =
+          "ps-cell-bold-right " +
+          (article.citations > 50
+            ? "ps-color-success"
+            : article.citations > 20
+              ? "ps-color-warning"
+              : "ps-color-muted");
+      });
     },
 
-    oaChartInstance: null,
     async renderOpenAccessStats() {
-      Utils.showLoadingIndicator();
-      try {
-        const response = await PS.API.getOpenAccessStats();
-        const data = response;
+      const response = await PS.API.getOpenAccessStats();
+      const data = response;
 
-        if (data && data.is_computing) {
-          document.getElementById("oaSummaryCards").innerHTML =
-            `<p class="ps-empty-message">${escapeHtml(computingText(data))}</p>`;
-          return;
-        }
-
-        if (!data || !data.total) {
-          document.getElementById("oaSummaryCards").innerHTML =
-            `<p class="ps-empty-message">${i18n.noOaData}</p>`;
-          return;
-        }
-
-        this.renderOaSummaryCards(data);
-        this.renderOaDistributionChart(data);
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading OA stats:", error);
+      if (data && data.is_computing) {
         document.getElementById("oaSummaryCards").innerHTML =
-          `<p class="ps-error-message">${i18n.errorLoading}</p>`;
-      } finally {
-        Utils.hideLoadingIndicator();
+          `<p class="ps-empty-message">${escapeHtml(computingText(data))}</p>`;
+        return;
       }
+
+      if (!data || !data.total) {
+        document.getElementById("oaSummaryCards").innerHTML =
+          `<p class="ps-empty-message">${i18n.noOaData}</p>`;
+        return;
+      }
+
+      this.renderOaSummaryCards(data);
+      this.renderOaDistributionChart(data);
     },
 
     renderOaSummaryCards(data) {
@@ -519,10 +447,6 @@
       const canvas = document.getElementById("oaDistributionChart");
       if (!canvas) return;
 
-      if (this.oaChartInstance) {
-        this.oaChartInstance.destroy();
-      }
-
       const labels = [];
       const values = [];
       const colors = [];
@@ -547,7 +471,7 @@
         }
       });
 
-      this.oaChartInstance = new Chart(canvas.getContext("2d"), {
+      Utils.createChart(canvas, {
         type: "doughnut",
         data: {
           labels: labels,
@@ -576,51 +500,36 @@
       });
     },
 
-    thematicChartInstance: null,
-
     async renderThematicProfile() {
-      Utils.showLoadingIndicator();
-      try {
-        const response = await PS.API.getThematicProfile();
-        const data = response;
+      const response = await PS.API.getThematicProfile();
+      const data = response;
 
-        if (data && data.is_computing) {
-          document.getElementById("thematicTableBody").innerHTML =
-            `<tr><td colspan="4" class="ps-empty-message">${escapeHtml(computingText(data))}</td></tr>`;
-          return;
-        }
-
-        if (!data || !data.topics || data.topics.length === 0) {
-          document.getElementById("thematicTableBody").innerHTML =
-            `<tr><td colspan="4" class="ps-empty-message">${i18n.noThematicData}</td></tr>`;
-          return;
-        }
-
-        this.renderThematicChart(data.topics);
-        this.renderThematicTable(data.topics);
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading thematic profile:", error);
+      if (data && data.is_computing) {
         document.getElementById("thematicTableBody").innerHTML =
-          `<tr><td colspan="4" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
-      } finally {
-        Utils.hideLoadingIndicator();
+          `<tr><td colspan="4" class="ps-empty-message">${escapeHtml(computingText(data))}</td></tr>`;
+        return;
       }
+
+      if (!data || !data.topics || data.topics.length === 0) {
+        document.getElementById("thematicTableBody").innerHTML =
+          `<tr><td colspan="4" class="ps-empty-message">${i18n.noThematicData}</td></tr>`;
+        return;
+      }
+
+      this.renderThematicChart(data.topics);
+      this.renderThematicTable(data.topics);
     },
     thematicChartLimit: 5,
     renderThematicChart(topics) {
       const canvas = document.getElementById("thematicChart");
       if (!canvas) return;
 
-      if (this.thematicChartInstance) {
-        this.thematicChartInstance.destroy();
-      }
       const limit = this.thematicChartLimit || topics.length;
 
       const topTopics = topics.slice(0, limit);
       const colors = Utils.generateColors(topTopics.length);
 
-      this.thematicChartInstance = new Chart(canvas.getContext("2d"), {
+      Utils.createChart(canvas, {
         type: "bar",
         data: {
           labels: topTopics.map((t) =>
@@ -680,46 +589,35 @@
       });
     },
 
-    citingJournalsChartInstance: null,
     citingJournalsOriginalData: null,
     citingJournalsAvailableYears: [],
     citingJournalsSelectedYear: "all",
 
     async renderCitingJournals() {
-      Utils.showLoadingIndicator();
-      try {
-        const response = await PS.API.getCitingJournals();
+      const response = await PS.API.getCitingJournals();
 
-        if (response && response.is_computing) {
-          document.getElementById("citingJournalsTableBody").innerHTML =
-            `<tr><td colspan="6" class="ps-empty-message">${escapeHtml(computingText(response))}</td></tr>`;
-          return;
-        }
-
-        if (!response || !response.journals || response.journals.length === 0) {
-          document.getElementById("citingJournalsTableBody").innerHTML =
-            `<tr><td colspan="6" class="ps-empty-message">${i18n.noCitingJournalsData}</td></tr>`;
-          return;
-        }
-
-        this.citingJournalsOriginalData = response.journals;
-        this.citingJournalsAvailableYears = response.available_years || [];
-
-        this.populateCitingJournalsYearFilter();
-
-        const filteredData = this.filterCitingJournalsByCitationYear(
-          this.citingJournalsSelectedYear,
-        );
-        this.renderCitingJournalsChart(filteredData);
-        this.renderCitingJournalsTable(filteredData);
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading citing journals:", error);
+      if (response && response.is_computing) {
         document.getElementById("citingJournalsTableBody").innerHTML =
-          `<tr><td colspan="6" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
-      } finally {
-        Utils.hideLoadingIndicator();
+          `<tr><td colspan="6" class="ps-empty-message">${escapeHtml(computingText(response))}</td></tr>`;
+        return;
       }
+
+      if (!response || !response.journals || response.journals.length === 0) {
+        document.getElementById("citingJournalsTableBody").innerHTML =
+          `<tr><td colspan="6" class="ps-empty-message">${i18n.noCitingJournalsData}</td></tr>`;
+        return;
+      }
+
+      this.citingJournalsOriginalData = response.journals;
+      this.citingJournalsAvailableYears = response.available_years || [];
+
+      this.populateCitingJournalsYearFilter();
+
+      const filteredData = this.filterCitingJournalsByCitationYear(
+        this.citingJournalsSelectedYear,
+      );
+      this.renderCitingJournalsChart(filteredData);
+      this.renderCitingJournalsTable(filteredData);
     },
 
     populateCitingJournalsYearFilter() {
@@ -786,14 +684,11 @@
       const canvas = document.getElementById("citingJournalsChart");
       if (!canvas) return;
 
-      if (this.citingJournalsChartInstance) {
-        this.citingJournalsChartInstance.destroy();
-      }
       const TOP_JOURNALS = this.journalsChartLimit || data.length;
       const topJournals = data.slice(0, TOP_JOURNALS);
       const colors = Utils.generateColors(topJournals.length);
 
-      this.citingJournalsChartInstance = new Chart(canvas.getContext("2d"), {
+      Utils.createChart(canvas, {
         type: "bar",
         data: {
           labels: topJournals.map((journal) =>

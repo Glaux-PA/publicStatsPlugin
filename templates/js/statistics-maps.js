@@ -338,9 +338,7 @@
       }
 
       tbody.innerHTML = "";
-      const top20 = statsData.countryData.slice(0, 20);
-
-      top20.forEach((country, index) => {
+      statsData.countryData.forEach((country, index) => {
         const row = tbody.insertRow();
         row.insertCell(0).textContent = index + 1;
         row.insertCell(1).textContent = country.country_name;
@@ -490,40 +488,30 @@
     citationsMapInstance: null,
 
     async initializeCitationsMap() {
-      Utils.showLoadingIndicator();
-      try {
-        const data = await PS.API.getCitationsByCountry();
+      const data = await PS.API.getCitationsByCountry();
 
-        if (data && data.is_computing) {
-          const base = i18n.computingPlaceholder;
-          const p = data.progress;
-          const msg =
-            p && p.total
-              ? `${base} ${parseInt(p.processed, 10) || 0}/${
-                  parseInt(p.total, 10) || 0
-                }`
-              : base;
-          document.getElementById("citationsMapTableBody").innerHTML =
-            `<tr><td colspan="3" class="ps-empty-message">${msg}</td></tr>`;
-          return;
-        }
-
-        if (!data || data.length === 0) {
-          document.getElementById("citationsMapTableBody").innerHTML =
-            `<tr><td colspan="3" class="ps-empty-message">${i18n.noCitationMapData}</td></tr>`;
-          return;
-        }
-
-        this.renderCitationsMap(data);
-        this.renderCitationsTable(data);
-      } catch (error) {
-        if (error && error.code === "STALE_REQUEST") return;
-        console.error("Error loading citations map:", error);
+      if (data && data.is_computing) {
+        const base = i18n.computingPlaceholder;
+        const p = data.progress;
+        const msg =
+          p && p.total
+            ? `${base} ${parseInt(p.processed, 10) || 0}/${
+                parseInt(p.total, 10) || 0
+              }`
+            : base;
         document.getElementById("citationsMapTableBody").innerHTML =
-          `<tr><td colspan="3" class="ps-error-message">${i18n.errorLoading}</td></tr>`;
-      } finally {
-        Utils.hideLoadingIndicator();
+          `<tr><td colspan="3" class="ps-empty-message">${msg}</td></tr>`;
+        return;
       }
+
+      if (!data || data.length === 0) {
+        document.getElementById("citationsMapTableBody").innerHTML =
+          `<tr><td colspan="3" class="ps-empty-message">${i18n.noCitationMapData}</td></tr>`;
+        return;
+      }
+
+      this.renderCitationsMap(data);
+      this.renderCitationsTable(data);
     },
 
     renderCitationsMap(data) {
@@ -590,9 +578,7 @@
       if (!tbody) return;
 
       tbody.innerHTML = "";
-      const top20 = data.slice(0, 20);
-
-      top20.forEach((country, index) => {
+      data.forEach((country, index) => {
         const row = tbody.insertRow();
         row.insertCell(0).textContent = index + 1;
         row.insertCell(1).textContent = country.country_name;
