@@ -101,7 +101,10 @@
       return colors;
     },
 
+    quiet: false,
+
     showLoadingIndicator() {
+      if (this.quiet) return;
       const indicator = document.getElementById("loadingIndicator");
       if (indicator) indicator.style.display = "flex";
     },

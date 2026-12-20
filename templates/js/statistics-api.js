@@ -44,6 +44,7 @@
           stale.code = "STALE_REQUEST";
           throw stale;
         }
+        if (data && data.is_computing) this.isComputing = true;
         return data;
       } catch (error) {
         if (error.code === "STALE_REQUEST") throw error;

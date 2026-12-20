@@ -28,6 +28,8 @@ class OpenAlexService
 {
     private const WORK_NOT_FOUND = '__not_found__';
 
+    private const WORK_BATCH_SIZE = 50;
+
     private const CITING_BATCH_SIZE = 50;
 
     private const CITING_BATCH_MAX_PAGES = 25;
@@ -262,7 +264,7 @@ class OpenAlexService
         }
 
         Cache::forget(self::cacheKeyFor($type, $contextId));
-        ComputeOpenAlexAggregateJob::dispatch($contextId, $type);
+        ComputeOpenAlexAggregateJob::dispatch($contextId, $type)->delay(1);
 
         return true;
     }
@@ -295,7 +297,7 @@ class OpenAlexService
     {
         $lockKey = self::lockKeyFor($type, $contextId);
         if (!Cache::has(self::cooldownKeyFor($type, $contextId)) && Cache::add($lockKey, 1, PublicStatsConstants::JOB_LOCK_TTL)) {
-            ComputeOpenAlexAggregateJob::dispatch($contextId, $type);
+            ComputeOpenAlexAggregateJob::dispatch($contextId, $type)->delay(1);
             return true;
         }
         return false;
@@ -350,7 +352,7 @@ class OpenAlexService
             return null;
         }
 
-        $cacheKey = "openalex_work_" . md5($doi);
+        $cacheKey = $this->workCacheKey($doi);
 
         $cached = Cache::get($cacheKey);
         if ($cached !== null) {
@@ -374,6 +376,73 @@ class OpenAlexService
         return $work;
     }
     
+    public function warmWorks(array $dois): void
+    {
+        $pending = [];
+        foreach (array_unique(array_filter($dois)) as $doi) {
+            $normalized = strtolower(preg_replace('/[\x00-\x1f]/', '', trim($doi)));
+            if ($normalized === '' || strpbrk($normalized, ',|') !== false || Cache::get($this->workCacheKey($doi)) !== null) {
+                continue;
+            }
+            $pending[$normalized][] = $this->workCacheKey($doi);
+        }
+
+        foreach (array_chunk($pending, self::WORK_BATCH_SIZE, true) as $chunk) {
+            usleep(PublicStatsConstants::OPENALEX_RATE_LIMIT_DELAY);
+            $body = $this->httpGetWithRetry(
+                self::API_BASE . '/works',
+                [
+                    'filter' => 'doi:' . implode('|', array_keys($chunk)),
+                    'select' => self::WORK_FIELDS . ',doi,locations',
+                    'per_page' => self::PER_PAGE,
+                ],
+                20,
+                'batch of ' . count($chunk) . ' DOIs'
+            );
+            if ($body === null) {
+                return;
+            }
+
+            $found = [];
+            $complete = $this->isLastPage($body, 1);
+            foreach ($body['results'] ?? [] as $work) {
+                $matches = array_intersect_key($chunk, array_flip($this->workDois($work)));
+                $complete = $complete && $matches !== [];
+                unset($work['locations']);
+                $found += array_fill_keys(array_keys($matches), $work);
+            }
+
+            foreach ($chunk as $normalized => $cacheKeys) {
+                foreach ($cacheKeys as $cacheKey) {
+                    if (isset($found[$normalized])) {
+                        Cache::put($cacheKey, $found[$normalized], PublicStatsConstants::CACHE_TTL_EXTERNAL);
+                    } elseif ($complete) {
+                        Cache::put($cacheKey, self::WORK_NOT_FOUND, PublicStatsConstants::CACHE_TTL_INTERNAL);
+                    }
+                }
+            }
+        }
+    }
+
+    private function workDois(array $work): array
+    {
+        $urls = [$work['doi'] ?? ''];
+        foreach ($work['locations'] ?? [] as $location) {
+            $urls[] = $location['id'] ?? '';
+            $urls[] = $location['landing_page_url'] ?? '';
+        }
+
+        return array_unique(array_map(
+            fn($url) => strtolower(preg_replace('#^(doi:|https?://(dx\.)?doi\.org/)#i', '', (string) $url)),
+            $urls
+        ));
+    }
+
+    private function workCacheKey(string $doi): string
+    {
+        return 'openalex_work_' . md5($doi);
+    }
+
     public function getWorkMetrics(string $doi): ?array
     {
         $work = $this->getWorkByDOI($doi);

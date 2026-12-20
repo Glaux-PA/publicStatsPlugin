@@ -40,9 +40,9 @@ class PublicStatsConstants
 
     public const CACHE_STALE_FACTOR = 24;
 
-    public const MAX_INLINE_JOB_SUBMISSIONS = 10;
+    public const MAX_INLINE_JOB_SUBMISSIONS = 100;
 
-    public const JOB_CHUNK_DELAY = 15;
+    public const JOB_CHUNK_DELAY = 3;
 
     public const JOB_LOCK_TTL = 600;
 
