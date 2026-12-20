@@ -214,8 +214,14 @@ msgstr "Country"
 msgid "plugins.generic.publicStats.countryStats"
 msgstr "Country statistics"
 
+msgid "plugins.generic.publicStats.dateDecided"
+msgstr "Decision date"
+
 msgid "plugins.generic.publicStats.datePublished"
 msgstr "Publication date"
+
+msgid "plugins.generic.publicStats.dateSubmitted"
+msgstr "Submission date"
 
 msgid "plugins.generic.publicStats.days"
 msgstr "days"
@@ -223,10 +229,37 @@ msgstr "days"
 msgid "plugins.generic.publicStats.daysAverage"
 msgstr "days average"
 
+msgid "plugins.generic.publicStats.daysFirstDecision"
+msgstr "Days to first decision"
+
 msgid "plugins.generic.publicStats.daysForMostSubmissions"
 msgstr "days for 80% of submissions"
 
+msgid "plugins.generic.publicStats.daysToPublication"
+msgstr "Days to publication"
+
 # Decision types
+msgid "plugins.generic.publicStats.decision"
+msgstr "Decision"
+
+msgid "plugins.generic.publicStats.decision.accepted"
+msgstr "Accepted"
+
+msgid "plugins.generic.publicStats.decision.declined"
+msgstr "Declined"
+
+msgid "plugins.generic.publicStats.decision.other"
+msgstr "Other"
+
+msgid "plugins.generic.publicStats.decision.revisions"
+msgstr "Revisions requested"
+
+msgid "plugins.generic.publicStats.decision.sentToProduction"
+msgstr "Sent to production"
+
+msgid "plugins.generic.publicStats.decision.sentToReview"
+msgstr "Sent to review"
+
 msgid "plugins.generic.publicStats.declined"
 msgstr "Declined"
 
@@ -601,6 +634,12 @@ msgstr "Ranking of articles by view count"
 
 msgid "plugins.generic.publicStats.received"
 msgstr "Received"
+
+msgid "plugins.generic.publicStats.recentDecisions"
+msgstr "Recent decisions"
+
+msgid "plugins.generic.publicStats.recentPublications"
+msgstr "Recent publications"
 
 msgid "plugins.generic.publicStats.researchAreas"
 msgstr "Research areas"

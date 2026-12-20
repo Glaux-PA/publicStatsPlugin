@@ -215,10 +215,12 @@
           "first-decision-stats": async () => {
             await API.getFirstDecisionStats(year);
             Tables.renderFirstDecisionSummary();
+            Tables.renderFirstDecisionTable();
           },
           "acceptance-publication-stats": async () => {
             await API.getAcceptancePublicationStats(year);
             Tables.renderAcceptancePublicationSummary();
+            Tables.renderAcceptancePublicationTable();
           },
           "rejection-rate": async () => {
             await API.getEditorialAnnual();
