@@ -172,7 +172,7 @@ trait AuthorReviewerStatsTrait
                 max: 100
             );
             
-            $cacheKey = $this->cacheKey("authors_list_{$contextId}_{$minPublications}");
+            $cacheKey = $this->cacheKey("authors_list_v2_{$contextId}_{$minPublications}");
             
             $data = $this->cachedOnce(
                 $cacheKey,
@@ -250,7 +250,7 @@ trait AuthorReviewerStatsTrait
             $contextId = $context->getId();
             $minPublications = 1;
             
-            $cacheKey = $this->cacheKey("authors_list_stats_{$contextId}");
+            $cacheKey = $this->cacheKey("authors_list_stats_v2_{$contextId}");
             
             $data = $this->cachedOnce(
                 $cacheKey,

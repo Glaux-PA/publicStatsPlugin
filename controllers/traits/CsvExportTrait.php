@@ -412,9 +412,13 @@ trait CsvExportTrait
     public function exportFullReport(array $args, PKPRequest $request): void
     {
         $year = InputValidator::validateYear($request->getUserVar('year'));
+        $context = $request->getContext();
+        if ($context && !$this->requireAnySubsection(['monthly-trends', 'annual-trends', 'geographic-distribution'], $context)) {
+            return;
+        }
         $this->runExport(
             $request,
-            fn(int $ctx) => $this->csvExporter->fullReport($ctx, $year),
+            fn(int $ctx) => $this->csvExporter->fullReport($ctx, $year, $this->getEnabledSubsections($ctx)),
             'full report'
         );
     }

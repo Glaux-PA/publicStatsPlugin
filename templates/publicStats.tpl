@@ -1049,34 +1049,6 @@
                             </div>
                         </div>
                     </div>
-
-                    {* Decisions table *}
-                    <div class="stats-card" style="grid-column: span 2;">
-                        <div class="card-header">
-                            <h2 class="card-title">
-                                {translate key="plugins.generic.publicStats.recentDecisions"}
-                            </h2>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-container">
-                                <table class="stats-table">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>{translate key="plugins.generic.publicStats.submissionId"}</th>
-                                            <th>{translate key="plugins.generic.publicStats.dateSubmitted"}</th>
-                                            <th>{translate key="plugins.generic.publicStats.recommendation"}</th>
-                                            <th>{translate key="plugins.generic.publicStats.dateDecided"}</th>
-                                            <th>{translate key="plugins.generic.publicStats.daysFirstDecision"}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="firstDecisionTableBody">
-                                        {* Populated by JavaScript *}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -1113,33 +1085,6 @@
                         <div class="card-body">
                             <div id="publicationAverageAll" style="text-align: center;">
                                 {* Populated by JavaScript *}
-                            </div>
-                        </div>
-                    </div>
-
-                    {* Publications table *}
-                    <div class="stats-card" style="grid-column: span 2;">
-                        <div class="card-header">
-                            <h2 class="card-title">
-                                {translate key="plugins.generic.publicStats.recentPublications"}
-                            </h2>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-container">
-                                <table class="stats-table">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>{translate key="plugins.generic.publicStats.submissionId"}</th>
-                                            <th>{translate key="plugins.generic.publicStats.dateSubmitted"}</th>
-                                            <th>{translate key="plugins.generic.publicStats.datePublished"}</th>
-                                            <th>{translate key="plugins.generic.publicStats.daysToPublication"}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="acceptancePublicationTableBody">
-                                        {* Populated by JavaScript *}
-                                    </tbody>
-                                </table>
                             </div>
                         </div>
                     </div>
