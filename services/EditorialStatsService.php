@@ -20,7 +20,6 @@ namespace APP\plugins\generic\publicStats\services;
 use Illuminate\Support\Facades\DB;
 use PKP\submission\PKPSubmission;
 use PKP\decision\Decision;
-use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use APP\plugins\generic\publicStats\services\BaseStatsService;
 
 class EditorialStatsService extends BaseStatsService
@@ -58,7 +57,7 @@ class EditorialStatsService extends BaseStatsService
 
     public function getAnnualStats(int $contextId): array
     {
-        $startYear = PublicStatsConstants::MIN_YEAR;
+        $startYear = $this->firstYear($contextId);
         $endYear = (int)date('Y');
 
         $annualStats = $this->aggregate(

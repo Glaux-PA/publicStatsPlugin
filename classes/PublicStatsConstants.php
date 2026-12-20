@@ -26,10 +26,14 @@ class PublicStatsConstants
     public const MAP_TILE_URL_PATTERN = '~^(?=.*\{z\})(?=.*\{x\})(?=.*\{y\})https?://(?:[^\s{}"\'<>\\\\]|\{[szxyr]\})+$~';
 
     /** Lower bound for year-based filters and selectors. */
-    public const MIN_YEAR = 2010;
+    public const MIN_YEAR = 1990;
 
     /** Cache TTL for local stats (1 hour). */
     public const CACHE_TTL_INTERNAL = 3600;
+
+    public const CSV_LIMIT_DEFAULT = 100;
+
+    public const CSV_LIMIT_MAX = 500;
 
     /** Cache TTL for OpenAlex aggregates (7 days). */
     public const CACHE_TTL_EXTERNAL = 604800;

@@ -92,6 +92,15 @@ trait CsvExportTrait
      * to obtain ['filename' => ..., 'headers' => ..., 'rows' => ...], stream
      * it out. Any exception is logged and surfaced as a 500.
      */
+    private function csvLimit(PKPRequest $request): int
+    {
+        return InputValidator::validateLimit(
+            $request->getUserVar('limit'),
+            PublicStatsConstants::CSV_LIMIT_DEFAULT,
+            PublicStatsConstants::CSV_LIMIT_MAX
+        );
+    }
+
     private function runExport(PKPRequest $request, callable $build, string $errorLabel, string $subsectionId = ''): void
     {
         $contextId = $this->validateContextForExport($request);
@@ -99,7 +108,8 @@ trait CsvExportTrait
             return;
         }
 
-        if ($subsectionId !== '' && !in_array($subsectionId, $this->getEnabledSubsections($contextId), true)) {
+        $enabledSubsections = $this->getEnabledSubsections($contextId);
+        if ($subsectionId !== '' && !in_array($subsectionId, $enabledSubsections, true)) {
             $this->outputError('Not found', 404);
             return;
         }
@@ -107,8 +117,9 @@ trait CsvExportTrait
         $issueId = (string) $request->getUserVar('issueId');
         $params = implode('_', [
             InputValidator::validateYear($request->getUserVar('year')) ?? 'all',
-            InputValidator::validateLimit($request->getUserVar('limit')),
+            $this->csvLimit($request),
             ctype_digit($issueId) ? $issueId : 'all',
+            substr(md5(implode(',', $enabledSubsections)), 0, 8),
         ]);
 
         try {
@@ -169,7 +180,7 @@ trait CsvExportTrait
     public function exportTopDownloaded(array $args, PKPRequest $request): void
     {
         $year = InputValidator::validateYear($request->getUserVar('year'));
-        $limit = InputValidator::validateLimit($request->getUserVar('limit'), 100, 500);
+        $limit = $this->csvLimit($request);
         $this->runExport(
             $request,
             fn(int $ctx) => $this->csvExporter->topDownloaded($request, $ctx, $year, $limit),
@@ -181,7 +192,7 @@ trait CsvExportTrait
     public function exportTopViewed(array $args, PKPRequest $request): void
     {
         $year = InputValidator::validateYear($request->getUserVar('year'));
-        $limit = InputValidator::validateLimit($request->getUserVar('limit'), 100, 500);
+        $limit = $this->csvLimit($request);
         $this->runExport(
             $request,
             fn(int $ctx) => $this->csvExporter->topViewed($request, $ctx, $year, $limit),
@@ -296,7 +307,7 @@ trait CsvExportTrait
 
     public function exportTopCited(array $args, PKPRequest $request): void
     {
-        $limit = InputValidator::validateLimit($request->getUserVar('limit'), 100, 500);
+        $limit = $this->csvLimit($request);
         $this->runExport(
             $request,
             fn(int $ctx) => $this->csvExporter->topCited($request, $ctx, $limit),
@@ -307,7 +318,7 @@ trait CsvExportTrait
 
     public function exportRecentDownloaded(array $args, PKPRequest $request): void
     {
-        $limit = InputValidator::validateLimit($request->getUserVar('limit'), 100, 500);
+        $limit = $this->csvLimit($request);
         $this->runExport(
             $request,
             fn(int $ctx) => $this->csvExporter->recentDownloaded($request, $ctx, $limit),
@@ -318,7 +329,7 @@ trait CsvExportTrait
 
     public function exportRecentViewed(array $args, PKPRequest $request): void
     {
-        $limit = InputValidator::validateLimit($request->getUserVar('limit'), 100, 500);
+        $limit = $this->csvLimit($request);
         $this->runExport(
             $request,
             fn(int $ctx) => $this->csvExporter->recentViewed($request, $ctx, $limit),
