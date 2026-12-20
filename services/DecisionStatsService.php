@@ -17,15 +17,24 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats\services;
 
+use APP\core\Application;
 use APP\core\Services;
 use APP\facades\Repo;
 use Illuminate\Support\Facades\DB;
+use PKP\core\PKPRequest;
 use PKP\decision\Decision;
+use PKP\submission\PKPSubmission;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use APP\plugins\generic\publicStats\services\BaseStatsService;
 
 class DecisionStatsService extends BaseStatsService
 {
+    private const DECLINE_DECISIONS = [
+        Decision::DECLINE,
+        Decision::INITIAL_DECLINE,
+        Decision::DECLINE_INTERNAL,
+    ];
+
     private const AFTER_REVIEW_DECISIONS = [
         Decision::ACCEPT,
         Decision::PENDING_REVISIONS,
@@ -36,28 +45,29 @@ class DecisionStatsService extends BaseStatsService
     public function getFirstDecisionStats(
         int $contextId,
         ?string $dateStart = null,
-        ?string $dateEnd = null
+        ?string $dateEnd = null,
+        ?int $limit = 30
     ): array {
         $dateRange = $this->getDateRange($dateStart, $dateEnd);
+        $startTime = strtotime($dateRange['start']);
+        $endTime = strtotime($dateRange['end']);
 
-        return $this->getOjsDaysToDecision(
-            $contextId,
-            strtotime($dateRange['start']),
-            strtotime($dateRange['end'])
+        return array_merge(
+            $this->getOjsDaysToDecision($contextId, $startTime, $endTime),
+            ['decisions' => $this->firstDecisionRows($this->getDecisionRows($contextId, $startTime, $endTime), $limit)]
         );
     }
 
     public function getAcceptancePublicationStats(
         int $contextId,
         ?string $dateStart = null,
-        ?string $dateEnd = null
+        ?string $dateEnd = null,
+        ?PKPRequest $request = null,
+        ?int $limit = 30
     ): array {
         $dateRange = $this->getDateRange($dateStart, $dateEnd);
-        $dateStart = $dateRange['start'];
-        $dateEnd = $dateRange['end'];
-
-        $startTime = strtotime($dateStart);
-        $endTime = strtotime($dateEnd);
+        $startTime = strtotime($dateRange['start']);
+        $endTime = strtotime($dateRange['end']);
 
         $submissions = Repo::submission()
             ->getCollector()
@@ -65,20 +75,134 @@ class DecisionStatsService extends BaseStatsService
             ->filterByStatus([\APP\submission\Submission::STATUS_PUBLISHED])
             ->getMany();
 
-        $submissionIds = [];
-        foreach ($submissions as $s) {
-            $submissionIds[] = $s->getId();
+        $submissionsById = [];
+        foreach ($submissions as $submission) {
+            $submissionsById[$submission->getId()] = $submission;
         }
-        $reviewStatus = $this->getReviewStatusForSubmissions($submissionIds);
+        $reviewStatus = $this->getReviewStatusForSubmissions(array_keys($submissionsById));
 
         $publicationData = $this->processPublications(
-            $submissions,
+            $submissionsById,
             $reviewStatus,
             $startTime,
             $endTime
         );
 
-        return $this->calculatePublicationAverages($publicationData);
+        return array_merge(
+            $this->calculatePublicationAverages($publicationData),
+            ['publications' => $this->publicationRows($publicationData, $submissionsById, $request, $limit)]
+        );
+    }
+
+    private function getDecisionRows(int $contextId, int $startTime, int $endTime): array
+    {
+        return DB::table('edit_decisions as ed')
+            ->join('submissions as s', 's.submission_id', '=', 'ed.submission_id')
+            ->leftJoin('publications as pi', fn($q) => $q->where(
+                'pi.publication_id',
+                fn($q) => $q->from('publications as pi2')
+                    ->whereColumn('pi2.submission_id', '=', 's.submission_id')
+                    ->where('pi2.status', '=', PKPSubmission::STATUS_PUBLISHED)
+                    ->orderBy('pi2.date_published', 'ASC')
+                    ->limit(1)
+                    ->select('pi2.publication_id')
+            ))
+            ->where('s.context_id', $contextId)
+            ->where('s.submission_progress', '=', '')
+            ->where(fn($q) => $q->whereNull('pi.date_published')
+                ->orWhere(DB::raw('CAST(s.date_submitted AS DATE)'), '<=', DB::raw('pi.date_published')))
+            ->whereBetween('s.date_submitted', [date('Y-m-d 00:00:00', $startTime), date('Y-m-d 23:59:59', $endTime)])
+            ->whereNotNull('ed.date_decided')
+            ->get(['ed.submission_id', 'ed.decision', 'ed.date_decided', 's.date_submitted'])
+            ->all();
+    }
+
+    private function firstDecisionRows(iterable $rows, ?int $limit): array
+    {
+        $first = [];
+        foreach ($rows as $row) {
+            $current = $first[$row->submission_id] ?? null;
+            if ($current === null || $row->date_decided < $current->date_decided) {
+                $first[$row->submission_id] = $row;
+            }
+        }
+
+        $result = [];
+        foreach ($first as $row) {
+            $submitted = new \DateTimeImmutable(substr((string) $row->date_submitted, 0, 10));
+            $decided = new \DateTimeImmutable(substr((string) $row->date_decided, 0, 10));
+            $interval = $submitted->diff($decided);
+            if ($interval->invert) {
+                continue;
+            }
+            $result[] = [
+                'date_submitted' => $submitted->format('Y-m-d'),
+                'date_decided' => $decided->format('Y-m-d'),
+                'days_to_decision' => (int) $interval->days,
+                'decision_type' => $this->getDecisionTypeName((int) $row->decision),
+            ];
+        }
+
+        usort($result, fn($a, $b) => strcmp($b['date_decided'], $a['date_decided']));
+
+        return $limit === null ? $result : array_slice($result, 0, $limit);
+    }
+
+    private function publicationRows(array $publicationData, array $submissionsById, ?PKPRequest $request, ?int $limit): array
+    {
+        $rows = [];
+        foreach ($limit === null ? $publicationData : array_slice($publicationData, 0, $limit) as $data) {
+            $submission = $submissionsById[$data['submission_id']] ?? null;
+            $rows[] = [
+                'title' => $submission?->getCurrentPublication()?->getLocalizedTitle() ?? '',
+                'url' => $submission && $request
+                    ? $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'article', 'view', [$submission->getBestId()])
+                    : null,
+                'date_submitted' => $data['date_submitted'],
+                'date_published' => $data['date_published'],
+                'days_to_publication' => $data['days_to_publication'],
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function getDecisionTypeName(int $decisionType): string
+    {
+        $acceptDecisions = [
+            Decision::ACCEPT,
+            Decision::ACCEPT_INTERNAL,
+            Decision::SKIP_EXTERNAL_REVIEW,
+            Decision::SKIP_INTERNAL_REVIEW,
+        ];
+
+        $revisionDecisions = [
+            Decision::PENDING_REVISIONS,
+            Decision::RESUBMIT,
+            Decision::PENDING_REVISIONS_INTERNAL,
+            Decision::RESUBMIT_INTERNAL,
+        ];
+
+        $reviewDecisions = [
+            Decision::EXTERNAL_REVIEW,
+            Decision::INTERNAL_REVIEW,
+            Decision::NEW_EXTERNAL_ROUND,
+            Decision::NEW_INTERNAL_ROUND,
+        ];
+
+        if (in_array($decisionType, $acceptDecisions)) {
+            return __('plugins.generic.publicStats.decision.accepted');
+        } elseif (in_array($decisionType, self::DECLINE_DECISIONS)) {
+            return __('plugins.generic.publicStats.decision.declined');
+        } elseif (in_array($decisionType, $revisionDecisions)) {
+            return __('plugins.generic.publicStats.decision.revisions');
+        } elseif (in_array($decisionType, $reviewDecisions)) {
+            return __('plugins.generic.publicStats.decision.sentToReview');
+        } elseif ($decisionType === Decision::SEND_TO_PRODUCTION) {
+            return __('plugins.generic.publicStats.decision.sentToProduction');
+        }
+
+        return __('plugins.generic.publicStats.decision.other');
     }
 
     private function getReviewStatusForSubmissions(array $submissionIds): array

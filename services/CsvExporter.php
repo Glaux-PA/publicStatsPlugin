@@ -202,34 +202,48 @@ class CsvExporter
     public function firstDecision(int $contextId, ?string $year): array
     {
         $range = $this->dateRanges($year);
-        $data = $this->decisionService->getFirstDecisionStats($contextId, $range['start'], $range['end']);
+        $data = $this->decisionService->getFirstDecisionStats($contextId, $range['start'], $range['end'], null);
+
+        $rows = [
+            ['Days for 80% of submissions (after review)', $data['days_reviewed'] ?? 0],
+            ['Days for 80% of submissions (all)', $data['days_all'] ?? 0],
+            ['Submissions with a decision after review', $data['count_reviewed'] ?? 0],
+            ['Submissions with a decision (all)', $data['count_all'] ?? 0],
+            [],
+            ['Date Submitted', 'Decision', 'Date Decided', 'Days to First Decision'],
+        ];
+        foreach ($data['decisions'] ?? [] as $item) {
+            $rows[] = [$item['date_submitted'], $item['decision_type'], $item['date_decided'], $item['days_to_decision']];
+        }
 
         return [
             'filename' => 'first_decision_stats_' . ($year ?? 'all') . '_' . date('Y-m-d') . '.csv',
             'headers' => ['Metric', 'Value'],
-            'rows' => [
-                ['Days for 80% of submissions (after review)', $data['days_reviewed'] ?? 0],
-                ['Days for 80% of submissions (all)', $data['days_all'] ?? 0],
-                ['Submissions with a decision after review', $data['count_reviewed'] ?? 0],
-                ['Submissions with a decision (all)', $data['count_all'] ?? 0],
-            ],
+            'rows' => $rows,
         ];
     }
 
     public function acceptancePublication(int $contextId, ?string $year): array
     {
         $range = $this->dateRanges($year);
-        $data = $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end']);
+        $data = $this->decisionService->getAcceptancePublicationStats($contextId, $range['start'], $range['end'], null, null);
+
+        $rows = [
+            ['Average days to publication (with review)', $data['average_days_reviewed'] ?? 0],
+            ['Average days to publication (all)', $data['average_days_all'] ?? 0],
+            ['Publications with review', $data['count_reviewed'] ?? 0],
+            ['Publications (all)', $data['count_all'] ?? 0],
+            [],
+            ['Article Title', 'Date Submitted', 'Date Published', 'Days to Publication'],
+        ];
+        foreach ($data['publications'] ?? [] as $item) {
+            $rows[] = [$item['title'], $item['date_submitted'], $item['date_published'], $item['days_to_publication']];
+        }
 
         return [
             'filename' => 'acceptance_publication_stats_' . ($year ?? 'all') . '_' . date('Y-m-d') . '.csv',
             'headers' => ['Metric', 'Value'],
-            'rows' => [
-                ['Average days to publication (with review)', $data['average_days_reviewed'] ?? 0],
-                ['Average days to publication (all)', $data['average_days_all'] ?? 0],
-                ['Publications with review', $data['count_reviewed'] ?? 0],
-                ['Publications (all)', $data['count_all'] ?? 0],
-            ],
+            'rows' => $rows,
         ];
     }
 

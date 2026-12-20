@@ -599,6 +599,31 @@
       }
     },
 
+    renderFirstDecisionTable() {
+      const body = document.getElementById("firstDecisionTableBody");
+      if (!body) return;
+
+      const decisions = statsData.firstDecisionStats?.decisions || [];
+      if (decisions.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${
+          i18n.noDecisionData || "No decision data available"
+        }</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = "";
+      decisions.forEach((decision, index) => {
+        const row = body.insertRow();
+        row.insertCell(0).textContent = index + 1;
+        row.insertCell(1).textContent = decision.date_submitted;
+        row.insertCell(2).textContent = decision.decision_type;
+        row.insertCell(3).textContent = decision.date_decided;
+        row.insertCell(4).textContent = `${Number(decision.days_to_decision)} ${
+          i18n.days || "days"
+        }`;
+      });
+    },
+
     renderAcceptancePublicationSummary() {
       const data = statsData.acceptancePublicationStats;
 
@@ -656,6 +681,33 @@
                     </div>
                 `;
       }
+    },
+
+    renderAcceptancePublicationTable() {
+      const body = document.getElementById("acceptancePublicationTableBody");
+      if (!body) return;
+
+      const publications = statsData.acceptancePublicationStats?.publications || [];
+      if (publications.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" class="ps-empty-message">${
+          i18n.noPublicationData || "No publication data available"
+        }</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = "";
+      publications.forEach((pub, index) => {
+        const row = body.insertRow();
+        row.insertCell(0).textContent = index + 1;
+        row.insertCell(1).innerHTML = pub.url
+          ? `<a href="${escapeHtml(pub.url)}">${escapeHtml(pub.title)}</a>`
+          : escapeHtml(pub.title);
+        row.insertCell(2).textContent = pub.date_submitted;
+        row.insertCell(3).textContent = pub.date_published;
+        row.insertCell(4).textContent = `${Number(pub.days_to_publication)} ${
+          i18n.days || "days"
+        }`;
+      });
     },
   };
 
