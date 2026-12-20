@@ -919,16 +919,7 @@ msgstr "Annual downloads and views since journal inception"
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
 msgstr "Yearly submissions tracking. Received by submission date, declined by decision date, published by publication date."
 
-msgid "plugins.publicStats.page.description"
-msgstr "Consult public statistics and usage metrics of the journal."
-
-msgid "plugins.publicStats.page.title"
-msgstr "Journal statistics"
-
 # Page titles
-msgid "plugins.publicStats.title.key"
-msgstr "Public statistics"
-
 # ============================================================
 # LANGUAGE DISTRIBUTION
 # ============================================================

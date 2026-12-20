@@ -90,11 +90,6 @@
   color: #333;
 }
 
-.page_statistics .stats-layout {
-  display: flex;
-  min-height: 100vh;
-}
-
 .page_statistics .sidebar {
   width: 280px;
   background: #fff;
@@ -225,6 +220,19 @@
   margin-bottom: 30px;
 }
 
+.page_statistics .ps-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.page_statistics .ps-title-row .content-title {
+  margin-bottom: 0;
+}
+
 .page_statistics .content-title {
   font-size: 24px;
   font-weight: 600;
@@ -335,33 +343,6 @@
   > tr:hover:not(.journal-articles-row)
   > td {
   background-color: #f8f9fa !important;
-}
-
-/* Overlay appended to <body>, outside .page_statistics; cannot use parent scope */
-.export-menu-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 999;
-  animation: fadeIn 0.2s ease;
-  display: none;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.page_statistics .ps-computing-placeholder {
-  padding: 20px;
-  text-align: center;
 }
 
 /* !important needed to override OJS theme a { color } rules */
@@ -500,60 +481,6 @@
   font-weight: 500;
 }
 
-.page_statistics .loading-dots {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  margin: 20px 0;
-}
-
-.page_statistics .loading-dots span {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background-color: var(--ps-primary);
-  animation: loading-dots 1.4s infinite ease-in-out both;
-}
-
-.page_statistics .loading-dots span:nth-child(1) {
-  animation-delay: -0.32s;
-}
-.page_statistics .loading-dots span:nth-child(2) {
-  animation-delay: -0.16s;
-}
-
-@keyframes loading-dots {
-  0%,
-  80%,
-  100% {
-    transform: scale(0);
-    opacity: 0.5;
-  }
-  40% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.page_statistics .skeleton-loader {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: loading 1.5s ease-in-out infinite;
-  border-radius: 4px;
-  height: 20px;
-  margin: 10px 0;
-}
-
-@keyframes loading {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
 .page_statistics .metric-card {
   background: #f8f9fa;
   padding: 20px;
@@ -603,47 +530,6 @@
   font-size: 0.9em;
 }
 
-.page_statistics .global-export-container {
-  display: flex;
-  justify-content: flex-end;
-  padding: 15px 0;
-  margin-bottom: 10px;
-}
-
-.page_statistics .export-menu-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--ps-primary);
-  color: white;
-  border: none;
-  padding: 2px 12px;
-  border-radius: 4px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 2px 4px rgba(var(--ps-primary-rgb), 0.2);
-  transition: all 0.2s ease;
-  width: auto;
-  height: auto;
-  line-height: 1.2;
-}
-
-.page_statistics .export-menu-toggle:hover {
-  background: var(--ps-primary-dark);
-}
-
-.page_statistics .export-menu-dropdown {
-  display: none;
-}
-
-.page_statistics .export-menu-dropdown hr {
-  margin: 5px 0;
-  border: none;
-  border-top: 1px solid #e9ecef;
-}
-
 .page_statistics .ps-group-disabled {
   display: none !important;
 }
@@ -661,35 +547,15 @@
   gap: 10px;
 }
 
-.page_statistics .ps-section-header-flex {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .page_statistics .ps-empty-message {
   text-align: center;
   padding: 40px;
   color: #666;
 }
 
-.page_statistics .ps-error-message {
-  text-align: center;
-  padding: 40px;
-  color: #e74c3c;
-}
-
 .page_statistics .ps-cell-bold-right {
   font-weight: bold;
   text-align: right;
-}
-.page_statistics .ps-cell-center {
-  text-align: center;
-}
-.page_statistics .ps-cell-clickable {
-  cursor: pointer;
 }
 
 .page_statistics .ps-color-success {
@@ -1351,59 +1217,6 @@
     font-size: 0.75rem;
   }
 
-  .page_statistics .global-export-container {
-    padding: 10px 15px;
-    justify-content: center;
-  }
-
-  .page_statistics .export-menu {
-    position: static;
-    width: 100%;
-  }
-
-  .page_statistics .export-menu-toggle {
-    width: auto;
-    justify-content: center;
-    padding: 2px 12px;
-    font-size: 0.85rem;
-  }
-
-  .page_statistics .export-menu-dropdown {
-    position: fixed;
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    border-radius: 16px 16px 0 0;
-    max-height: 60vh;
-    min-width: unset;
-    max-width: unset;
-    margin-top: 0;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
-    animation: slideUp 0.3s ease;
-  }
-
-  @keyframes slideUp {
-    from {
-      transform: translateY(100%);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-
-  .page_statistics .export-menu-dropdown button {
-    padding: 14px 20px;
-    font-size: 1rem;
-    text-align: center;
-  }
-
-  .page_statistics .export-menu-dropdown button:hover {
-    padding-left: 20px;
-  }
-
   .page_statistics .ps-articles-table .ps-col-authors,
   .page_statistics .ps-articles-table .ps-cell-authors,
   .page_statistics .ps-articles-table th.ps-col-authors,
@@ -1448,9 +1261,6 @@
   .page_statistics .legend-color {
     width: 10px;
     height: 10px;
-  }
-  .page_statistics .export-menu-dropdown button {
-    padding: 16px 20px;
   }
 
   #languageTrendsSummary,
@@ -1585,59 +1395,6 @@
     font-size: 0.75rem;
   }
 
-  .page_statistics .global-export-container {
-    padding: 10px 15px;
-    justify-content: center;
-  }
-
-  .page_statistics .export-menu {
-    position: static;
-    width: 100%;
-  }
-
-  .page_statistics .export-menu-toggle {
-    width: auto;
-    justify-content: center;
-    padding: 2px 12px;
-    font-size: 0.85rem;
-  }
-
-  .page_statistics .export-menu-dropdown {
-    position: fixed;
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    border-radius: 16px 16px 0 0;
-    max-height: 60vh;
-    min-width: unset;
-    max-width: unset;
-    margin-top: 0;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
-    animation: slideUp 0.3s ease;
-  }
-
-  @keyframes slideUp {
-    from {
-      transform: translateY(100%);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-
-  .page_statistics .export-menu-dropdown button {
-    padding: 14px 20px;
-    font-size: 1rem;
-    text-align: center;
-  }
-
-  .page_statistics .export-menu-dropdown button:hover {
-    padding-left: 20px;
-  }
-
   .page_statistics .ps-articles-table .ps-col-authors,
   .page_statistics .ps-articles-table .ps-cell-authors,
   .page_statistics .ps-articles-table th.ps-col-authors,
@@ -1683,9 +1440,6 @@
     width: 10px;
     height: 10px;
   }
-  .page_statistics .export-menu-dropdown button {
-    padding: 16px 20px;
-  }
 
   #languageTrendsSummary,
   #editorialSummary,
@@ -1707,9 +1461,7 @@
 }
 
 @media print {
-  .page_statistics .export-csv-btn,
-  .page_statistics .export-menu,
-  .page_statistics .global-export-container {
+  .page_statistics .export-csv-btn {
     display: none !important;
   }
 }

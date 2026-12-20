@@ -31,6 +31,7 @@ use PKP\core\PKPRequest;
 use PKP\facades\Locale;
 use PKP\submission\PKPSubmission;
 use PKP\userGroup\UserGroup;
+use APP\plugins\generic\publicStats\helpers\StatsAggregationHelper;
 
 class AuthorStatsService extends BaseStatsService
 {
@@ -56,7 +57,7 @@ class AuthorStatsService extends BaseStatsService
             'id'          => $authorIds[0],
             'fullName'    => $entry['name'],
             'affiliation' => $entry['affiliation'] ?? null,
-            'country'     => $entry['country'] ?? null,
+            'country'     => $this->countryName($entry['country'] ?? null),
             'orcid'       => $entry['orcid'] ?? null,
         ];
 
@@ -240,7 +241,7 @@ class AuthorStatsService extends BaseStatsService
             }
         }
 
-        usort($result, fn($a, $b) => strcmp($a['name'], $b['name']));
+        StatsAggregationHelper::sortByName($result, 'name');
 
         return $result;
     }
@@ -708,5 +709,13 @@ class AuthorStatsService extends BaseStatsService
             'coAuthors' => [],
             'sections' => []
         ];
+    }
+
+    private function countryName(?string $code): ?string
+    {
+        if (!$code) {
+            return null;
+        }
+        return Locale::getCountries()->getByAlpha2($code)?->getLocalName() ?? $code;
     }
 }

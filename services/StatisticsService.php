@@ -78,7 +78,7 @@ class StatisticsService extends BaseStatsService
             $views = $viewsAssoc[$month] ?? 0;
 
             $timestamp = strtotime($month . '-01');
-            $label = date('M Y', $timestamp);
+            $label = $this->monthLabel($timestamp);
 
             $results[] = [
                 'month' => $month,

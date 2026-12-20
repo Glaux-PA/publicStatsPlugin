@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace APP\plugins\generic\publicStats\services;
 
+use Carbon\Carbon;
 use APP\core\Application;
 use Illuminate\Support\Facades\DB;
 use PKP\facades\Locale;
@@ -35,14 +36,9 @@ abstract class BaseStatsService
         ];
     }
 
-    protected function formatDateForDB(string $date): string
+    protected function monthLabel(int $timestamp): string
     {
-        return date('Ymd', strtotime($date));
-    }
-
-    protected function isEmpty($data): bool
-    {
-        return $data === null || (is_array($data) && empty($data));
+        return Carbon::createFromTimestamp($timestamp)->locale(Locale::getLocale())->isoFormat('MMM YYYY');
     }
 
     protected function resolveTitles(array $submissionIds): array

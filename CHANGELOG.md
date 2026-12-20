@@ -22,6 +22,12 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - Fixed the back button, the reset zoom buttons and the "All" option in some charts.
 - The charts and maps use the color chosen in the settings.
 - The map server can be changed in the settings.
+- Months, numbers and sorting follow the language of the page, and the author card shows the country name.
+- The reviewer list can be exported to CSV.
+- Export buttons use the current year and filters.
+- After an update, browsers load the new scripts and styles.
+- Updated chartjs-plugin-zoom to 2.2.0.
+- Removed unused code.
 
 ## 2.1.0.0 - 2026-12-16
 

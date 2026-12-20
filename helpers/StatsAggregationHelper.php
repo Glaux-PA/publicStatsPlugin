@@ -56,4 +56,12 @@ class StatsAggregationHelper
 
         return $results;
     }
+
+    public static function sortByName(array &$items, string $key): void
+    {
+        $collator = class_exists(\Collator::class) ? new \Collator(\PKP\facades\Locale::getLocale()) : null;
+        usort($items, fn($a, $b) => $collator
+            ? $collator->compare(trim((string) $a[$key]), trim((string) $b[$key]))
+            : strcmp(trim((string) $a[$key]), trim((string) $b[$key])));
+    }
 }

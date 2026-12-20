@@ -101,6 +101,7 @@ class PublicStatsSettingsForm extends Form
         if (empty($primaryColor) || !preg_match('/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/', $primaryColor)) {
             $primaryColor = self::DEFAULT_PRIMARY_COLOR;
         }
+        $primaryColor = ColorHelper::calculateVariants($primaryColor)['primary'];
         $this->plugin->updateSetting($contextId, 'primaryColor', $primaryColor);
 
         $this->plugin->updateSetting($contextId, 'mapTileUrl', $this->getData('mapTileUrl'));

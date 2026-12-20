@@ -81,7 +81,7 @@ class EditorialStatsService extends BaseStatsService
             $monthKey = date('Y-m', $currentTime);
             $monthlyStats[$monthKey] = [
                 'month' => $monthKey,
-                'label' => date('M Y', $currentTime),
+                'label' => $this->monthLabel($currentTime),
                 'received' => 0,
                 'declined' => 0,
                 'published' => 0,

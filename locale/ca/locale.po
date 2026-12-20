@@ -921,16 +921,7 @@ msgstr "Descàrregues i visualitzacions anuals des de l'inici de la revista"
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
 msgstr "Seguiment anual de trameses. Rebudes per data de tramesa, rebutjades per data de decisió i publicades per data de publicació."
 
-msgid "plugins.publicStats.page.description"
-msgstr "Consulteu les estadístiques públiques i mètriques d'ús de la revista."
-
-msgid "plugins.publicStats.page.title"
-msgstr "Estadístiques de la revista"
-
 # Page titles
-msgid "plugins.publicStats.title.key"
-msgstr "Estadístiques públiques"
-
 # ============================================================
 # LANGUAGE DISTRIBUTION
 # ============================================================

@@ -46,9 +46,9 @@ trait CsvExportTrait
         // BOM for Excel UTF-8 compatibility.
         fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-        fputcsv($output, array_map([$this, 'escapeCsvCell'], $headers));
+        fputcsv($output, array_map([$this, 'escapeCsvCell'], $headers), ',', '"', '');
         foreach ($rows as $row) {
-            fputcsv($output, array_map([$this, 'escapeCsvCell'], $row));
+            fputcsv($output, array_map([$this, 'escapeCsvCell'], $row), ',', '"', '');
         }
 
         fclose($output);

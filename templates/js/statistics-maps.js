@@ -275,6 +275,39 @@
       }).addTo(map);
     },
 
+    addMarkers(map, items, valueKey, colorFor, label) {
+      const max = Math.max(...items.map((item) => item[valueKey]));
+
+      items.forEach((item) => {
+        const coords = this.getCountryCoordinates(item.country_code);
+        if (!coords) return;
+
+        const value = item[valueKey];
+        L.circleMarker(coords, {
+          radius: (value / max) * 17 + 8,
+          fillColor: colorFor(value, max),
+          color: "#fff",
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.7,
+        })
+          .bindPopup(
+            `<div class="ps-map-tooltip">
+              <h3 class="ps-map-tooltip-title">${escapeHtml(item.country_name)}</h3>
+              <div class="ps-map-tooltip-value">${value.toLocaleString(PS.locale)}</div>
+              <div class="ps-map-tooltip-label">${label}</div>
+            </div>`,
+          )
+          .addTo(map);
+      });
+    },
+
+    scaleColor(value) {
+      const steps = [100, 50, 20, 10];
+      const index = steps.findIndex((step) => value >= step);
+      return colors.scale[index === -1 ? 4 : index];
+    },
+
     initializeWorldMap() {
       const container = document.getElementById("worldMap");
       if (!container || typeof L === "undefined") return;
@@ -290,47 +323,20 @@
 
       this.addTiles(ChartInstances.worldMap);
 
-      const maxAccess = Math.max(
-        ...statsData.countryData.map((c) => c.total_access),
+      this.addMarkers(
+        ChartInstances.worldMap,
+        statsData.countryData,
+        "total_access",
+        (value) =>
+          value >= 1000
+            ? "#ff6b6b"
+            : value >= 500
+              ? "#4ecdc4"
+              : value >= 100
+                ? "#45b7d1"
+                : "#96ceb4",
+        i18n.totalAccesses,
       );
-
-      statsData.countryData.forEach((country) => {
-        const coords = this.getCountryCoordinates(country.country_code);
-        if (coords) {
-          const size = (country.total_access / maxAccess) * 17 + 8;
-          const color =
-            country.total_access >= 1000
-              ? "#ff6b6b"
-              : country.total_access >= 500
-                ? "#4ecdc4"
-                : country.total_access >= 100
-                  ? "#45b7d1"
-                  : "#96ceb4";
-
-          const marker = L.circleMarker(coords, {
-            radius: size,
-            fillColor: color,
-            color: "#fff",
-            weight: 2,
-            opacity: 1,
-            fillOpacity: 0.7,
-          });
-
-          marker.bindPopup(`
-                        <div class="ps-map-tooltip">
-                            <h3 class="ps-map-tooltip-title">${escapeHtml(
-                              country.country_name,
-                            )}</h3>
-                            <div class="ps-map-tooltip-value">${country.total_access.toLocaleString()}</div>
-                            <div class="ps-map-tooltip-label">${
-                              i18n.totalAccesses
-                            }</div>
-                        </div>
-                    `);
-
-          marker.addTo(ChartInstances.worldMap);
-        }
-      });
     },
 
     renderGeographicTable() {
@@ -349,7 +355,7 @@
         row.insertCell(1).textContent = country.country_name;
 
         const countCell = row.insertCell(2);
-        countCell.textContent = country.total_access.toLocaleString();
+        countCell.textContent = country.total_access.toLocaleString(PS.locale);
         countCell.className = "ps-cell-bold-right";
       });
     },
@@ -375,49 +381,13 @@
 
       this.addTiles(ChartInstances.authorsMap);
 
-      const maxAuthors = Math.max(
-        ...statsData.authorsByCountry.map((c) => c.total_count),
+      this.addMarkers(
+        ChartInstances.authorsMap,
+        statsData.authorsByCountry,
+        "total_count",
+        (value) => this.scaleColor(value),
+        i18n.totalAuthors,
       );
-
-      statsData.authorsByCountry.forEach((country) => {
-        const coords = this.getCountryCoordinates(country.country_code);
-        if (coords) {
-          const size = (country.total_count / maxAuthors) * 17 + 8;
-          const color =
-            country.total_count >= 100
-              ? colors.scale[0]
-              : country.total_count >= 50
-                ? colors.scale[1]
-                : country.total_count >= 20
-                  ? colors.scale[2]
-                  : country.total_count >= 10
-                    ? colors.scale[3]
-                    : colors.scale[4];
-
-          const marker = L.circleMarker(coords, {
-            radius: size,
-            fillColor: color,
-            color: "#fff",
-            weight: 2,
-            opacity: 1,
-            fillOpacity: 0.7,
-          });
-
-          marker.bindPopup(`
-                        <div class="ps-map-tooltip">
-                            <h3 class="ps-map-tooltip-title">${escapeHtml(
-                              country.country_name,
-                            )}</h3>
-                            <div class="ps-map-tooltip-value">${country.total_count.toLocaleString()}</div>
-                            <div class="ps-map-tooltip-label">${
-                              i18n.totalAuthors
-                            }</div>
-                        </div>
-                    `);
-
-          marker.addTo(ChartInstances.authorsMap);
-        }
-      });
     },
 
     initializeReviewersWorldMap() {
@@ -441,49 +411,13 @@
 
       this.addTiles(ChartInstances.reviewersMap);
 
-      const maxReviewers = Math.max(
-        ...statsData.reviewersByCountry.map((c) => c.total_count),
+      this.addMarkers(
+        ChartInstances.reviewersMap,
+        statsData.reviewersByCountry,
+        "total_count",
+        (value) => this.scaleColor(value),
+        i18n.totalReviewers,
       );
-
-      statsData.reviewersByCountry.forEach((country) => {
-        const coords = this.getCountryCoordinates(country.country_code);
-        if (coords) {
-          const size = (country.total_count / maxReviewers) * 17 + 8;
-          const color =
-            country.total_count >= 100
-              ? colors.scale[0]
-              : country.total_count >= 50
-                ? colors.scale[1]
-                : country.total_count >= 20
-                  ? colors.scale[2]
-                  : country.total_count >= 10
-                    ? colors.scale[3]
-                    : colors.scale[4];
-
-          const marker = L.circleMarker(coords, {
-            radius: size,
-            fillColor: color,
-            color: "#fff",
-            weight: 2,
-            opacity: 1,
-            fillOpacity: 0.7,
-          });
-
-          marker.bindPopup(`
-                        <div class="ps-map-tooltip">
-                            <h3 class="ps-map-tooltip-title">${escapeHtml(
-                              country.country_name,
-                            )}</h3>
-                            <div class="ps-map-tooltip-value">${country.total_count.toLocaleString()}</div>
-                            <div class="ps-map-tooltip-label">${
-                              i18n.totalReviewers
-                            }</div>
-                        </div>
-                    `);
-
-          marker.addTo(ChartInstances.reviewersMap);
-        }
-      });
     },
 
     citationsMapInstance: null,
@@ -528,47 +462,22 @@
 
       this.addTiles(map);
 
-      const maxCitations = Math.max(...data.map((d) => d.citations_count));
-
-      data.forEach((country) => {
-        const coords = this.getCountryCoordinates(country.country_code);
-        if (!coords) return;
-
-        const size = (country.citations_count / maxCitations) * 17 + 8;
-
-        const ratio = country.citations_count / maxCitations;
-        const color =
-          ratio >= 0.75
+      this.addMarkers(
+        map,
+        data,
+        "citations_count",
+        (value, max) => {
+          const ratio = value / max;
+          return ratio >= 0.75
             ? "#ff6b6b"
             : ratio >= 0.5
               ? "#4ecdc4"
               : ratio >= 0.25
                 ? "#45b7d1"
                 : "#96ceb4";
-
-        const marker = L.circleMarker(coords, {
-          radius: size,
-          fillColor: color,
-          color: "#fff",
-          weight: 2,
-          opacity: 1,
-          fillOpacity: 0.7,
-        });
-
-        marker.bindPopup(`
-                    <div class="ps-map-tooltip">
-                        <h3 class="ps-map-tooltip-title">${escapeHtml(
-                          country.country_name,
-                        )}</h3>
-                        <div class="ps-map-tooltip-value">${country.citations_count.toLocaleString()}</div>
-                        <div class="ps-map-tooltip-label">${
-                          i18n.citationsFromCountry || "Citations"
-                        }</div>
-                    </div>
-                `);
-
-        marker.addTo(map);
-      });
+        },
+        i18n.citationsFromCountry,
+      );
     },
 
     renderCitationsTable(data) {
@@ -582,24 +491,11 @@
         row.insertCell(1).textContent = country.country_name;
 
         const countCell = row.insertCell(2);
-        countCell.textContent = country.citations_count.toLocaleString();
+        countCell.textContent = country.citations_count.toLocaleString(
+          PS.locale,
+        );
         countCell.className = "ps-cell-bold-right";
       });
-    },
-
-    getHeatColor(normalized) {
-      if (normalized < 0.33) {
-        return `rgb(${Math.round(normalized * 3 * 255)}, ${Math.round(
-          normalized * 3 * 255,
-        )}, 255)`;
-      } else if (normalized < 0.66) {
-        const n = (normalized - 0.33) * 3;
-        return `rgb(255, ${Math.round(255 * (1 - n))}, ${Math.round(
-          255 * (1 - n),
-        )})`;
-      } else {
-        return `rgb(255, 0, 0)`;
-      }
     },
   };
 
