@@ -982,3 +982,12 @@ msgstr "No reviewers found for the selected period."
 
 msgid "plugins.generic.publicStats.noArticlesData"
 msgstr "No article data available"
+
+msgid "plugins.generic.publicStats.showAll"
+msgstr "Show all"
+
+msgid "plugins.generic.publicStats.searchAuthor"
+msgstr "Search author"
+
+msgid "plugins.generic.publicStats.retry"
+msgstr "Try again"

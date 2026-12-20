@@ -13,7 +13,8 @@
 
   const API = {
     baseUrl:
-      window.location.origin + window.location.pathname.replace("/total", ""),
+      window.location.origin +
+      new URL(window.publicStatsBaseUrl, window.location.href).pathname,
 
     // Token bumped by callers to invalidate in-flight fetches; fetchData
     // throws STALE_REQUEST if the token changes mid-request.

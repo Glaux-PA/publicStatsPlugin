@@ -29,25 +29,13 @@
   ];
 
   /**
-   * Shared registry of Chart.js instances keyed by section.
-   * Used to dispose old charts before re-rendering and to support zoom reset.
+   * Shared registry of Leaflet maps, used to dispose the old map before
+   * re-rendering.
    */
   const ChartInstances = {
-    monthly: null,
-    annual: null,
-    issue: null,
-    section: null,
     worldMap: null,
-    editorial: null,
-    editorialAnnual: null,
     authorsMap: null,
-    institution: null,
     reviewersMap: null,
-    reviewerInstitution: null,
-    citingJournals: null,
-    language: null,
-    languageTrends: null,
-    rejectionRate: null,
   };
 
   const Utils = {
@@ -55,7 +43,7 @@
       const container = document.getElementById(containerId);
       if (!container) return;
 
-      container.innerHTML = `
+      const html = `
                 <div class="ps-empty-state">
                     <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ps-empty-state-icon">
                         <circle cx="12" cy="12" r="10"></circle>
@@ -72,6 +60,87 @@
                     }</p>
                 </div>
             `;
+
+      if (container instanceof HTMLCanvasElement) {
+        this.showChartMessage(container, html);
+      } else {
+        container.innerHTML = html;
+      }
+    },
+
+    clearChart(canvas) {
+      const chart = Chart.getChart(canvas);
+      if (chart) chart.destroy();
+      canvas.parentElement.querySelector(".ps-chart-message")?.remove();
+      canvas.style.display = "";
+    },
+
+    showChartMessage(canvas, html) {
+      this.clearChart(canvas);
+      canvas.style.display = "none";
+      const message = document.createElement("div");
+      message.className = "ps-chart-message";
+      message.innerHTML = html;
+      canvas.parentElement.appendChild(message);
+    },
+
+    createChart(canvas, config) {
+      this.clearChart(canvas);
+      return new Chart(canvas.getContext("2d"), config);
+    },
+
+    showSectionError(section, onRetry) {
+      if (!section) return;
+      this.clearSectionError(section);
+
+      const box = document.createElement("div");
+      box.className = "ps-section-error";
+      box.setAttribute("role", "alert");
+
+      const text = document.createElement("p");
+      text.textContent = i18n.errorLoading;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ps-text-btn";
+      button.textContent = i18n.retry;
+      button.addEventListener("click", onRetry);
+
+      box.append(text, button);
+      section.appendChild(box);
+      section.classList.add("ps-section-failed");
+    },
+
+    clearSectionError(section) {
+      if (!section) return;
+      section.classList.remove("ps-section-failed");
+      section.querySelector(".ps-section-error")?.remove();
+    },
+
+    limitTables(section) {
+      if (!section) return;
+      section.querySelectorAll("tbody[data-max-rows]").forEach((tbody) => {
+        const perItem = Number(tbody.dataset.rowsPerItem || 1);
+        const max = Number(tbody.dataset.maxRows) * perItem;
+        const rows = [...tbody.rows];
+        const container = tbody.closest(".table-container");
+
+        container.parentElement.querySelector(".ps-show-all")?.remove();
+        rows.forEach((row, i) => {
+          row.classList.toggle("ps-row-hidden", i >= max);
+        });
+        if (rows.length <= max) return;
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ps-text-btn ps-show-all";
+        button.textContent = `${i18n.showAll} (${(rows.length / perItem).toLocaleString()})`;
+        button.addEventListener("click", () => {
+          rows.forEach((row) => row.classList.remove("ps-row-hidden"));
+          button.remove();
+        });
+        container.after(button);
+      });
     },
 
     generateColors(count) {
@@ -101,17 +170,18 @@
       return colors;
     },
 
-    quiet: false,
+    loadingId: 0,
 
-    showLoadingIndicator() {
-      if (this.quiet) return;
+    startLoading() {
+      const id = ++this.loadingId;
       const indicator = document.getElementById("loadingIndicator");
       if (indicator) indicator.style.display = "flex";
-    },
 
-    hideLoadingIndicator() {
-      const indicator = document.getElementById("loadingIndicator");
-      if (indicator) indicator.style.display = "none";
+      return () => {
+        if (id === this.loadingId && indicator) {
+          indicator.style.display = "none";
+        }
+      };
     },
   };
 

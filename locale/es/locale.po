@@ -972,3 +972,12 @@ msgstr "No hay revisores para el período seleccionado."
 
 msgid "plugins.generic.publicStats.noArticlesData"
 msgstr "No hay datos de artículos"
+
+msgid "plugins.generic.publicStats.showAll"
+msgstr "Ver todo"
+
+msgid "plugins.generic.publicStats.searchAuthor"
+msgstr "Buscar autor"
+
+msgid "plugins.generic.publicStats.retry"
+msgstr "Reintentar"

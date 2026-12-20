@@ -45,7 +45,6 @@
             topCitedArticles: null,
             citationEvolution: null,
             openAccessStats: null,
-            oaChartInstance: null,
             thematicProfile: null,
             citationsByCountry: null,
             citingJournals: null,
@@ -55,6 +54,7 @@
 
         var selectedYear = "{/literal}{$selectedYear|escape:'javascript'}{literal}";
         var selectedAuthor = null;
+        var publicStatsBaseUrl = {/literal}{$publicStatsBaseUrl|json_encode nofilter}{literal};
         var enabledSubsections = {/literal}{$enabledSubsections|json_encode nofilter}{literal};
         var defaultSection     = "{/literal}{$defaultSection|escape:'javascript'}{literal}";
 
@@ -392,7 +392,7 @@
                                             <th>{translate key="plugins.generic.publicStats.totalAccesses"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="geographicTableBody">
+                                    <tbody id="geographicTableBody" data-max-rows="20">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -525,7 +525,7 @@
                                             <th>{translate key="plugins.generic.publicStats.articles"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="issueStatsTableBody">
+                                    <tbody id="issueStatsTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -802,7 +802,7 @@
                                             <th>{translate key="plugins.generic.publicStats.numberOfAuthors"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="authorsByCountryTableBody">
+                                    <tbody id="authorsByCountryTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -848,7 +848,7 @@
                                             <th>{translate key="plugins.generic.publicStats.numberOfAuthors"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="institutionStatsTableBody">
+                                    <tbody id="institutionStatsTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -912,7 +912,7 @@
                                             <th>{translate key="plugins.generic.publicStats.numberOfReviewers"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="reviewersByCountryTableBody">
+                                    <tbody id="reviewersByCountryTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -960,7 +960,7 @@
                                             <th>{translate key="plugins.generic.publicStats.numberOfReviewers"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="reviewerInstitutionStatsTableBody">
+                                    <tbody id="reviewerInstitutionStatsTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -1004,7 +1004,7 @@
                                             <th>{translate key="plugins.generic.publicStats.country"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="reviewerListTableBody">
+                                    <tbody id="reviewerListTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -1434,7 +1434,7 @@
                                             <th>{translate key="plugins.generic.publicStats.articleCount"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="thematicTableBody">
+                                    <tbody id="thematicTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -1491,7 +1491,7 @@
                                         <th>{translate key="plugins.generic.publicStats.citations"}</th>
                                     </tr>
                                 </thead>
-                                <tbody id="citationsMapTableBody">
+                                <tbody id="citationsMapTableBody" data-max-rows="20">
                                     {* Populated by JavaScript *}
                                 </tbody>
                             </table>
@@ -1567,7 +1567,7 @@
                                                 {translate key="plugins.generic.publicStats.citations"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="citingJournalsTableBody">
+                                    <tbody id="citingJournalsTableBody" data-max-rows="50" data-rows-per-item="2">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
@@ -1589,6 +1589,10 @@
                         <div>
                             <label
                                 for="authorSelector">{translate key="plugins.generic.publicStats.selectAuthor"}</label>
+                            <input type="search" id="authorSearch" class="ps-author-search" autocomplete="off"
+                                placeholder="{translate key="plugins.generic.publicStats.searchAuthor"}"
+                                aria-label="{translate key="plugins.generic.publicStats.searchAuthor"}"
+                                oninput="searchAuthor(this.value)">
                             <select id="authorSelector" style="width: 300px" onchange="changeAuthor(this.value)">
                                 <option value="">{translate key="plugins.generic.publicStats.selectAuthorPlaceholder"}
                                 </option>
@@ -1720,7 +1724,7 @@
                                             <th>{translate key="plugins.generic.publicStats.total"}</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="authorArticlesTableBody">
+                                    <tbody id="authorArticlesTableBody" data-max-rows="50">
                                         {* Populated by JavaScript *}
                                     </tbody>
                                 </table>
