@@ -18,7 +18,6 @@ declare(strict_types=1);
 namespace APP\plugins\generic\publicStats\services;
 
 use APP\core\Application;
-use APP\facades\Repo;
 use Illuminate\Support\Facades\DB;
 use PKP\core\PKPRequest;
 use PKP\decision\Decision;
@@ -68,29 +67,78 @@ class DecisionStatsService extends BaseStatsService
         $startTime = strtotime($dateRange['start']);
         $endTime = strtotime($dateRange['end']);
 
-        $submissions = Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([\APP\submission\Submission::STATUS_PUBLISHED])
-            ->getMany();
-
-        $submissionsById = [];
-        foreach ($submissions as $submission) {
-            $submissionsById[$submission->getId()] = $submission;
-        }
-        $reviewStatus = $this->getReviewStatusForSubmissions(array_keys($submissionsById));
-
         $publicationData = $this->processPublications(
-            $submissionsById,
-            $reviewStatus,
+            $this->getPublishedSubmissionRows($contextId),
+            $this->getReviewStatus($contextId),
             $startTime,
             $endTime
         );
 
         return array_merge(
             $this->calculatePublicationAverages($publicationData),
-            ['publications' => $this->publicationRows($publicationData, $submissionsById, $request, $limit)]
+            ['publications' => $this->publicationRows($publicationData, $request, $limit)]
         );
+    }
+
+    private function getPublishedSubmissionRows(int $contextId): array
+    {
+        $rows = DB::table('submissions as s')
+            ->join('publications as p', 'p.submission_id', '=', 's.submission_id')
+            ->where('s.context_id', $contextId)
+            ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+            ->orderByDesc('s.date_submitted')
+            ->get(['s.submission_id', 's.date_submitted', 'p.status', 'p.date_published']);
+
+        $submissions = [];
+        foreach ($rows as $row) {
+            $id = (int) $row->submission_id;
+            $submissions[$id] ??= ['submission_id' => $id, 'date_submitted' => $row->date_submitted, 'publications' => []];
+            $submissions[$id]['publications'][] = ['status' => (int) $row->status, 'date_published' => $row->date_published];
+        }
+
+        return $submissions;
+    }
+
+    private function getReviewStatus(int $contextId): array
+    {
+        $reviewed = DB::table('review_rounds as rr')
+            ->join('submissions as s', 's.submission_id', '=', 'rr.submission_id')
+            ->where('s.context_id', $contextId)
+            ->distinct()
+            ->pluck('rr.submission_id')
+            ->all();
+
+        return ['hasReview' => array_fill_keys(array_map('intval', $reviewed), true)];
+    }
+
+    private function publicationRows(array $publicationData, ?PKPRequest $request, ?int $limit): array
+    {
+        $publicationData = $limit === null ? $publicationData : array_slice($publicationData, 0, $limit);
+        $ids = array_column($publicationData, 'submission_id');
+        $titles = $this->resolveTitles($ids);
+        $urlPaths = $request && $ids
+            ? DB::table('submissions as s')
+                ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+                ->whereIn('s.submission_id', $ids)
+                ->pluck('p.url_path', 's.submission_id')
+                ->all()
+            : [];
+
+        $rows = [];
+        foreach ($publicationData as $data) {
+            $id = $data['submission_id'];
+            $rows[] = [
+                'title' => $titles[$id] ?? '',
+                'url' => $request
+                    ? $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'article', 'view', [($urlPaths[$id] ?? null) ?: $id])
+                    : null,
+                'date_submitted' => $data['date_submitted'],
+                'date_published' => $data['date_published'],
+                'days_to_publication' => $data['days_to_publication'],
+            ];
+        }
+
+        return $rows;
     }
 
     private function getDecisionRows(int $contextId, int $startTime, int $endTime): array
@@ -147,25 +195,6 @@ class DecisionStatsService extends BaseStatsService
         return $limit === null ? $result : array_slice($result, 0, $limit);
     }
 
-    private function publicationRows(array $publicationData, array $submissionsById, ?PKPRequest $request, ?int $limit): array
-    {
-        $rows = [];
-        foreach ($limit === null ? $publicationData : array_slice($publicationData, 0, $limit) as $data) {
-            $submission = $submissionsById[$data['submission_id']] ?? null;
-            $rows[] = [
-                'title' => $submission?->getCurrentPublication()?->getLocalizedTitle() ?? '',
-                'url' => $submission && $request
-                    ? $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'article', 'view', [$submission->getBestId()])
-                    : null,
-                'date_submitted' => $data['date_submitted'],
-                'date_published' => $data['date_published'],
-                'days_to_publication' => $data['days_to_publication'],
-            ];
-        }
-
-        return $rows;
-    }
-
     private function getDecisionTypeName(int $decisionType): string
     {
         $acceptDecisions = [
@@ -204,25 +233,6 @@ class DecisionStatsService extends BaseStatsService
         return __('plugins.generic.publicStats.decision.other');
     }
 
-    private function getReviewStatusForSubmissions(array $submissionIds): array
-    {
-        $hasReviewBySubmission = array_fill_keys($submissionIds, false);
-
-        if (empty($submissionIds)) {
-            return ['hasReview' => $hasReviewBySubmission];
-        }
-
-        $roundRows = DB::table('review_rounds')
-            ->whereIn('submission_id', $submissionIds)
-            ->get(['submission_id']);
-
-        foreach ($roundRows as $row) {
-            $hasReviewBySubmission[(int) $row->submission_id] = true;
-        }
-
-        return ['hasReview' => $hasReviewBySubmission];
-    }
-
     private function processPublications(
         iterable $submissions,
         array $reviewStatus,
@@ -232,14 +242,14 @@ class DecisionStatsService extends BaseStatsService
         $publicationData = [];
 
         foreach ($submissions as $submission) {
-            $dateSubmitted = $submission->getData('dateSubmitted');
+            $dateSubmitted = $submission['date_submitted'];
             if (!$dateSubmitted) {
                 continue;
             }
 
-            $datePublished = collect($submission->getData('publications'))
-                ->filter(fn($publication) => $publication->getData('status') === \APP\submission\Submission::STATUS_PUBLISHED)
-                ->map(fn($publication) => $publication->getData('datePublished'))
+            $datePublished = collect($submission['publications'])
+                ->filter(fn($publication) => $publication['status'] === PKPSubmission::STATUS_PUBLISHED)
+                ->map(fn($publication) => $publication['date_published'])
                 ->filter()
                 ->min();
             if (!$datePublished) {
@@ -265,7 +275,7 @@ class DecisionStatsService extends BaseStatsService
                 continue;
             }
 
-            $submissionId = $submission->getId();
+            $submissionId = $submission['submission_id'];
             $hasReview = $reviewStatus['hasReview'][$submissionId] ?? false;
 
             $publicationData[] = [

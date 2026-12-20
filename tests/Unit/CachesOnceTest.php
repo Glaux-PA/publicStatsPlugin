@@ -84,6 +84,15 @@ final class CachesOnceTest extends TestCase
         $this->assertSame(1, Cache::get('stats_lock'));
     }
 
+    public function testServesTheStaleCopyWhileAnotherRequestRecomputes(): void
+    {
+        $this->subject->run('stats', fn() => 'old');
+        Cache::forget('stats');
+        Cache::put('stats_lock', 1, 60);
+
+        $this->assertSame('old', $this->subject->run('stats', fn() => $this->fail('Must not recompute')));
+    }
+
     public function testLockIsReleasedWhenComputationFails(): void
     {
         try {

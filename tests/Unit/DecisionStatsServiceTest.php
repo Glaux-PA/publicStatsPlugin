@@ -19,7 +19,6 @@ namespace APP\plugins\generic\publicStats\tests\Unit;
 
 use APP\plugins\generic\publicStats\services\DecisionStatsService;
 use APP\plugins\generic\publicStats\tests\TestCase;
-use APP\publication\Publication;
 use APP\submission\Submission;
 
 final class DecisionStatsServiceTest extends TestCase
@@ -77,22 +76,13 @@ final class DecisionStatsServiceTest extends TestCase
         );
     }
 
-    private function submission(int $id, string $dateSubmitted, array $versions): Submission
+    private function submission(int $id, string $dateSubmitted, array $versions): array
     {
         $publications = [];
-        foreach ($versions as $i => [$status, $datePublished]) {
-            $publication = new Publication();
-            $publication->setData('id', $id * 10 + $i);
-            $publication->setData('status', $status);
-            $publication->setData('datePublished', $datePublished);
-            $publications[] = $publication;
+        foreach ($versions as [$status, $datePublished]) {
+            $publications[] = ['status' => $status, 'date_published' => $datePublished];
         }
 
-        $submission = new Submission();
-        $submission->setData('id', $id);
-        $submission->setData('dateSubmitted', $dateSubmitted);
-        $submission->setData('publications', collect($publications));
-
-        return $submission;
+        return ['submission_id' => $id, 'date_submitted' => $dateSubmitted, 'publications' => $publications];
     }
 }
