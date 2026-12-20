@@ -30,7 +30,7 @@ class PublicStatsConstants
 
     public const CACHE_TTL_RESULT = 2592000;
 
-    public const MAX_CITING_FAILURES = 10;
+    public const MAX_OPENALEX_FAILURES = 3;
 
     public const CACHE_LOCK_TTL = 180;
 
@@ -40,11 +40,13 @@ class PublicStatsConstants
 
     public const CACHE_STALE_FACTOR = 24;
 
-    /**
-     * Submissions processed per chunked OpenAlex job invocation.
-     * Sized for async workers (~30-60s per chunk). Drop to 50 if jobs run inline.
-     */
-    public const MAX_INLINE_JOB_SUBMISSIONS = 100;
+    public const MAX_INLINE_JOB_SUBMISSIONS = 10;
+
+    public const JOB_CHUNK_DELAY = 15;
+
+    public const JOB_LOCK_TTL = 600;
+
+    public const JOB_FAILURE_COOLDOWN = 1800;
 
     /** Microsecond delay between OpenAlex API calls (~10 req/s, polite-pool safe). */
     public const OPENALEX_RATE_LIMIT_DELAY = 100000;

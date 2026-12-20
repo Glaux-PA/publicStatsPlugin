@@ -18,9 +18,6 @@ declare(strict_types=1);
 namespace APP\plugins\generic\publicStats\services;
 
 use APP\core\Application;
-use APP\facades\Repo;
-use PKP\submission\PKPSubmission;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use PKP\facades\Locale;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
@@ -29,15 +26,6 @@ use APP\plugins\generic\publicStats\classes\CachesOnce;
 abstract class BaseStatsService
 {
     use CachesOnce;
-
-    protected function getPublishedSubmissions(int $contextId): iterable
-    {
-        return Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
-            ->getMany();
-    }
 
     protected function getDateRange(?string $dateStart = null, ?string $dateEnd = null): array
     {

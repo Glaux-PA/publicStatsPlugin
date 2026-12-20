@@ -709,13 +709,31 @@ msgid "plugins.generic.publicStats.settings.openAlexApiKey"
 msgstr "Clau API d'OpenAlex"
 
 msgid "plugins.generic.publicStats.settings.openAlexApiKeyDescription"
-msgstr "Clau gratuïta a https://openalex.org/settings/api-key. Sense clau, és possible que algunes dades de citacions no es carreguin."
+msgstr "Molt recomanable. Obtingueu una clau gratuïta a https://openalex.org/settings/api. Sense clau, OpenAlex reparteix una petita quota diària entre tots els llocs amb la mateixa adreça IP, i els apartats d'impacte poden deixar d'actualitzar-se."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeySaved"
+msgstr "Hi ha una clau desada. Deixeu el camp buit per conservar-la."
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyRemove"
+msgstr "Elimina la clau desada"
+
+msgid "plugins.generic.publicStats.settings.openAlexApiKeyInvalid"
+msgstr "La clau API d'OpenAlex només pot contenir caràcters visibles, sense espais."
 
 msgid "plugins.generic.publicStats.settings.openAlexEmail"
 msgstr "Correu de contacte d'OpenAlex"
 
 msgid "plugins.generic.publicStats.settings.openAlexEmailDescription"
 msgstr "Adreça de correu que s'envia a OpenAlex només quan no hi ha clau API. Opcional."
+
+msgid "plugins.generic.publicStats.settings.openAlexEmailInvalid"
+msgstr "Introduïu un correu de contacte d'OpenAlex vàlid o deixeu el camp buit."
+
+msgid "plugins.generic.publicStats.settings.recalculateImpact"
+msgstr "Dades d'impacte"
+
+msgid "plugins.generic.publicStats.settings.recalculateImpactDescription"
+msgstr "Esborra les dades desades d'OpenAlex i torna a calcular-les en segon pla"
 
 msgid "plugins.generic.publicStats.settings.primaryColor"
 msgstr "Color principal"

@@ -21,10 +21,13 @@ namespace APP\plugins\generic\publicStats;
 use PKP\form\Form;
 use PKP\form\validation\FormValidatorPost;
 use PKP\form\validation\FormValidatorCSRF;
+use PKP\form\validation\FormValidatorEmail;
+use PKP\form\validation\FormValidatorRegExp;
 use APP\core\Application;
 use APP\template\TemplateManager;
 use APP\plugins\generic\publicStats\classes\ColorHelper;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
+use APP\plugins\generic\publicStats\services\OpenAlexService;
 
 class PublicStatsSettingsForm extends Form
 {
@@ -39,6 +42,8 @@ class PublicStatsSettingsForm extends Form
 
         $this->addCheck(new FormValidatorPost($this));
         $this->addCheck(new FormValidatorCSRF($this));
+        $this->addCheck(new FormValidatorEmail($this, 'openAlexEmail', 'optional', 'plugins.generic.publicStats.settings.openAlexEmailInvalid'));
+        $this->addCheck(new FormValidatorRegExp($this, 'openAlexApiKey', 'optional', 'plugins.generic.publicStats.settings.openAlexApiKeyInvalid', '/^[\x21-\x7E]{1,255}$/'));
     }
 
     /**
@@ -48,7 +53,6 @@ class PublicStatsSettingsForm extends Form
     {
         $contextId = Application::get()->getRequest()->getContext()->getId();
 
-        $this->setData('openAlexApiKey', $this->plugin->getSetting($contextId, 'openAlexApiKey'));
         $this->setData('openAlexEmail', $this->plugin->getSetting($contextId, 'openAlexEmail'));
 
         $primaryColor = $this->plugin->getSetting($contextId, 'primaryColor');
@@ -62,7 +66,9 @@ class PublicStatsSettingsForm extends Form
      */
     public function readInputData()
     {
-        $this->readUserVars(['openAlexApiKey', 'openAlexEmail', 'primaryColor', 'enabledSubsections']);
+        $this->readUserVars(['openAlexApiKey', 'removeOpenAlexApiKey', 'openAlexEmail', 'recalculateImpact', 'primaryColor', 'enabledSubsections']);
+        $this->setData('openAlexApiKey', trim((string) $this->getData('openAlexApiKey')));
+        $this->setData('openAlexEmail', trim((string) $this->getData('openAlexEmail')));
     }
 
     /**
@@ -72,13 +78,17 @@ class PublicStatsSettingsForm extends Form
     {
         $contextId = Application::get()->getRequest()->getContext()->getId();
 
-        $apiKey = trim((string) $this->getData('openAlexApiKey'));
-        $this->plugin->updateSetting($contextId, 'openAlexApiKey', preg_match('/^[\x21-\x7E]{1,255}$/', $apiKey) ? $apiKey : '');
+        if ($this->getData('removeOpenAlexApiKey')) {
+            $this->plugin->updateSetting($contextId, 'openAlexApiKey', '');
+        } elseif ($this->getData('openAlexApiKey') !== '') {
+            $this->plugin->updateSetting($contextId, 'openAlexApiKey', $this->getData('openAlexApiKey'));
+        }
 
-        // Polite-pool requires a real address; invalid values stored as ''.
-        $emailRaw = trim((string) $this->getData('openAlexEmail'));
-        $email = ($emailRaw !== '' && filter_var($emailRaw, FILTER_VALIDATE_EMAIL)) ? $emailRaw : '';
-        $this->plugin->updateSetting($contextId, 'openAlexEmail', $email);
+        $this->plugin->updateSetting($contextId, 'openAlexEmail', $this->getData('openAlexEmail'));
+
+        if ($this->getData('recalculateImpact')) {
+            OpenAlexService::resetAggregates($contextId);
+        }
 
         $primaryColor = $this->getData('primaryColor');
         if (empty($primaryColor) || !preg_match('/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/', $primaryColor)) {
@@ -110,7 +120,7 @@ class PublicStatsSettingsForm extends Form
         $templateMgr->assign([
             'pluginName'       => $this->plugin->getName(),
             'defaultPrimaryColor' => self::DEFAULT_PRIMARY_COLOR,
-            'openAlexApiKey'   => $this->getData('openAlexApiKey'),
+            'hasOpenAlexApiKey' => (bool) $this->plugin->getSetting($request->getContext()->getId(), 'openAlexApiKey'),
             'openAlexEmail'    => $this->getData('openAlexEmail'),
             'primaryColor'     => $this->getData('primaryColor') ?: self::DEFAULT_PRIMARY_COLOR,
             'enabledSubsections' => $this->getData('enabledSubsections'),
