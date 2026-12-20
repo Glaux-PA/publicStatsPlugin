@@ -141,6 +141,11 @@ class EnrichedStatsService extends BaseStatsService
             }
         }
 
+        $this->openAlexService->warmWorks(array_map(
+            fn($submission) => $submission->getCurrentPublication()?->getDoi(),
+            $submissions
+        ));
+
         return ['submissions' => $submissions, 'state' => $state];
     }
 

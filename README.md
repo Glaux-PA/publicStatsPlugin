@@ -139,7 +139,7 @@ Building these aggregates over a whole journal can take several minutes on large
 
 #### Background queue: required only for the Impact sections
 
-The six Impact sections are computed by background jobs, in chunks of 10 articles; each chunk queues the next one 15 seconds later. Everything else in the plugin (usage stats, editorial, geographic, reviewer list, language trends, author dashboard, etc.) is computed on demand inside the HTTP request and cached locally.
+The six Impact sections are computed by background jobs, in chunks of 100 articles; each chunk queues the next one 3 seconds later, and an open Impact section refreshes itself until the data is ready. Everything else in the plugin (usage stats, editorial, geographic, reviewer list, language trends, author dashboard, etc.) is computed on demand inside the HTTP request and cached locally.
 
 By default OJS runs pending jobs at the end of ordinary web requests (`job_runner = On` in the `[queues]` section of `config.inc.php`). This needs no setup, but the visitor whose request picks up a chunk waits while it runs, which can take several seconds while the OpenAlex data is not cached yet. On journals with regular traffic, prefer a dedicated worker and turn the in-request runner off:
 

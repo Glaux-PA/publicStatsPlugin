@@ -23,6 +23,8 @@
   const PS = window.PublicStats || {};
   const { API, Export, Charts, Tables, Maps, AuthorStats, Impact } = PS;
 
+  const MAX_POLLS = 60;
+
   const Navigation = {
     toggleSection(sectionId) {
       const content = document.getElementById(sectionId + "-content");
@@ -108,7 +110,34 @@
       }
     },
 
-    async initializeSectionContent(sectionId) {
+    activeSection: null,
+    pollTimer: null,
+    pollCount: 0,
+
+    schedulePoll(sectionId) {
+      if (sectionId !== this.activeSection) return;
+      clearTimeout(this.pollTimer);
+      if (!API.isComputing || this.pollCount >= MAX_POLLS) return;
+
+      const delay = Math.min(3000 * 1.15 ** this.pollCount, 15000);
+      this.pollTimer = setTimeout(() => {
+        const section = document.getElementById(sectionId);
+        if (!section || section.style.display === "none") return;
+        if (document.hidden) {
+          this.schedulePoll(sectionId);
+          return;
+        }
+        this.pollCount++;
+        this.initializeSectionContent(sectionId, true);
+      }, delay);
+    },
+
+    async initializeSectionContent(sectionId, isPoll = false) {
+      clearTimeout(this.pollTimer);
+      this.activeSection = sectionId;
+      if (!isPoll) this.pollCount = 0;
+      API.isComputing = false;
+      Utils.quiet = isPoll;
       Utils.showLoadingIndicator();
 
       try {
@@ -274,6 +303,7 @@
         alert(i18n.errorLoading || "Error loading data");
       } finally {
         Utils.hideLoadingIndicator();
+        this.schedulePoll(sectionId);
       }
     },
 

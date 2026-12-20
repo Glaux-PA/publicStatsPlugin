@@ -322,6 +322,7 @@
 
         if (response && response.is_computing) {
           showPlaceholder(computingText(response), "ps-empty-message");
+          await PS.API.getTopCited(20);
           return;
         }
 
