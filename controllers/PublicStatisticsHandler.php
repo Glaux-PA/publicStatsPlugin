@@ -104,7 +104,7 @@ class PublicStatisticsHandler extends Handler
     public function total(array $args, PKPRequest $request)
     {
         $context = $request->getContext();
-        if (!$context) {
+        if (!$context || !$this->getEnabledSubsections((int) $context->getId())) {
             return $request->getDispatcher()->handle404();
         }
 
@@ -214,6 +214,10 @@ class PublicStatisticsHandler extends Handler
             return;
         }
 
+        if (!$this->withinRateLimit($request, 'json', PublicStatsConstants::RATE_LIMIT_JSON)) {
+            return;
+        }
+
         $contextId = (int) $context->getId();
 
         try {
@@ -266,8 +270,7 @@ class PublicStatisticsHandler extends Handler
 
     public function languages(array $args, PKPRequest $request): void
     {
-        $issueIdRaw = $request->getUserVar('issueId');
-        $issueId = ($issueIdRaw !== null && ctype_digit((string) $issueIdRaw)) ? (int) $issueIdRaw : null;
+        $issueId = $this->getIssueId($request);
         $this->respond(
             $request,
             'general-languages',
@@ -293,6 +296,18 @@ class PublicStatisticsHandler extends Handler
             (int) $request->getContext()?->getId(),
             InputValidator::validateYear($request->getUserVar('year'))
         );
+    }
+
+    protected function getIssueId(PKPRequest $request): ?int
+    {
+        $issueId = $request->getUserVar('issueId');
+        if (!is_string($issueId) || !ctype_digit($issueId)) {
+            return null;
+        }
+
+        $contextId = (int) $request->getContext()?->getId();
+
+        return $this->languageStatsService->isPublishedIssue($contextId, (int) $issueId) ? (int) $issueId : null;
     }
 
     private function getAvailableYears(int $contextId): array

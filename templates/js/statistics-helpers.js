@@ -13,10 +13,19 @@
   const locale = document.documentElement.lang || undefined;
   Chart.defaults.locale = locale;
 
+  const HTML_ENTITIES = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+
   function escapeHtml(text) {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
+    return String(text ?? "").replace(
+      /[&<>"']/g,
+      (char) => HTML_ENTITIES[char],
+    );
   }
 
   /**

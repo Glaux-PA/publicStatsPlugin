@@ -80,7 +80,7 @@ trait CsvExportTrait
             return null;
         }
 
-        if (!$this->withinRateLimit($request, 'csv', 10)) {
+        if (!$this->withinRateLimit($request, 'csv', PublicStatsConstants::RATE_LIMIT_CSV)) {
             return null;
         }
 
@@ -114,11 +114,10 @@ trait CsvExportTrait
             return;
         }
 
-        $issueId = (string) $request->getUserVar('issueId');
         $params = implode('_', [
             InputValidator::validateYear($request->getUserVar('year')) ?? 'all',
             $this->csvLimit($request),
-            ctype_digit($issueId) ? $issueId : 'all',
+            $this->getIssueId($request) ?? 'all',
             substr(md5(implode(',', $enabledSubsections)), 0, 8),
         ]);
 
@@ -296,7 +295,7 @@ trait CsvExportTrait
 
     public function exportLanguages(array $args, PKPRequest $request): void
     {
-        $issueId = InputValidator::validatePositiveInt($request->getUserVar('issueId'), 0, 0, PHP_INT_MAX) ?: null;
+        $issueId = $this->getIssueId($request);
         $this->runExport(
             $request,
             fn(int $ctx) => $this->csvExporter->languages($ctx, $issueId),

@@ -207,6 +207,15 @@ class LanguageStatsService
      * @param int $contextId
      * @return array [['id' => 5, 'label' => 'Vol. 12 No. 2 (2024)'], ...]
      */
+    public function isPublishedIssue(int $contextId, int $issueId): bool
+    {
+        return DB::table('issues')
+            ->where('issue_id', $issueId)
+            ->where('journal_id', $contextId)
+            ->where('published', 1)
+            ->exists();
+    }
+
     public function getPublishedIssues(int $contextId): array
     {
         $rows = DB::table('issues')

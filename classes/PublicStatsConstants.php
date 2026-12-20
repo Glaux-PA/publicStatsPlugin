@@ -35,6 +35,10 @@ class PublicStatsConstants
 
     public const CSV_LIMIT_MAX = 500;
 
+    public const RATE_LIMIT_JSON = 300;
+
+    public const RATE_LIMIT_CSV = 10;
+
     /** Cache TTL for OpenAlex aggregates (7 days). */
     public const CACHE_TTL_EXTERNAL = 604800;
 

@@ -67,28 +67,6 @@ class InputValidator
     }
 
     /**
-     * @return int Value clamped to [$min, $max], or $default when input is absent/invalid.
-     */
-    public static function validatePositiveInt(
-        string|int|null $value,
-        int $default = 1,
-        int $min = 1,
-        int $max = 1000
-    ): int {
-        if ($value === null || $value === '') {
-            return $default;
-        }
-
-        if (is_string($value) && !ctype_digit($value)) {
-            return $default;
-        }
-
-        $intValue = (int)$value;
-
-        return max($min, min($max, $intValue));
-    }
-
-    /**
      * Validates the structured author keys produced by AuthorStatsService::createAuthorKey().
      * Accepted shapes:
      *   orcid:0000-0002-1234-5678
