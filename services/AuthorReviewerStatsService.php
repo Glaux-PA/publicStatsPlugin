@@ -21,7 +21,9 @@ namespace APP\plugins\generic\publicStats\services;
 use PKP\submission\PKPSubmission;
 use APP\core\Application;
 use APP\facades\Repo;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use PKP\facades\Locale;
 use Sokil\IsoCodes\IsoCodesFactory;
 
 class AuthorReviewerStatsService
@@ -32,25 +34,107 @@ class AuthorReviewerStatsService
 
     public function getAuthorsByCountry(int $contextId): ?array
     {
-        $countryStats = [];
+        $countryStats = DB::table('author_settings as aset')
+            ->join('authors as a', 'a.author_id', '=', 'aset.author_id')
+            ->join('submissions as s', 's.current_publication_id', '=', 'a.publication_id')
+            ->where('s.context_id', $contextId)
+            ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+            ->where('aset.setting_name', 'country')
+            ->where('aset.setting_value', '<>', '')
+            ->groupBy('aset.setting_value')
+            ->select('aset.setting_value as country', DB::raw('COUNT(*) as total'))
+            ->pluck('total', 'country')
+            ->map(fn($total) => (int) $total)
+            ->all();
 
-        $authors = $this->getPublishedAuthors($contextId);
+        return empty($countryStats)
+            ? null
+            : $this->formatCountryData($countryStats);
+    }
 
-        foreach ($authors as $author) {
-            $country = $author->getCountry();
-            if (empty($country)) {
-                continue;
-            }
+    private function reviewerIds(int $contextId): Builder
+    {
+        return DB::table('review_assignments as ra')
+            ->join('submissions as s', 's.submission_id', '=', 'ra.submission_id')
+            ->where('s.context_id', $contextId)
+            ->whereIn('s.status', [PKPSubmission::STATUS_PUBLISHED, PKPSubmission::STATUS_QUEUED])
+            ->where('ra.declined', '<>', 1)
+            ->where('ra.cancelled', '<>', 1)
+            ->select('ra.reviewer_id');
+    }
 
-            if (!isset($countryStats[$country])) {
-                $countryStats[$country] = 0;
-            }
-            $countryStats[$country]++;
+    public function getReviewersByCountry(int $contextId): ?array
+    {
+        $countryStats = DB::table('users as u')
+            ->whereIn('u.user_id', $this->reviewerIds($contextId))
+            ->where('u.disabled', 0)
+            ->whereNotNull('u.country')
+            ->where('u.country', '<>', '')
+            ->groupBy('u.country')
+            ->select('u.country', DB::raw('COUNT(*) as total'))
+            ->pluck('total', 'country')
+            ->map(fn($total) => (int) $total)
+            ->all();
+
+        return empty($countryStats)
+            ? null
+            : $this->formatCountryData($countryStats);
+    }
+
+    public function getReviewersByInstitution(int $contextId): ?array
+    {
+        $rows = DB::table('user_settings as us')
+            ->join('users as u', 'u.user_id', '=', 'us.user_id')
+            ->whereIn('us.user_id', $this->reviewerIds($contextId))
+            ->where('u.disabled', 0)
+            ->where('us.setting_name', 'affiliation')
+            ->orderBy('us.user_id')
+            ->get(['us.user_id', 'us.locale', 'us.setting_value']);
+
+        $affiliationsByUser = [];
+        foreach ($rows as $row) {
+            $affiliationsByUser[(int) $row->user_id][$row->locale] = $row->setting_value;
         }
 
-        return empty($countryStats) 
-            ? null 
-            : $this->formatCountryData($countryStats);
+        $institutionStats = [];
+        foreach ($affiliationsByUser as $affiliations) {
+            $affiliation = $this->pickLocalized($affiliations);
+            if (empty($affiliation)) {
+                continue;
+            }
+            $institutionStats[$affiliation] = ($institutionStats[$affiliation] ?? 0) + 1;
+        }
+
+        if (empty($institutionStats)) {
+            return null;
+        }
+
+        arsort($institutionStats);
+
+        return $this->formatInstitutionData($institutionStats);
+    }
+
+    private function pickLocalized(array $valuesByLocale): ?string
+    {
+        $request = Application::get()->getRequest();
+        $locales = array_filter(array_unique([
+            Locale::getLocale(),
+            $request?->getContext()?->getPrimaryLocale(),
+            $request?->getSite()?->getPrimaryLocale(),
+        ]));
+
+        foreach ($locales as $locale) {
+            if (!empty($valuesByLocale[$locale])) {
+                return $valuesByLocale[$locale];
+            }
+        }
+        foreach ($valuesByLocale as $value) {
+            if (!empty($value)) {
+                return $value;
+            }
+        }
+
+        return null;
     }
 
     public function getAuthorsByInstitution(int $contextId): ?array
@@ -93,122 +177,6 @@ class AuthorReviewerStatsService
             ->getCollector()
             ->filterByPublicationIds($publicationIds)
             ->getMany();
-    }
-
-    /**
-     * Distinct reviewer IDs for a list of submissions.
-     *
-     * @param int[] $submissionIds
-     * @return int[]
-     */
-    private function getReviewerIdsForSubmissions(array $submissionIds): array
-    {
-        if (empty($submissionIds)) {
-            return [];
-        }
-
-        // Mirror ReviewAssignmentDAO: skip declined/cancelled so invitees aren't counted.
-        return DB::table('review_assignments')
-            ->whereIn('submission_id', $submissionIds)
-            ->where('declined', '<>', 1)
-            ->where('cancelled', '<>', 1)
-            ->distinct()
-            ->pluck('reviewer_id')
-            ->map(fn($id) => (int) $id)
-            ->all();
-    }
-
-    public function getReviewersByCountry(int $contextId): ?array
-    {
-        $submissions = Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([
-                PKPSubmission::STATUS_PUBLISHED,
-                PKPSubmission::STATUS_QUEUED
-            ])
-            ->getMany();
-
-        $submissionIds = [];
-        foreach ($submissions as $submission) {
-            $submissionIds[] = $submission->getId();
-        }
-
-        $reviewerIds = $this->getReviewerIdsForSubmissions($submissionIds);
-        if (empty($reviewerIds)) {
-            return null;
-        }
-        
-        $reviewers = Repo::user()
-            ->getCollector()
-            ->filterByUserIds($reviewerIds)
-            ->getMany();
-        
-        $countryStats = [];
-        foreach ($reviewers as $reviewer) {
-            $country = $reviewer->getCountry();
-            
-            if (empty($country)) {
-                continue;
-            }
-            
-            if (!isset($countryStats[$country])) {
-                $countryStats[$country] = 0;
-            }
-            $countryStats[$country]++;
-        }
-
-        return empty($countryStats) 
-            ? null 
-            : $this->formatCountryData($countryStats);
-    }
-    public function getReviewersByInstitution(int $contextId): ?array
-    {
-        $submissions = Repo::submission()
-            ->getCollector()
-            ->filterByContextIds([$contextId])
-            ->filterByStatus([
-                PKPSubmission::STATUS_PUBLISHED,
-                PKPSubmission::STATUS_QUEUED
-            ])
-            ->getMany();
-
-        $submissionIds = [];
-        foreach ($submissions as $submission) {
-            $submissionIds[] = $submission->getId();
-        }
-
-        $reviewerIds = $this->getReviewerIdsForSubmissions($submissionIds);
-        if (empty($reviewerIds)) {
-            return null;
-        }
-        
-        $reviewers = Repo::user()
-            ->getCollector()
-            ->filterByUserIds($reviewerIds)
-            ->getMany();
-        
-        $institutionStats = [];
-        foreach ($reviewers as $reviewer) {
-            $affiliation = $reviewer->getLocalizedAffiliation();
-            
-            if (empty($affiliation)) {
-                continue;
-            }
-            
-            if (!isset($institutionStats[$affiliation])) {
-                $institutionStats[$affiliation] = 0;
-            }
-            $institutionStats[$affiliation]++;
-        }
-
-        if (empty($institutionStats)) {
-            return null;
-        }
-
-        arsort($institutionStats);
-
-        return $this->formatInstitutionData($institutionStats);
     }
 
     /**
@@ -298,7 +266,7 @@ class AuthorReviewerStatsService
             ];
         }
         
-        usort($formattedData, fn($a, $b) => $b['total_count'] - $a['total_count']);
+        usort($formattedData, fn($a, $b) => [$b['total_count'], $a['country_name']] <=> [$a['total_count'], $b['country_name']]);
 
         return $formattedData;
     }

@@ -32,12 +32,18 @@ trait CachesOnce
                 $value = $compute();
                 if ($shouldCache === null || $shouldCache($value)) {
                     Cache::put($key, $value, $ttl);
+                    Cache::put($key . '_stale', $value, $ttl * PublicStatsConstants::CACHE_STALE_FACTOR);
                 }
             } finally {
                 Cache::forget($lockKey);
             }
 
             return $value;
+        }
+
+        $stale = Cache::get($key . '_stale');
+        if ($stale !== null) {
+            return $stale;
         }
 
         for ($i = 0; $i < PublicStatsConstants::CACHE_LOCK_WAIT_TRIES; $i++) {
