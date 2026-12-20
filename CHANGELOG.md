@@ -16,7 +16,8 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - Far fewer database queries in the issue, section, editorial, author and reviewer statistics. CSV exports are cached.
 - The language export no longer picks the wrong issue when its id is over 1000.
 - OpenAlex data is computed in smaller chunks, so visitors wait less when OJS runs the jobs inside web requests. After a failure the plugin keeps the last good data and waits 30 minutes before trying again.
-- Requests to OpenAlex only ask for the fields that are used.
+- Articles are looked up in OpenAlex in batches instead of one by one, and requests only ask for the fields that are used.
+- The Impact sections refresh on their own while the data is being computed.
 - Settings: the OpenAlex API key can be replaced or removed, invalid values show an error, and the impact data can be recalculated.
 - The README explains that the plugin folder must be named publicStats.
 
@@ -53,7 +54,8 @@ For OJS 3.4. Branch stable-3_4_0.
 - Far fewer database queries in the issue, section, editorial, author and reviewer statistics. CSV exports are cached.
 - The language export no longer picks the wrong issue when its id is over 1000.
 - OpenAlex data is computed in smaller chunks, so visitors wait less when OJS runs the jobs inside web requests. After a failure the plugin keeps the last good data and waits 30 minutes before trying again.
-- Requests to OpenAlex only ask for the fields that are used.
+- Articles are looked up in OpenAlex in batches instead of one by one, and requests only ask for the fields that are used.
+- The Impact sections refresh on their own while the data is being computed.
 - Settings: the OpenAlex API key can be replaced or removed, invalid values show an error, and the impact data can be recalculated.
 - The README explains that the plugin folder must be named publicStats.
 
