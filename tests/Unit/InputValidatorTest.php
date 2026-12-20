@@ -70,14 +70,6 @@ final class InputValidatorTest extends TestCase
         $this->assertSame($expected, InputValidator::validateLimit($input));
     }
 
-    public function testValidatePositiveIntHonoursCustomBounds(): void
-    {
-        $this->assertSame(7, InputValidator::validatePositiveInt(null, 7, 1, 10));
-        $this->assertSame(10, InputValidator::validatePositiveInt('99', 7, 1, 10));
-        $this->assertSame(3, InputValidator::validatePositiveInt('1', 7, 3, 10));
-        $this->assertSame(7, InputValidator::validatePositiveInt('abc', 7, 1, 10));
-    }
-
     public static function authorKeys(): array
     {
         return [

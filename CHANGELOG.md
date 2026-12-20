@@ -29,6 +29,10 @@ For OJS 3.5. Branches main and stable-3_5_0.
 - Charts and the year list start at the first year with data.
 - Fixed CSV exports being blocked for good after ten downloads.
 - Fixed some CSV exports showing old data or the wrong number of rows.
+- All statistics requests have a limit per minute, not only the CSV exports.
+- The statistics page returns "not found" when all sections are turned off.
+- The reviewer list leaves out disabled users.
+- Improved the handling of titles and links on the page.
 - Updated chartjs-plugin-zoom to 2.2.0.
 - Removed unused code.
 
