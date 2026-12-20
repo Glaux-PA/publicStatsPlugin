@@ -4,14 +4,13 @@
  * Registers window.PublicStats.AuthorStats (per-author dashboard) and
  * window.PublicStats.Impact (citations, OA, thematic profile, citing journals).
  *
- * Depends on window.PublicStatsHelpers (escapeHtml, Utils) and
- * window.PublicStats.API. Template globals: statsData, selectedYear, i18n.
+ * Depends on statistics-helpers.js and window.PublicStats.API.
  */
 (function () {
   "use strict";
 
-  const { escapeHtml, Utils } = window.PublicStatsHelpers;
-  const PS = (window.PublicStats = window.PublicStats || {});
+  const PS = window.PublicStats;
+  const { escapeHtml, Utils, i18n, colors, data: statsData } = PS;
 
   // e.g. "Computing statistics... 50/200" while a chunked job is running.
   function computingText(response) {
@@ -36,17 +35,17 @@
       this.renderSectionsChart(data.sections);
       this.renderArticlesTable(data.articles);
       this.renderCoAuthorsTable(data.coAuthors);
-      document.getElementById("authorInfoCard").style.display = "block";
-      document.getElementById("authorSummarySection").style.display = "block";
-      document.getElementById("authorArticlesSection").style.display = "block";
-      document.getElementById("authorCoAuthorsSection").style.display = "block";
+      document.getElementById("authorInfoCard").hidden = false;
+      document.getElementById("authorSummarySection").hidden = false;
+      document.getElementById("authorArticlesSection").hidden = false;
+      document.getElementById("authorCoAuthorsSection").hidden = false;
     },
 
     showNoData() {
-      document.getElementById("authorInfoCard").style.display = "none";
-      document.getElementById("authorSummarySection").style.display = "none";
-      document.getElementById("authorArticlesSection").style.display = "none";
-      document.getElementById("authorCoAuthorsSection").style.display = "none";
+      document.getElementById("authorInfoCard").hidden = true;
+      document.getElementById("authorSummarySection").hidden = true;
+      document.getElementById("authorArticlesSection").hidden = true;
+      document.getElementById("authorCoAuthorsSection").hidden = true;
     },
 
     renderAuthorInfo(author) {
@@ -120,8 +119,8 @@
             {
               label: i18n.publications || "Publications",
               data: temporal.map((t) => t.count),
-              backgroundColor: "#8b2635",
-              borderColor: "#6b1e2a",
+              backgroundColor: colors.primary,
+              borderColor: colors.dark,
               borderWidth: 1,
             },
           ],
@@ -150,7 +149,7 @@
         return;
       }
 
-      const colors = Utils.generateColors(sections.length);
+      const palette = Utils.generateColors(sections.length);
 
       Utils.createChart(ctx, {
         type: "pie",
@@ -159,7 +158,7 @@
           datasets: [
             {
               data: sections.map((s) => s.count),
-              backgroundColor: colors,
+              backgroundColor: palette,
               borderWidth: 2,
               borderColor: "#fff",
             },
@@ -299,14 +298,14 @@
             {
               label: i18n.citationsReceived || "Citations received",
               data: data.map((d) => d.citations),
-              borderColor: "#8b2635",
-              backgroundColor: "rgba(139, 38, 53, 0.1)",
+              borderColor: colors.primary,
+              backgroundColor: Utils.withAlpha(colors.primary, 0.1),
               borderWidth: 3,
               fill: true,
               tension: 0.4,
               pointRadius: 4,
               pointHoverRadius: 6,
-              pointBackgroundColor: "#8b2635",
+              pointBackgroundColor: colors.primary,
             },
           ],
         },
@@ -449,7 +448,7 @@
 
       const labels = [];
       const values = [];
-      const colors = [];
+      const palette = [];
 
       const typeMap = {
         diamond: { label: i18n.oaDiamond, color: "#00BFC4" },
@@ -467,7 +466,7 @@
           const config = typeMap[type] || { label: type, color: "#666" };
           labels.push(config.label);
           values.push(count);
-          colors.push(config.color);
+          palette.push(config.color);
         }
       });
 
@@ -478,7 +477,7 @@
           datasets: [
             {
               data: values,
-              backgroundColor: colors,
+              backgroundColor: palette,
               borderWidth: 2,
               borderColor: "#fff",
             },
@@ -527,7 +526,7 @@
       const limit = this.thematicChartLimit || topics.length;
 
       const topTopics = topics.slice(0, limit);
-      const colors = Utils.generateColors(topTopics.length);
+      const palette = Utils.generateColors(topTopics.length);
 
       Utils.createChart(canvas, {
         type: "bar",
@@ -539,8 +538,8 @@
             {
               label: i18n.articlesInArea || "Articles",
               data: topTopics.map((t) => t.count),
-              backgroundColor: colors,
-              borderColor: colors.map((c) => c.replace("0.7", "1")),
+              backgroundColor: palette,
+              borderColor: palette.map((c) => c.replace("0.7", "1")),
               borderWidth: 1,
             },
           ],
@@ -572,14 +571,14 @@
       const tbody = document.getElementById("thematicTableBody");
       if (!tbody) return;
 
-      const colors = Utils.generateColors(topics.length);
+      const palette = Utils.generateColors(topics.length);
       tbody.innerHTML = "";
       topics.forEach((topic, index) => {
         const row = tbody.insertRow();
         row.insertCell(0).textContent = index + 1;
 
         const colorCell = row.insertCell(1);
-        colorCell.innerHTML = `<span class="table-color-indicator" style="background-color: ${colors[index]}"></span>`;
+        Utils.renderColorIndicator(colorCell, palette[index]);
 
         row.insertCell(2).textContent = topic.name;
 
@@ -686,7 +685,7 @@
 
       const TOP_JOURNALS = this.journalsChartLimit || data.length;
       const topJournals = data.slice(0, TOP_JOURNALS);
-      const colors = Utils.generateColors(topJournals.length);
+      const palette = Utils.generateColors(topJournals.length);
 
       Utils.createChart(canvas, {
         type: "bar",
@@ -700,8 +699,8 @@
             {
               label: i18n.citationsFromJournal || "Citations",
               data: topJournals.map((journal) => journal.citations),
-              backgroundColor: colors,
-              borderColor: colors.map((c) => c.replace("0.7", "1")),
+              backgroundColor: palette,
+              borderColor: palette.map((c) => c.replace("0.7", "1")),
               borderWidth: 1,
             },
           ],
@@ -736,17 +735,26 @@
       });
     },
 
+    toggleJournalArticles(index) {
+      const detailRow = document.getElementById(`journal-articles-${index}`);
+      const icon = document.querySelector(`#expand-icon-${index} i`);
+
+      detailRow.hidden = !detailRow.hidden;
+      icon.classList.toggle("fa-chevron-right", detailRow.hidden);
+      icon.classList.toggle("fa-chevron-down", !detailRow.hidden);
+    },
+
     renderCitingJournalsTable(data) {
       const tbody = document.getElementById("citingJournalsTableBody");
       if (!tbody) return;
 
-      const colors = Utils.generateColors(data.length);
+      const palette = Utils.generateColors(data.length);
       tbody.innerHTML = "";
 
       data.forEach((journal, index) => {
         const row = tbody.insertRow();
         row.className = "journal-row";
-        row.onclick = () => window.toggleJournalArticles(index);
+        row.addEventListener("click", () => this.toggleJournalArticles(index));
 
         const expandCell = row.insertCell(0);
         expandCell.className = "ps-col-expand";
@@ -758,7 +766,7 @@
 
         const colorCell = row.insertCell(2);
         colorCell.className = "ps-col-color";
-        colorCell.innerHTML = `<span class="table-color-indicator" style="background-color: ${colors[index]}"></span>`;
+        Utils.renderColorIndicator(colorCell, palette[index]);
 
         row.insertCell(3).textContent = journal.name;
 
@@ -779,7 +787,7 @@
 
         const detailRow = tbody.insertRow();
         detailRow.id = `journal-articles-${index}`;
-        detailRow.style.display = "none";
+        detailRow.hidden = true;
         detailRow.className = "journal-articles-row";
 
         const detailCell = detailRow.insertCell(0);

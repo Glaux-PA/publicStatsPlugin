@@ -77,4 +77,39 @@ final class ColorHelperTest extends TestCase
     {
         $this->assertSame('#ff0010', ColorHelper::rgbToHex(300, -20, 16));
     }
+
+    public static function chartColors(): array
+    {
+        return [
+            'default' => ['#8b2635', '#36a2eb'],
+            'green' => ['#2e7d32', '#36a2eb'],
+            'dark blue' => ['#002c5f', '#f39c12'],
+            'light blue' => ['#36a2eb', '#f39c12'],
+            'grey' => ['#555555', '#36a2eb'],
+        ];
+    }
+
+    #[DataProvider('chartColors')]
+    public function testChartColorsStartAtThePrimaryAndGetLighter(string $hex, string $secondary): void
+    {
+        $colors = ColorHelper::calculateChartColors($hex);
+
+        $this->assertSame($hex, $colors['primary']);
+        $this->assertSame($secondary, $colors['secondary']);
+        $this->assertCount(5, $colors['scale']);
+        $this->assertSame($hex, $colors['scale'][0]);
+
+        $brightness = array_map(fn(string $color) => array_sum(ColorHelper::hexToRgb($color)), $colors['scale']);
+        $sorted = $brightness;
+        sort($sorted);
+        $this->assertSame($sorted, $brightness);
+        $this->assertCount(5, array_unique($brightness));
+    }
+
+    public function testVeryLightPrimaryStillGivesFiveDifferentSteps(): void
+    {
+        foreach (['#ffffff', '#ffff99', '#000000'] as $hex) {
+            $this->assertCount(5, array_unique(ColorHelper::calculateChartColors($hex)['scale']), $hex);
+        }
+    }
 }

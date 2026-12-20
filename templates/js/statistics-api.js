@@ -4,17 +4,18 @@
  * Registers window.PublicStats.API (endpoint wrappers) and
  * window.PublicStats.Export (per-section export buttons + global menu).
  *
- * Depends on globals defined in publicStats.tpl: statsData, i18n.
+ * Depends on statistics-helpers.js.
  */
 (function () {
   "use strict";
 
-  const PS = (window.PublicStats = window.PublicStats || {});
+  const PS = window.PublicStats;
+  const { config, i18n, data: statsData } = PS;
 
   const API = {
     baseUrl:
       window.location.origin +
-      new URL(window.publicStatsBaseUrl, window.location.href).pathname,
+      new URL(config.baseUrl, window.location.href).pathname,
 
     // Token bumped by callers to invalidate in-flight fetches; fetchData
     // throws STALE_REQUEST if the token changes mid-request.
@@ -565,13 +566,9 @@
         },
       };
 
-      const enabled = Array.isArray(window.enabledSubsections)
-        ? window.enabledSubsections
-        : null;
-
-      Object.entries(exportMap).forEach(([sectionId, config]) => {
-        if (enabled && !enabled.includes(sectionId)) return;
-        this.addToSection(sectionId, config.type, config.params || {});
+      Object.entries(exportMap).forEach(([sectionId, item]) => {
+        if (!config.enabledSubsections.includes(sectionId)) return;
+        this.addToSection(sectionId, item.type, item.params || {});
       });
     },
 
@@ -626,7 +623,7 @@
                 }">
                     ${i18n.export || "Export"}
                 </button>
-                <div class="export-menu-dropdown" style="display: none;">
+                <div class="export-menu-dropdown">
                     <button data-action="fullReport">${
                       i18n.fullReport || "Full Report"
                     }</button>

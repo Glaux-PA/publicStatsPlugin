@@ -2,14 +2,13 @@
  * Public Statistics - Chart.js renderers.
  *
  * Registers window.PublicStats.Charts. Depends on
- * window.PublicStatsHelpers (Utils, ChartConfig) and the
- * template globals statsData and i18n.
+ * statistics-helpers.js.
  */
 (function () {
   "use strict";
 
-  const { Utils, ChartConfig } = window.PublicStatsHelpers;
-  const PS = (window.PublicStats = window.PublicStats || {});
+  const PS = window.PublicStats;
+  const { Utils, ChartConfig, i18n, colors, data: statsData } = PS;
 
   const Charts = {
     initializeMonthlyChart() {
@@ -30,10 +29,10 @@
               label: i18n.downloads,
               data: statsData.monthlyStats.map((item) => item.downloads.value),
               fill: true,
-              backgroundColor: "rgba(139, 38, 53, 0.1)",
-              borderColor: "rgba(139, 38, 53, 1)",
+              backgroundColor: Utils.withAlpha(colors.primary, 0.1),
+              borderColor: colors.primary,
               borderWidth: 2,
-              pointBackgroundColor: "rgba(139, 38, 53, 1)",
+              pointBackgroundColor: colors.primary,
               pointBorderColor: "#fff",
               pointBorderWidth: 2,
               pointRadius: 4,
@@ -43,10 +42,10 @@
               label: i18n.views,
               data: statsData.monthlyStats.map((item) => item.views.value),
               fill: true,
-              backgroundColor: "rgba(54, 162, 235, 0.1)",
-              borderColor: "rgba(54, 162, 235, 1)",
+              backgroundColor: Utils.withAlpha(colors.secondary, 0.1),
+              borderColor: colors.secondary,
               borderWidth: 2,
-              pointBackgroundColor: "rgba(54, 162, 235, 1)",
+              pointBackgroundColor: colors.secondary,
               pointBorderColor: "#fff",
               pointBorderWidth: 2,
               pointRadius: 4,
@@ -76,10 +75,10 @@
               label: i18n.downloads,
               data: statsData.annualStats.map((item) => item.downloads),
               fill: true,
-              backgroundColor: "rgba(139, 38, 53, 0.1)",
-              borderColor: "rgba(139, 38, 53, 1)",
+              backgroundColor: Utils.withAlpha(colors.primary, 0.1),
+              borderColor: colors.primary,
               borderWidth: 2,
-              pointBackgroundColor: "rgba(139, 38, 53, 1)",
+              pointBackgroundColor: colors.primary,
               pointBorderColor: "#fff",
               pointBorderWidth: 2,
               pointRadius: 4,
@@ -89,10 +88,10 @@
               label: i18n.views,
               data: statsData.annualStats.map((item) => item.views),
               fill: true,
-              backgroundColor: "rgba(54, 162, 235, 0.1)",
-              borderColor: "rgba(54, 162, 235, 1)",
+              backgroundColor: Utils.withAlpha(colors.secondary, 0.1),
+              borderColor: colors.secondary,
               borderWidth: 2,
-              pointBackgroundColor: "rgba(54, 162, 235, 1)",
+              pointBackgroundColor: colors.secondary,
               pointBorderColor: "#fff",
               pointBorderWidth: 2,
               pointRadius: 4,
@@ -281,15 +280,15 @@
             {
               label: i18n.downloads,
               data: data.map((item) => item.downloads),
-              backgroundColor: "rgba(139, 38, 53, 0.8)",
-              borderColor: "rgba(139, 38, 53, 1)",
+              backgroundColor: Utils.withAlpha(colors.primary, 0.8),
+              borderColor: colors.primary,
               borderWidth: 1,
             },
             {
               label: i18n.views,
               data: data.map((item) => item.views),
-              backgroundColor: "rgba(54, 162, 235, 0.8)",
-              borderColor: "rgba(54, 162, 235, 1)",
+              backgroundColor: Utils.withAlpha(colors.secondary, 0.8),
+              borderColor: colors.secondary,
               borderWidth: 1,
             },
           ],
@@ -341,7 +340,7 @@
         return;
       }
 
-      const colors = Utils.generateColors(statsData.sectionStats.length);
+      const palette = Utils.generateColors(statsData.sectionStats.length);
 
       Utils.createChart(ctx, {
         type: "pie",
@@ -350,7 +349,7 @@
           datasets: [
             {
               data: statsData.sectionStats.map((item) => item.total),
-              backgroundColor: colors,
+              backgroundColor: palette,
               borderColor: "#fff",
               borderWidth: 2,
             },
@@ -373,7 +372,7 @@
         return;
       }
 
-      const colors = Utils.generateColors(items.length);
+      const palette = Utils.generateColors(items.length);
 
       Utils.createChart(ctx, {
         type: "pie",
@@ -382,7 +381,7 @@
           datasets: [
             {
               data: items.map((item) => item.count),
-              backgroundColor: colors,
+              backgroundColor: palette,
               borderColor: "#fff",
               borderWidth: 2,
             },
@@ -411,29 +410,16 @@
         return;
       }
 
-      const colors = Utils.generateColors(data.series.length);
-
-      const toBg = (color) => {
-        if (color.startsWith("#") && color.length === 7) {
-          const r = parseInt(color.slice(1, 3), 16);
-          const g = parseInt(color.slice(3, 5), 16);
-          const b = parseInt(color.slice(5, 7), 16);
-          return `rgba(${r}, ${g}, ${b}, 0.1)`;
-        }
-        if (color.startsWith("hsl(")) {
-          return color.replace("hsl(", "hsla(").replace(")", ", 0.1)");
-        }
-        return color;
-      };
+      const palette = Utils.generateColors(data.series.length);
 
       const datasets = data.series.map((series, i) => ({
         label: series.name,
         data: series.data,
         fill: true,
-        backgroundColor: toBg(colors[i]),
-        borderColor: colors[i],
+        backgroundColor: Utils.withAlpha(palette[i], 0.1),
+        borderColor: palette[i],
         borderWidth: 2,
-        pointBackgroundColor: colors[i],
+        pointBackgroundColor: palette[i],
         pointBorderColor: "#fff",
         pointBorderWidth: 2,
         pointRadius: 4,
@@ -483,7 +469,7 @@
         });
       }
 
-      const colors = Utils.generateColors(topInstitutions.length);
+      const palette = Utils.generateColors(topInstitutions.length);
 
       Utils.createChart(ctx, {
         type: "pie",
@@ -492,7 +478,7 @@
           datasets: [
             {
               data: topInstitutions.map((item) => item.total_count),
-              backgroundColor: colors,
+              backgroundColor: palette,
               borderColor: "#fff",
               borderWidth: 2,
             },
@@ -538,7 +524,7 @@
         });
       }
 
-      const colors = Utils.generateColors(topInstitutions.length);
+      const palette = Utils.generateColors(topInstitutions.length);
 
       Utils.createChart(ctx, {
         type: "pie",
@@ -547,7 +533,7 @@
           datasets: [
             {
               data: topInstitutions.map((item) => item.total_count),
-              backgroundColor: colors,
+              backgroundColor: palette,
               borderColor: "#fff",
               borderWidth: 2,
             },
@@ -594,8 +580,8 @@
             {
               label: i18n.rejectionRatePercent || "%",
               data: filtered.map((d) => d.rejectionRate),
-              backgroundColor: "rgba(139, 38, 53, 0.8)",
-              borderColor: "rgba(139, 38, 53, 1)",
+              backgroundColor: Utils.withAlpha(colors.primary, 0.8),
+              borderColor: colors.primary,
               borderWidth: 1,
             },
           ],
@@ -649,14 +635,14 @@
 
       div.innerHTML = `
         <div class="stats-card">
-          <div class="card-body" style="text-align:center; padding: 30px 20px;">
+          <div class="card-body ps-card-summary">
             <div class="ps-stat-value ps-color-primary">${overallRate}%</div>
             <div class="ps-stat-label">${i18n.overallRejectionRate || "Overall rejection rate"}</div>
           </div>
         </div>
         <div class="stats-card">
-          <div class="card-body" style="text-align:center; padding: 30px 20px;">
-            <div class="ps-stat-value ps-color-primary" style="font-size:28px">${peak.label}</div>
+          <div class="card-body ps-card-summary">
+            <div class="ps-stat-value ps-stat-value-medium ps-color-primary">${peak.label}</div>
             <div class="ps-stat-label">${i18n.peakRejectionYear || "Peak rejection year"} (${peak.rejectionRate}%)</div>
           </div>
         </div>

@@ -1,10 +1,15 @@
 /**
  * Public Statistics - Shared helpers (escapeHtml, Utils, ChartInstances,
- * ChartConfig, YEAR_FILTERABLE_SECTIONS). Attached to window.PublicStatsHelpers.
- * Depends on the i18n global defined in publicStats.tpl.
+ * ChartConfig, YEAR_FILTERABLE_SECTIONS). Creates window.PublicStats from the
+ * JSON configuration block in publicStats.tpl, so it has to load first.
  */
 (function () {
   "use strict";
+
+  const config = JSON.parse(
+    document.getElementById("publicStatsConfig").textContent,
+  );
+  const { i18n, colors } = config;
 
   function escapeHtml(text) {
     const div = document.createElement("div");
@@ -72,12 +77,12 @@
       const chart = Chart.getChart(canvas);
       if (chart) chart.destroy();
       canvas.parentElement.querySelector(".ps-chart-message")?.remove();
-      canvas.style.display = "";
+      canvas.hidden = false;
     },
 
     showChartMessage(canvas, html) {
       this.clearChart(canvas);
-      canvas.style.display = "none";
+      canvas.hidden = true;
       const message = document.createElement("div");
       message.className = "ps-chart-message";
       message.innerHTML = html;
@@ -143,9 +148,32 @@
       });
     },
 
+    withAlpha(color, alpha) {
+      if (color.startsWith("hsl(")) {
+        return color.replace("hsl(", "hsla(").replace(")", `, ${alpha})`);
+      }
+      const [r, g, b] = this.hexToRgb(color);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    },
+
+    hexToRgb(hex) {
+      return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    },
+
+    isSimilarColor(a, b) {
+      const [x, y] = [this.hexToRgb(a), this.hexToRgb(b)];
+      return Math.hypot(...x.map((value, i) => value - y[i])) < 60;
+    },
+
+    renderColorIndicator(cell, color) {
+      const indicator = document.createElement("span");
+      indicator.className = "table-color-indicator";
+      indicator.style.backgroundColor = color;
+      cell.replaceChildren(indicator);
+    },
+
     generateColors(count) {
-      const base = [
-        "#8b2635",
+      const palette = [
         "#36a2eb",
         "#ff6b6b",
         "#4ecdc4",
@@ -160,14 +188,20 @@
         "#54a0ff",
         "#00d2d3",
       ];
+      const base = [
+        colors.primary,
+        ...palette.filter(
+          (color) => !this.isSimilarColor(color, colors.primary),
+        ),
+      ];
       if (count <= base.length) return base.slice(0, count);
 
-      const colors = [...base];
+      const result = [...base];
       const step = 360 / (count - base.length);
       for (let i = base.length; i < count; i++) {
-        colors.push(`hsl(${(step * (i - base.length)) % 360}, 70%, 60%)`);
+        result.push(`hsl(${(step * (i - base.length)) % 360}, 70%, 60%)`);
       }
-      return colors;
+      return result;
     },
 
     loadingId: 0,
@@ -175,11 +209,11 @@
     startLoading() {
       const id = ++this.loadingId;
       const indicator = document.getElementById("loadingIndicator");
-      if (indicator) indicator.style.display = "flex";
+      if (indicator) indicator.hidden = false;
 
       return () => {
         if (id === this.loadingId && indicator) {
-          indicator.style.display = "none";
+          indicator.hidden = true;
         }
       };
     },
@@ -208,8 +242,8 @@
               pinch: { enabled: true },
               drag: {
                 enabled: true,
-                backgroundColor: "rgba(139, 38, 53, 0.1)",
-                borderColor: "#8b2635",
+                backgroundColor: Utils.withAlpha(colors.primary, 0.1),
+                borderColor: colors.primary,
                 borderWidth: 1,
               },
               mode: "x",
@@ -261,7 +295,12 @@
     },
   };
 
-  window.PublicStatsHelpers = {
+  window.PublicStats = {
+    config,
+    i18n,
+    colors,
+    data: {},
+    state: { year: config.selectedYear, author: null },
     escapeHtml,
     YEAR_FILTERABLE_SECTIONS,
     ChartInstances,

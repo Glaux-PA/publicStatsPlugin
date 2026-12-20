@@ -19,6 +19,12 @@ namespace APP\plugins\generic\publicStats\classes;
 
 class PublicStatsConstants
 {
+    public const DEFAULT_MAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+    public const DEFAULT_MAP_TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+
+    public const MAP_TILE_URL_PATTERN = '~^(?=.*\{z\})(?=.*\{x\})(?=.*\{y\})https?://(?:[^\s{}"\'<>\\\\]|\{[szxyr]\})+$~';
+
     /** Lower bound for year-based filters and selectors. */
     public const MIN_YEAR = 2010;
 
