@@ -10,6 +10,8 @@
     document.getElementById("publicStatsConfig").textContent,
   );
   const { i18n, colors } = config;
+  const locale = document.documentElement.lang || undefined;
+  Chart.defaults.locale = locale;
 
   function escapeHtml(text) {
     const div = document.createElement("div");
@@ -55,13 +57,9 @@
                         <line x1="12" y1="8" x2="12" y2="12"></line>
                         <line x1="12" y1="16" x2="12.01" y2="16"></line>
                     </svg>
-                    <p class="ps-empty-state-title">${
-                      i18n.noDataAvailable || "No data available"
-                    }</p>
+                    <p class="ps-empty-state-title">${i18n.noDataAvailable}</p>
                     <p class="ps-empty-state-desc">${
-                      message ||
-                      i18n.noDataMessage ||
-                      "No data available for the selected period"
+                      message || i18n.noDataMessage
                     }</p>
                 </div>
             `;
@@ -139,7 +137,7 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "ps-text-btn ps-show-all";
-        button.textContent = `${i18n.showAll} (${(rows.length / perItem).toLocaleString()})`;
+        button.textContent = `${i18n.showAll} (${(rows.length / perItem).toLocaleString(locale)})`;
         button.addEventListener("click", () => {
           rows.forEach((row) => row.classList.remove("ps-row-hidden"));
           button.remove();
@@ -286,7 +284,7 @@
                   total > 0 ? ((value / total) * 100).toFixed(1) : 0;
                 return `${
                   context.label
-                }: ${value.toLocaleString()} (${percentage}%)`;
+                }: ${value.toLocaleString(locale)} (${percentage}%)`;
               },
             },
           },
@@ -297,6 +295,7 @@
 
   window.PublicStats = {
     config,
+    locale,
     i18n,
     colors,
     data: {},

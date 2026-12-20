@@ -887,15 +887,6 @@ msgstr "Téléchargements et consultations annuels depuis la création de la rev
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
 msgstr "Suivi annuel des soumissions. Reçues par date de soumission, refusées par date de décision, publiées par date de publication."
 
-msgid "plugins.publicStats.page.description"
-msgstr "Consultez les statistiques publiques et les indicateurs d'utilisation de la revue."
-
-msgid "plugins.publicStats.page.title"
-msgstr "Statistiques de la revue"
-
-msgid "plugins.publicStats.title.key"
-msgstr "Statistiques publiques"
-
 msgid "plugins.generic.publicStats.languageDistribution"
 msgstr "Répartition par langue"
 

@@ -307,7 +307,7 @@
                 label: function (context) {
                   return `${
                     context.dataset.label
-                  }: ${context.parsed.x.toLocaleString()}`;
+                  }: ${context.parsed.x.toLocaleString(PS.locale)}`;
                 },
               },
             },
@@ -464,7 +464,7 @@
 
       if (othersCount > 0) {
         topInstitutions.push({
-          institution: i18n.otherInstitutions || "Otras instituciones",
+          institution: i18n.otherInstitutions,
           total_count: othersCount,
         });
       }
@@ -519,7 +519,7 @@
 
       if (othersCount > 0) {
         topInstitutions.push({
-          institution: i18n.otherInstitutions || "Otras instituciones",
+          institution: i18n.otherInstitutions,
           total_count: othersCount,
         });
       }
@@ -578,7 +578,7 @@
           labels: filtered.map((d) => d.label),
           datasets: [
             {
-              label: i18n.rejectionRatePercent || "%",
+              label: i18n.rejectionRatePercent,
               data: filtered.map((d) => d.rejectionRate),
               backgroundColor: Utils.withAlpha(colors.primary, 0.8),
               borderColor: colors.primary,
@@ -616,7 +616,7 @@
 
       const data = statsData.editorialStatsAnnual;
       if (!data || data.length === 0) {
-        div.innerHTML = `<div class="ps-grid-span-2 ps-empty-message"><p>${i18n.noEditorialAnnualData || ""}</p></div>`;
+        div.innerHTML = `<div class="ps-grid-span-2 ps-empty-message"><p>${i18n.noEditorialAnnualData}</p></div>`;
         return;
       }
 
@@ -637,13 +637,13 @@
         <div class="stats-card">
           <div class="card-body ps-card-summary">
             <div class="ps-stat-value ps-color-primary">${overallRate}%</div>
-            <div class="ps-stat-label">${i18n.overallRejectionRate || "Overall rejection rate"}</div>
+            <div class="ps-stat-label">${i18n.overallRejectionRate}</div>
           </div>
         </div>
         <div class="stats-card">
           <div class="card-body ps-card-summary">
             <div class="ps-stat-value ps-stat-value-medium ps-color-primary">${peak.label}</div>
-            <div class="ps-stat-label">${i18n.peakRejectionYear || "Peak rejection year"} (${peak.rejectionRate}%)</div>
+            <div class="ps-stat-label">${i18n.peakRejectionYear} (${peak.rejectionRate}%)</div>
           </div>
         </div>
       `;
@@ -655,7 +655,7 @@
 
       const data = statsData.editorialStatsAnnual;
       if (!data || data.length === 0) {
-        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${i18n.noEditorialAnnualData || ""}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="4" class="ps-empty-message">${i18n.noEditorialAnnualData}</td></tr>`;
         return;
       }
 
@@ -664,8 +664,8 @@
         if (d.received === 0) return;
         const row = body.insertRow();
         row.insertCell(0).textContent = d.label;
-        row.insertCell(1).textContent = d.received.toLocaleString();
-        row.insertCell(2).textContent = d.declined.toLocaleString();
+        row.insertCell(1).textContent = d.received.toLocaleString(PS.locale);
+        row.insertCell(2).textContent = d.declined.toLocaleString(PS.locale);
         const rateCell = row.insertCell(3);
         rateCell.textContent = d.rejectionRate + "%";
         rateCell.style.setProperty("font-weight", "600", "important");

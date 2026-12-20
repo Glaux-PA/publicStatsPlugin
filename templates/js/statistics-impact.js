@@ -54,15 +54,15 @@
 
       let html = `
                 <div class="ps-author-cards-grid">
-                    <div><strong>${i18n.name || "Name"}:</strong> ${escapeHtml(author.fullName || "")}</div>
+                    <div><strong>${i18n.name}:</strong> ${escapeHtml(author.fullName || "")}</div>
             `;
 
       if (author.affiliation) {
-        html += `<div><strong>${i18n.affiliation || "Affiliation"}:</strong> ${escapeHtml(author.affiliation)}</div>`;
+        html += `<div><strong>${i18n.affiliation}:</strong> ${escapeHtml(author.affiliation)}</div>`;
       }
 
       if (author.country) {
-        html += `<div><strong>${i18n.country || "Country"}:</strong> ${escapeHtml(author.country)}</div>`;
+        html += `<div><strong>${i18n.country}:</strong> ${escapeHtml(author.country)}</div>`;
       }
 
       if (author.orcid) {
@@ -88,10 +88,10 @@
         summary.totalArticles || 0;
       document.getElementById("authorTotalDownloads").textContent = (
         summary.totalDownloads || 0
-      ).toLocaleString();
+      ).toLocaleString(PS.locale);
       document.getElementById("authorTotalViews").textContent = (
         summary.totalViews || 0
-      ).toLocaleString();
+      ).toLocaleString(PS.locale);
       document.getElementById("authorAvgDownloads").textContent = (
         summary.avgDownloadsPerArticle || 0
       ).toFixed(1);
@@ -100,7 +100,7 @@
       ).toFixed(1);
       document.getElementById("authorTotalAccesses").textContent = (
         summary.totalAccesses || 0
-      ).toLocaleString();
+      ).toLocaleString(PS.locale);
     },
 
     renderTemporalChart(temporal) {
@@ -117,7 +117,7 @@
           labels: temporal.map((t) => t.year),
           datasets: [
             {
-              label: i18n.publications || "Publications",
+              label: i18n.publications,
               data: temporal.map((t) => t.count),
               backgroundColor: colors.primary,
               borderColor: colors.dark,
@@ -183,7 +183,7 @@
 
       if (!articles || articles.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="ps-empty-message">
-                    ${i18n.noArticles || "No articles to display"}
+                    ${i18n.noArticles}
                 </td></tr>`;
         return;
       }
@@ -200,9 +200,11 @@
 
         row.insertCell(2).textContent = article.datePublished || "-";
         row.insertCell(3).textContent = article.section || "-";
-        row.insertCell(4).textContent = article.downloads.toLocaleString();
-        row.insertCell(5).textContent = article.views.toLocaleString();
-        row.insertCell(6).textContent = article.total.toLocaleString();
+        row.insertCell(4).textContent = article.downloads.toLocaleString(
+          PS.locale,
+        );
+        row.insertCell(5).textContent = article.views.toLocaleString(PS.locale);
+        row.insertCell(6).textContent = article.total.toLocaleString(PS.locale);
       });
     },
 
@@ -212,7 +214,7 @@
 
       if (!coAuthors || coAuthors.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" class="ps-empty-message">
-                    ${i18n.noCoAuthors || "No co-authors to display"}
+                    ${i18n.noCoAuthors}
                 </td></tr>`;
         return;
       }
@@ -260,7 +262,9 @@
         row.insertCell(3).textContent = article.year || "-";
 
         const citCell = row.insertCell(4);
-        citCell.textContent = (article.citations || 0).toLocaleString();
+        citCell.textContent = (article.citations || 0).toLocaleString(
+          PS.locale,
+        );
         citCell.className =
           "ps-cell-bold-right " +
           (article.citations > 50
@@ -296,7 +300,7 @@
           labels: data.map((d) => d.year),
           datasets: [
             {
-              label: i18n.citationsReceived || "Citations received",
+              label: i18n.citationsReceived,
               data: data.map((d) => d.citations),
               borderColor: colors.primary,
               backgroundColor: Utils.withAlpha(colors.primary, 0.1),
@@ -353,15 +357,14 @@
         const citationsHeader = table.querySelector("thead tr th:last-child");
         if (citationsHeader) {
           citationsHeader.textContent = year
-            ? (i18n.citationsReceivedInYear || "Citations received in ") +
-              year
-            : i18n.externalCitations || "External Citations";
+            ? i18n.citationsReceivedInYear + year
+            : i18n.externalCitations;
         }
       }
 
       const title = document.getElementById("citedArticlesCardTitle");
       if (title) {
-        const base = i18n.topCitedArticles || "Top cited articles";
+        const base = i18n.topCitedArticles;
         title.textContent = year ? `${base} (${year})` : base;
       }
 
@@ -388,7 +391,9 @@
         row.insertCell(3).textContent = article.year || "-";
 
         const citCell = row.insertCell(4);
-        citCell.textContent = (article.citations || 0).toLocaleString();
+        citCell.textContent = (article.citations || 0).toLocaleString(
+          PS.locale,
+        );
         citCell.className =
           "ps-cell-bold-right " +
           (article.citations > 50
@@ -432,11 +437,11 @@
                 <div class="metric-label">${i18n.oaPercentage}</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ps-color-primary">${data.open_access.toLocaleString()}</div>
+                <div class="metric-value ps-color-primary">${data.open_access.toLocaleString(PS.locale)}</div>
                 <div class="metric-label">${i18n.openAccess}</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ps-color-muted">${data.total.toLocaleString()}</div>
+                <div class="metric-value ps-color-muted">${data.total.toLocaleString(PS.locale)}</div>
                 <div class="metric-label">${i18n.articlesAnalyzed}</div>
             </div>
         `;
@@ -536,7 +541,7 @@
           ),
           datasets: [
             {
-              label: i18n.articlesInArea || "Articles",
+              label: i18n.articlesInArea,
               data: topTopics.map((t) => t.count),
               backgroundColor: palette,
               borderColor: palette.map((c) => c.replace("0.7", "1")),
@@ -583,7 +588,7 @@
         row.insertCell(2).textContent = topic.name;
 
         const countCell = row.insertCell(3);
-        countCell.textContent = topic.count.toLocaleString();
+        countCell.textContent = topic.count.toLocaleString(PS.locale);
         countCell.className = "ps-cell-bold-right";
       });
     },
@@ -623,9 +628,7 @@
       const select = document.getElementById("citingJournalsYearFilter");
       if (!select) return;
 
-      select.innerHTML = `<option value="all">${
-        i18n.allTime || "Todo el tiempo"
-      }</option>`;
+      select.innerHTML = `<option value="all">${i18n.allTime}</option>`;
 
       this.citingJournalsAvailableYears.forEach((year) => {
         const option = document.createElement("option");
@@ -697,7 +700,7 @@
           ),
           datasets: [
             {
-              label: i18n.citationsFromJournal || "Citations",
+              label: i18n.citationsFromJournal,
               data: topJournals.map((journal) => journal.citations),
               backgroundColor: palette,
               borderColor: palette.map((c) => c.replace("0.7", "1")),
@@ -714,7 +717,7 @@
             tooltip: {
               callbacks: {
                 label: function (context) {
-                  return `${context.parsed.x} ${i18n.citations || "citations"}`;
+                  return `${context.parsed.x} ${i18n.citations}`;
                 },
               },
             },
@@ -776,7 +779,7 @@
 
         const citCell = row.insertCell(5);
         citCell.className = "ps-col-citations ps-cell-bold-right";
-        citCell.textContent = journal.citations.toLocaleString();
+        citCell.textContent = journal.citations.toLocaleString(PS.locale);
         citCell.classList.add(
           journal.citations > 50
             ? "ps-color-success"
@@ -798,10 +801,7 @@
           let articlesHtml = `
             <div class="ps-articles-detail">
               <div class="ps-articles-detail-title">
-                ${
-                  i18n.citedArticlesFromJournal ||
-                  "Artículos citados por esta revista"
-                }:
+                ${i18n.citedArticlesFromJournal}:
               </div>
               <table class="ps-articles-table">
                 <colgroup>
@@ -814,14 +814,10 @@
                 <thead>
                   <tr>
                     <th class="ps-col-center">#</th>
-                    <th>${i18n.articleTitle || "Título"}</th>
-                    <th class="ps-col-authors">${i18n.authors || "Autores"}</th>
-                    <th class="ps-col-center ps-col-year">${
-                      i18n.year || "Año"
-                    }</th>
-                    <th class="ps-col-center">${
-                      i18n.timesCited || "Veces citado"
-                    }</th>
+                    <th>${i18n.articleTitle}</th>
+                    <th class="ps-col-authors">${i18n.authors}</th>
+                    <th class="ps-col-center ps-col-year">${i18n.year}</th>
+                    <th class="ps-col-center">${i18n.timesCited}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -852,7 +848,7 @@
           detailCell.innerHTML = articlesHtml;
         } else {
           detailCell.innerHTML = `<div class="ps-articles-detail ps-color-muted">${
-            i18n.noArticlesData || "No hay datos de artículos"
+            i18n.noArticlesData
           }</div>`;
         }
       });

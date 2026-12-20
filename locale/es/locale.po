@@ -909,16 +909,7 @@ msgstr "Descargas y vistas anuales desde el inicio de la revista"
 msgid "plugins.generic.publicStats.yearlySubmissionsTracking"
 msgstr "Seguimiento anual de envíos. Recibidos por fecha de envío, rechazados por fecha de decisión y publicados por fecha de publicación."
 
-msgid "plugins.publicStats.page.description"
-msgstr "Consulte las estadísticas públicas y métricas de uso de la revista."
-
-msgid "plugins.publicStats.page.title"
-msgstr "Estadísticas de la revista"
-
 # Page titles
-msgid "plugins.publicStats.title.key"
-msgstr "Estadísticas públicas"
-
 # ============================================================
 # LANGUAGE DISTRIBUTION
 # ============================================================
