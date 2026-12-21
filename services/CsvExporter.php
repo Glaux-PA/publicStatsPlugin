@@ -260,7 +260,7 @@ class CsvExporter
     public function authorsByInstitution(int $contextId): array
     {
         return $this->institutionCountCsv(
-            $this->authorReviewerService->getAuthorsByInstitution($contextId),
+            $this->authorReviewerService->getAuthorsByInstitution($contextId) ?? [],
             'authors_by_institution',
             'Authors Count'
         );
@@ -278,7 +278,7 @@ class CsvExporter
     public function reviewersByInstitution(int $contextId): array
     {
         return $this->institutionCountCsv(
-            $this->authorReviewerService->getReviewersByInstitution($contextId),
+            $this->authorReviewerService->getReviewersByInstitution($contextId) ?? [],
             'reviewers_by_institution',
             'Reviewers Count'
         );

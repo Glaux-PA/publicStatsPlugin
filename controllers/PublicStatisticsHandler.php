@@ -173,6 +173,7 @@ class PublicStatisticsHandler extends Handler
         Cache::put($key, $count, 60);
 
         if ($count > $max) {
+            header('Retry-After: ' . (60 - time() % 60));
             $this->outputError('Too many requests. Please try again later.', 429);
 
             return false;
