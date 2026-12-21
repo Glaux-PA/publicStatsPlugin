@@ -28,6 +28,7 @@ use APP\core\Application;
 use APP\template\TemplateManager;
 use APP\plugins\generic\publicStats\classes\ColorHelper;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
+use APP\plugins\generic\publicStats\services\EnrichedStatsService;
 use APP\plugins\generic\publicStats\services\OpenAlexService;
 
 class PublicStatsSettingsForm extends Form
@@ -95,6 +96,7 @@ class PublicStatsSettingsForm extends Form
 
         if ($this->getData('recalculateImpact')) {
             OpenAlexService::resetAggregates($contextId);
+            app(EnrichedStatsService::class)->forgetWorks($contextId);
         }
 
         $primaryColor = $this->getData('primaryColor');

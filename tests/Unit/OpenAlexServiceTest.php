@@ -370,4 +370,20 @@ final class OpenAlexServiceTest extends TestCase
         $this->assertCount(1, $requests);
         $this->assertSame('cites:W2', self::query($requests[0])['filter']);
     }
+
+    public function testForgottenWorksAreFetchedAgain(): void
+    {
+        Http::fake(fn(Request $request) => Http::response(
+            str_contains($request->url(), '/works/doi:') ? self::WORK : self::citingPage(3, 1)
+        ));
+        $service = new OpenAlexService('', 'key');
+        $service->getWorkByDOI('10.1234/found');
+        $service->getCitingWorks(self::WORK['id']);
+
+        $service->forgetWorks(['10.1234/found']);
+        $service->getWorkByDOI('10.1234/found');
+        $service->getCitingWorks(self::WORK['id']);
+
+        $this->assertCount(4, $this->recorded());
+    }
 }
