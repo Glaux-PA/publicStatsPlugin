@@ -44,6 +44,16 @@ final class ConsistencyTest extends TestCase
         return array_keys(self::translations(self::pluginPath('locale/en/locale.po')));
     }
 
+    private static function pageTemplates(): array
+    {
+        return array_merge([self::pluginPath('templates/publicStats.tpl')], glob(self::pluginPath('templates/sections/*.tpl')));
+    }
+
+    private static function pageTemplate(): string
+    {
+        return implode("\n", array_map('file_get_contents', self::pageTemplates()));
+    }
+
     public static function localeFiles(): array
     {
         $files = [];
@@ -78,7 +88,7 @@ final class ConsistencyTest extends TestCase
     public function testEveryKeyUsedByThePluginIsTranslated(): void
     {
         $used = [];
-        $sources = glob(self::pluginPath('templates/*.tpl'));
+        $sources = array_merge(glob(self::pluginPath('templates/*.tpl')), glob(self::pluginPath('templates/sections/*.tpl')));
         foreach (['', 'classes', 'controllers', 'controllers/traits', 'services', 'helpers', 'jobs'] as $directory) {
             $sources = array_merge($sources, glob(self::pluginPath(trim($directory . '/*.php', '/'))));
         }
@@ -103,11 +113,24 @@ final class ConsistencyTest extends TestCase
 
     public function testEverySubsectionHasAContentSectionInTheTemplate(): void
     {
-        $template = (string) file_get_contents(self::pluginPath('templates/publicStats.tpl'));
+        $template = self::pageTemplate();
         $ids = array_merge(...array_values(array_map('array_keys', PublicStatsConstants::SUBSECTIONS)));
 
         $missing = array_values(array_filter($ids, fn(string $id) => !str_contains($template, 'id="' . $id . '"')));
         $this->assertSame([], $missing);
+    }
+
+    public function testEveryIncludedSectionTemplateExists(): void
+    {
+        preg_match_all('/\$sectionTemplates\.(\w+)/', (string) file_get_contents(self::pluginPath('templates/publicStats.tpl')), $included);
+        preg_match("/foreach \(\[([^\]]+)\] as \\\$name\)/", (string) file_get_contents(self::pluginPath('controllers/PublicStatisticsHandler.php')), $assigned);
+        $assigned = array_map(fn(string $name) => trim($name, " '"), explode(',', $assigned[1] ?? ''));
+
+        $this->assertNotEmpty($included[1]);
+        $this->assertSame($assigned, $included[1]);
+        foreach ($included[1] as $name) {
+            $this->assertFileExists(self::pluginPath("templates/sections/{$name}.tpl"));
+        }
     }
 
     public function testDefaultColorIsTheSameEverywhere(): void
@@ -153,7 +176,7 @@ final class ConsistencyTest extends TestCase
     public function testThePageHasNoInlineHandlersOrStyles(): void
     {
         $files = array_merge(
-            [self::pluginPath('templates/publicStats.tpl')],
+            self::pageTemplates(),
             glob(self::pluginPath('templates/js/*.js'))
         );
         foreach ($files as $file) {
@@ -163,7 +186,7 @@ final class ConsistencyTest extends TestCase
 
     public function testEveryActionOfTheTemplateExists(): void
     {
-        $template = (string) file_get_contents(self::pluginPath('templates/publicStats.tpl'));
+        $template = self::pageTemplate();
         $script = (string) file_get_contents(self::pluginPath('templates/js/statistics.js'));
         $actions = substr($script, (int) strpos($script, 'const Actions'));
 
