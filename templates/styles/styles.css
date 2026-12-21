@@ -1058,16 +1058,6 @@
   font-size: 1.05em;
 }
 
-.page_statistics .ps-article-link {
-  color: var(--ps-primary) !important;
-  text-decoration: none !important;
-}
-
-.page_statistics .ps-article-link:hover {
-  text-decoration: underline !important;
-  color: var(--ps-primary-dark) !important;
-}
-
 .page_statistics .ps-col-num {
   width: 45px;
 }
