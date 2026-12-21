@@ -117,6 +117,11 @@ class PublicStatisticsHandler extends Handler
         $enabledSubsections = $this->getEnabledSubsections($contextId);
         $defaultSection = $this->getDefaultSection($enabledSubsections);
 
+        $sectionTemplates = [];
+        foreach (['sidebar', 'general', 'editorial', 'decisions', 'reach', 'impact', 'author'] as $name) {
+            $sectionTemplates[$name] = $this->plugin->getTemplateResource("sections/{$name}.tpl");
+        }
+
         $templateMgr->assign([
             'pageTitleTranslated' => __('plugins.generic.publicStats.statistics'),
             'availableYears' => $this->getAvailableYears($contextId),
@@ -129,6 +134,7 @@ class PublicStatisticsHandler extends Handler
             'defaultSection'     => $defaultSection,
             'availableIssues'    => $this->languageStatsService->getPublishedIssues($contextId),
             'colorScale'         => $chartColors['scale'],
+            'sectionTemplates'   => $sectionTemplates,
             'publicStatsConfigJson' => $this->encodeJsConfig([
                 'baseUrl'            => $request->getDispatcher()->url($request, Application::ROUTE_PAGE, null, 'publicStats'),
                 'selectedYear'       => $selectedYear,
