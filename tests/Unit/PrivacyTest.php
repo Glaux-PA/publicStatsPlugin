@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace APP\plugins\generic\publicStats\tests\Unit;
 
 use APP\plugins\generic\publicStats\classes\InputValidator;
-use APP\plugins\generic\publicStats\services\AuthorStatsService;
+use APP\plugins\generic\publicStats\helpers\AuthorMatcher;
 use APP\plugins\generic\publicStats\services\CsvExporter;
 use APP\plugins\generic\publicStats\services\DecisionStatsService;
 use APP\plugins\generic\publicStats\services\StatisticsService;
@@ -124,16 +124,12 @@ final class PrivacyTest extends TestCase
             }
         };
 
-        $service = (new \ReflectionClass(AuthorStatsService::class))->newInstanceWithoutConstructor();
-
-        return (new \ReflectionMethod($service, 'createAuthorKey'))->invoke($service, $author);
+        return AuthorMatcher::createAuthorKey($author);
     }
 
     private function publicKeys(array $authorMap): array
     {
-        $service = (new \ReflectionClass(AuthorStatsService::class))->newInstanceWithoutConstructor();
-
-        return (new \ReflectionMethod($service, 'withPublicKeys'))->invoke($service, $authorMap);
+        return AuthorMatcher::withPublicKeys($authorMap);
     }
 
     private function exporter(array $stats, string $method): CsvExporter

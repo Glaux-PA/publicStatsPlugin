@@ -18,7 +18,7 @@ declare(strict_types=1);
 namespace APP\plugins\generic\publicStats\tests\Unit;
 
 use APP\author\Author;
-use APP\plugins\generic\publicStats\services\AuthorStatsService;
+use APP\plugins\generic\publicStats\helpers\AuthorMatcher;
 use APP\plugins\generic\publicStats\services\LanguageStatsService;
 use APP\plugins\generic\publicStats\tests\TestCase;
 use PKP\facades\Locale;
@@ -65,7 +65,7 @@ final class DataAccuracyTest extends TestCase
         $keys = [];
         foreach (['es', 'en', 'fr'] as $locale) {
             $this->useLocale($locale);
-            $keys[] = $this->invoke(AuthorStatsService::class, 'createAuthorKey', $author);
+            $keys[] = AuthorMatcher::createAuthorKey($author);
         }
 
         $this->assertSame(['name_only:garcia_jose'], array_values(array_unique($keys)));
@@ -73,8 +73,8 @@ final class DataAccuracyTest extends TestCase
 
     public function testAuthorsWithoutNameInTheSubmissionLanguageAreNotMixed(): void
     {
-        $first = $this->invoke(AuthorStatsService::class, 'createAuthorKey', $this->author(['en' => ['Ada', 'Lovelace']], 'es'));
-        $second = $this->invoke(AuthorStatsService::class, 'createAuthorKey', $this->author(['en' => ['Alan', 'Turing']], 'es'));
+        $first = AuthorMatcher::createAuthorKey($this->author(['en' => ['Ada', 'Lovelace']], 'es'));
+        $second = AuthorMatcher::createAuthorKey($this->author(['en' => ['Alan', 'Turing']], 'es'));
 
         $this->assertSame('name_only:ada_lovelace', $first);
         $this->assertSame('name_only:alan_turing', $second);

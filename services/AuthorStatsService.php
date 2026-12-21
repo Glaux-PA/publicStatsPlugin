@@ -31,6 +31,7 @@ use PKP\core\PKPRequest;
 use PKP\facades\Locale;
 use PKP\submission\PKPSubmission;
 use PKP\userGroup\UserGroup;
+use APP\plugins\generic\publicStats\helpers\AuthorMatcher;
 use APP\plugins\generic\publicStats\helpers\StatsAggregationHelper;
 
 class AuthorStatsService extends BaseStatsService
@@ -156,12 +157,12 @@ class AuthorStatsService extends BaseStatsService
             usort($authors, fn($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
 
             foreach ($authors as [$order, $seq, $submissionId, $author]) {
-                $key = $this->createAuthorKey($author);
+                $key = AuthorMatcher::createAuthorKey($author);
 
                 if (!isset($authorMap[$key])) {
                     $authorMap[$key] = [
                         'name'        => $author->getFullName(),
-                        'matchName'   => $this->matchName($author),
+                        'matchName'   => AuthorMatcher::matchName($author),
                         'email'       => $author->getEmail(),
                         'affiliation' => $author->getLocalizedAffiliationNamesAsString(),
                         'orcid'       => $author->getOrcid(),
@@ -183,7 +184,7 @@ class AuthorStatsService extends BaseStatsService
                     $authorMap[$key]['name'] = $author->getFullName();
                 }
 
-                $matchName = $this->matchName($author);
+                $matchName = AuthorMatcher::matchName($author);
                 if (strlen($matchName) > strlen($authorMap[$key]['matchName'])) {
                     $authorMap[$key]['matchName'] = $matchName;
                 }
@@ -202,23 +203,10 @@ class AuthorStatsService extends BaseStatsService
             }
         }
 
-        $authorMap = $this->mergeByOrcid($authorMap);
-        $authorMap = $this->mergeSimilarAuthorsWithoutEmail($authorMap);
+        $authorMap = AuthorMatcher::mergeByOrcid($authorMap);
+        $authorMap = AuthorMatcher::mergeSimilarAuthorsWithoutEmail($authorMap);
 
-        return $this->withPublicKeys($authorMap);
-    }
-
-    private function withPublicKeys(array $authorMap): array
-    {
-        $result = [];
-        foreach ($authorMap as $key => $entry) {
-            if (str_starts_with($key, 'name_email:')) {
-                $key = 'author:' . min($entry['ids']);
-            }
-            $result[$key] = $entry;
-        }
-
-        return $result;
+        return AuthorMatcher::withPublicKeys($authorMap);
     }
 
     public function getAuthorsForContext(int $contextId, int $minPublications = 1): array
@@ -244,227 +232,6 @@ class AuthorStatsService extends BaseStatsService
         StatsAggregationHelper::sortByName($result, 'name');
 
         return $result;
-    }
-    
-    private function matchName($author): string
-    {
-        $name = trim($author->getFullName(true, false, $author->getDefaultLocale()));
-        if ($name !== '') {
-            return $name;
-        }
-
-        $names = array_filter(array_map('trim', $author->getFullNames()));
-        ksort($names);
-
-        return (string) reset($names);
-    }
-
-    private function createAuthorKey($author): string
-    {
-        $orcid = $author->getOrcid();
-        if (!empty($orcid)) {
-            return 'orcid:' . $this->normalizeOrcid($orcid);
-        }
-        
-        $name = $this->normalizeString($this->matchName($author));
-        $emailRaw = $author->getEmail() ?? '';
-
-        if (!empty($emailRaw)) {
-            $nameWords = array_filter(
-                explode(' ', $name),
-                fn($word) => strlen($word) >= 2
-            );
-            sort($nameWords);
-            $nameKey = implode('_', $nameWords);
-
-            $atPos = strpos($emailRaw, '@');
-            $emailDomain = $atPos !== false ? substr($emailRaw, $atPos + 1) : $emailRaw;
-            $emailKey = preg_replace('/[^a-z0-9]/i', '', mb_strtolower($emailDomain, 'UTF-8'));
-            
-            return 'name_email:' . $nameKey . '__' . $emailKey;
-        }
-        
-        $nameWords = array_filter(
-            explode(' ', $name),
-            fn($word) => strlen($word) >= 2
-        );
-        sort($nameWords);
-        $nameKey = implode('_', $nameWords);
-        
-        return 'name_only:' . $nameKey;
-    }
-
-    /**
-     * Merge author entries that share the same ORCID but were keyed differently.
-     *
-     * This handles the case where the same author appears with ORCID in one
-     * submission and without ORCID in another, producing different map keys
-     * (e.g. 'orcid:0000-...' vs 'name_only:john_doe').
-     */
-    private function mergeByOrcid(array $authorMap): array
-    {
-        $orcidGroups = []; // normalized_orcid => [key1, key2, ...]
-        
-        foreach ($authorMap as $key => $data) {
-            $orcid = $data['orcid'] ?? '';
-            if (empty($orcid)) continue;
-            
-            $normalizedOrcid = $this->normalizeOrcid($orcid);
-            if (empty($normalizedOrcid)) continue;
-            
-            $orcidGroups[$normalizedOrcid][] = $key;
-        }
-        
-        foreach ($orcidGroups as $normalizedOrcid => $keys) {
-            if (count($keys) <= 1) continue;
-
-            $primaryKey = null;
-            foreach ($keys as $k) {
-                if (str_starts_with($k, 'orcid:')) {
-                    $primaryKey = $k;
-                    break;
-                }
-            }
-            if ($primaryKey === null) {
-                $primaryKey = $keys[0];
-            }
-            
-            foreach ($keys as $k) {
-                if ($k === $primaryKey) continue;
-                
-                $secondary = $authorMap[$k];
-                
-                $authorMap[$primaryKey]['ids'] = array_unique(
-                    array_merge($authorMap[$primaryKey]['ids'], $secondary['ids'])
-                );
-                $authorMap[$primaryKey]['submissionIds'] = array_unique(
-                    array_merge($authorMap[$primaryKey]['submissionIds'], $secondary['submissionIds'])
-                );
-                
-                if (strlen($secondary['name']) > strlen($authorMap[$primaryKey]['name'])) {
-                    $authorMap[$primaryKey]['name'] = $secondary['name'];
-                }
-                if (empty($authorMap[$primaryKey]['email']) && !empty($secondary['email'])) {
-                    $authorMap[$primaryKey]['email'] = $secondary['email'];
-                }
-                if (empty($authorMap[$primaryKey]['affiliation']) && !empty($secondary['affiliation'])) {
-                    $authorMap[$primaryKey]['affiliation'] = $secondary['affiliation'];
-                }
-                if (empty($authorMap[$primaryKey]['orcid']) && !empty($secondary['orcid'])) {
-                    $authorMap[$primaryKey]['orcid'] = $secondary['orcid'];
-                }
-                
-                unset($authorMap[$k]);
-            }
-        }
-        
-        return $authorMap;
-    }
-    
-    private function mergeSimilarAuthorsWithoutEmail(array $authorMap): array
-    {
-        $noEmailGroups = [];
-        $withEmailGroups = [];
-        
-        foreach ($authorMap as $key => $group) {
-            if (str_starts_with($key, 'name_only:')) {
-                $noEmailGroups[$key] = $group;
-            } else {
-                $withEmailGroups[$key] = $group;
-            }
-        }
-        
-        $merged = [];
-        $processed = [];
-        
-        foreach ($noEmailGroups as $key1 => $group1) {
-            if (in_array($key1, $processed)) continue;
-            
-            $mergedGroup = $group1;
-            
-            foreach ($noEmailGroups as $key2 => $group2) {
-                if ($key1 === $key2 || in_array($key2, $processed)) continue;
-                
-                if ($this->areNamesSimilar($group1['matchName'], $group2['matchName'])) {
-                    $mergedGroup['ids'] = array_merge($mergedGroup['ids'], $group2['ids']);
-                    $mergedGroup['submissionIds'] = array_merge($mergedGroup['submissionIds'], $group2['submissionIds']);
-                    
-                    if (strlen($group2['name']) > strlen($mergedGroup['name'])) {
-                        $mergedGroup['name'] = $group2['name'];
-                    }
-                    
-                    if (empty($mergedGroup['affiliation']) && !empty($group2['affiliation'])) {
-                        $mergedGroup['affiliation'] = $group2['affiliation'];
-                    }
-                    if (empty($mergedGroup['orcid']) && !empty($group2['orcid'])) {
-                        $mergedGroup['orcid'] = $group2['orcid'];
-                    }
-                    
-                    $processed[] = $key2;
-                }
-            }
-            
-            $merged[$key1] = $mergedGroup;
-        }
-        
-        return array_merge($withEmailGroups, $merged);
-    }
-    
-    private function areNamesSimilar(string $name1, string $name2): bool {
-        $words1 = explode(' ', $this->normalizeString($name1));
-        $words2 = explode(' ', $this->normalizeString($name2));
-
-        if (end($words1) !== end($words2)) return false;
-
-        if (reset($words1) !== reset($words2)) return false;
-
-        $similarity = 0;
-        similar_text($name1, $name2, $similarity);
-        return $similarity > 80;
-    }
-    
-    /**
-     * Normalize string for comparison.
-     *
-     * Strips accents and punctuation, lowercases, and collapses multiple spaces.
-     */
-    private function normalizeString(string $text): string
-    {
-        if (empty($text)) return '';
-        
-        $text = mb_strtolower($text, 'UTF-8');
-        
-        $replacements = [
-            'á' => 'a', 'à' => 'a', 'ä' => 'a', 'â' => 'a', 'ã' => 'a', 'å' => 'a',
-            'é' => 'e', 'è' => 'e', 'ë' => 'e', 'ê' => 'e',
-            'í' => 'i', 'ì' => 'i', 'ï' => 'i', 'î' => 'i',
-            'ó' => 'o', 'ò' => 'o', 'ö' => 'o', 'ô' => 'o', 'õ' => 'o', 'ø' => 'o',
-            'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'û' => 'u',
-            'ñ' => 'n', 'ç' => 'c',
-            'ý' => 'y', 'ÿ' => 'y',
-            'æ' => 'ae', 'œ' => 'oe'
-        ];
-        
-        $text = strtr($text, $replacements);
-        
-        $text = preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $text);
-        
-        $text = preg_replace('/\s+/', ' ', $text);
-        
-        return trim($text);
-    }
-
-
-    /**
-     * Normalize ORCID to bare ID format (e.g. 0000-0002-1234-5678)
-     * Handles full URLs, http/https variants, and bare IDs.
-     */
-    private function normalizeOrcid(string $orcid): string
-    {
-        $orcid = strtolower(trim($orcid));
-        $orcid = preg_replace('#^https?://orcid\.org/#', '', $orcid);
-        $orcid = preg_replace('#^orcid\.org/#', '', $orcid);
-        return trim($orcid, '/');
     }
     
     private function getSubmissionsByIds(array $submissionIds, int $contextId): array
@@ -609,7 +376,7 @@ class AuthorStatsService extends BaseStatsService
             foreach ($authors as $author) {
                 if (in_array($author->getId(), $excludeAuthorIds)) continue;
                 
-                $key = $this->createAuthorKey($author);
+                $key = AuthorMatcher::createAuthorKey($author);
                 
                 if (!isset($coAuthors[$key])) {
                     $coAuthors[$key] = [
