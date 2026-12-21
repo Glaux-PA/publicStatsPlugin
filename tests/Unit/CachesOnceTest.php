@@ -73,6 +73,28 @@ final class CachesOnceTest extends TestCase
         $this->assertSame(1, $calls);
     }
 
+    public function testEmptyResultsAreCachedToo(): void
+    {
+        $calls = 0;
+        $compute = function () use (&$calls): ?array {
+            $calls++;
+            return null;
+        };
+
+        $this->assertNull($this->subject->run('stats', $compute));
+        $this->assertNull($this->subject->run('stats', $compute));
+        $this->assertSame(1, $calls);
+    }
+
+    public function testEmptyStaleCopyIsServedAsEmpty(): void
+    {
+        $this->subject->run('stats', fn() => null);
+        Cache::forget($this->key('stats'));
+        Cache::put($this->key('stats') . '_lock', 1, 60);
+
+        $this->assertNull($this->subject->run('stats', fn() => $this->fail('Must not recompute')));
+    }
+
     public function testLockIsReleasedAfterComputing(): void
     {
         $this->subject->run('stats', fn() => 'value');
