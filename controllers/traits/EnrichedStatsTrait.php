@@ -17,9 +17,14 @@ namespace APP\plugins\generic\publicStats\controllers\traits;
 use PKP\core\PKPRequest;
 use APP\plugins\generic\publicStats\classes\PublicStatsConstants;
 use APP\plugins\generic\publicStats\classes\InputValidator;
+use APP\plugins\generic\publicStats\jobs\ComputeOpenAlexAggregateJob;
 
 trait EnrichedStatsTrait
 {
+    private function computedAt(PKPRequest $request, string $type): int
+    {
+        return (int) ($this->openalexService->getResult($type, (int) $request->getContext()?->getId())['computed_at'] ?? 0);
+    }
 
     public function topCited(array $args, PKPRequest $request): void
     {
@@ -65,7 +70,7 @@ trait EnrichedStatsTrait
             $request,
             'citations-map',
             fn(int $contextId) => $this->enrichedService->getCitationsByCountry($contextId),
-            'citations_by_country',
+            'citations_by_country_' . $this->computedAt($request, ComputeOpenAlexAggregateJob::TYPE_CITATIONS_BY_COUNTRY),
             PublicStatsConstants::CACHE_TTL_INTERNAL,
             fn($data) => is_array($data) && empty($data['is_computing'])
         );
@@ -77,7 +82,7 @@ trait EnrichedStatsTrait
             $request,
             'citing-journals',
             fn(int $contextId) => $this->enrichedService->getCitingJournals($request, $contextId),
-            'citing_journals',
+            'citing_journals_' . $this->computedAt($request, ComputeOpenAlexAggregateJob::TYPE_CITING_JOURNALS),
             PublicStatsConstants::CACHE_TTL_INTERNAL,
             fn($data) => $data !== null && empty($data['is_computing'])
         );
