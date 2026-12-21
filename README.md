@@ -272,7 +272,7 @@ The dashboard JS is split across seven files in `templates/js/`:
 2. Implement the data layer in `services/` (one method per metric, returning plain arrays).
 3. Add an endpoint method on the relevant trait in `controllers/traits/` (article rankings, editorial, author/reviewer or impact). The handler picks up traits via `use ...Trait;`, so the new method is wired automatically. Use `$this->respond()` to build the response.
 4. Register an `API.get<Foo>` wrapper in `statistics-api.js` and a renderer (chart, map or table) in the matching frontend module.
-5. Add the sidebar item and the content section to `templates/publicStats.tpl`, plus a handler entry in `Navigation.initializeSectionContent` (`statistics.js`). Use `data-action` instead of inline handlers. If the new section needs an i18n string in JS, add it to the array built by `PublicStatisticsHandler::buildJsI18n()`.
+5. Add the sidebar item to `templates/sections/sidebar.tpl` and the content section to the template of its group in `templates/sections/`, plus a handler entry in `Navigation.initializeSectionContent` (`statistics.js`). Use `data-action` instead of inline handlers. If the new section needs an i18n string in JS, add it to the array built by `PublicStatisticsHandler::buildJsI18n()`.
 6. Add translation keys to `locale/<code>/locale.po` for each supported language.
 7. If the data is expensive to compute (per-DOI OpenAlex calls or similar), wire it through the chunked-job pattern instead: add a `TYPE_*` constant to `ComputeOpenAlexAggregateJob`, register it in `CHUNKED_TYPES`, and expose the wrapper via `readOrAdvanceChunked`.
 8. Run the [tests](#tests).
