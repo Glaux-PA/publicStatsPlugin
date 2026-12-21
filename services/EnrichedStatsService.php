@@ -47,6 +47,19 @@ class EnrichedStatsService extends BaseStatsService
         $this->articleStatsService = $articleStatsService;
     }
 
+    public function forgetWorks(int $contextId): void
+    {
+        $this->openAlexService->forgetWorks(
+            DB::table('submissions as s')
+                ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+                ->join('dois as d', 'd.doi_id', '=', 'p.doi_id')
+                ->where('s.context_id', $contextId)
+                ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+                ->pluck('d.doi')
+                ->all()
+        );
+    }
+
     /**
      * Returns either { __complete__: true, accumulator } when ready, or a
      * computing placeholder. Kicks off (or resumes) the chunk chain as needed.

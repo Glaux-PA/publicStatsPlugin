@@ -443,6 +443,17 @@ class OpenAlexService
         return 'openalex_work_' . md5($doi);
     }
 
+    public function forgetWorks(array $dois): void
+    {
+        foreach ($dois as $doi) {
+            $work = Cache::get($this->workCacheKey($doi));
+            if (is_array($work) && isset($work['id'])) {
+                Cache::forget($this->citingCacheKey((string) $work['id']));
+            }
+            Cache::forget($this->workCacheKey($doi));
+        }
+    }
+
     public function getWorkMetrics(string $doi): ?array
     {
         $work = $this->getWorkByDOI($doi);
