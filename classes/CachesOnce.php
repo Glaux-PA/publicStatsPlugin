@@ -18,6 +18,13 @@ use Illuminate\Support\Facades\Cache;
 
 trait CachesOnce
 {
+    private static string $emptyValue = 'publicStats_empty';
+
+    private static function fromCache(mixed $value): mixed
+    {
+        return $value === self::$emptyValue ? null : $value;
+    }
+
     protected static function versionedKey(string $key): string
     {
         static $version = null;
@@ -34,7 +41,7 @@ trait CachesOnce
         $key = self::versionedKey($key);
         $cached = Cache::get($key);
         if ($cached !== null) {
-            return $cached;
+            return self::fromCache($cached);
         }
 
         $lockKey = $key . '_lock';
@@ -43,8 +50,8 @@ trait CachesOnce
             try {
                 $value = $compute();
                 if ($shouldCache === null || $shouldCache($value)) {
-                    Cache::put($key, $value, $ttl);
-                    Cache::put($key . '_stale', $value, $ttl * PublicStatsConstants::CACHE_STALE_FACTOR);
+                    Cache::put($key, $value ?? self::$emptyValue, $ttl);
+                    Cache::put($key . '_stale', $value ?? self::$emptyValue, $ttl * PublicStatsConstants::CACHE_STALE_FACTOR);
                 }
             } finally {
                 Cache::forget($lockKey);
@@ -55,7 +62,7 @@ trait CachesOnce
 
         $stale = Cache::get($key . '_stale');
         if ($stale !== null) {
-            return $stale;
+            return self::fromCache($stale);
         }
 
         for ($i = 0; $i < PublicStatsConstants::CACHE_LOCK_WAIT_TRIES; $i++) {
@@ -63,7 +70,7 @@ trait CachesOnce
 
             $cached = Cache::get($key);
             if ($cached !== null) {
-                return $cached;
+                return self::fromCache($cached);
             }
         }
 
