@@ -58,9 +58,9 @@ class AuthorReviewerStatsService
         return DB::table('review_assignments as ra')
             ->join('submissions as s', 's.submission_id', '=', 'ra.submission_id')
             ->where('s.context_id', $contextId)
-            ->whereIn('s.status', [PKPSubmission::STATUS_PUBLISHED, PKPSubmission::STATUS_QUEUED])
             ->where('ra.declined', '<>', 1)
             ->where('ra.cancelled', '<>', 1)
+            ->whereNotNull('ra.date_completed')
             ->select('ra.reviewer_id');
     }
 
@@ -186,14 +186,9 @@ class AuthorReviewerStatsService
      */
     public function getReviewerList(int $contextId, ?int $year): ?array
     {
-        $query = DB::table('review_assignments as ra')
-            ->join('submissions as s', 'ra.submission_id', '=', 's.submission_id')
+        $query = $this->reviewerIds($contextId)
             ->join('users as u', 'u.user_id', '=', 'ra.reviewer_id')
-            ->where('s.context_id', $contextId)
-            ->where('u.disabled', 0)
-            ->where('ra.declined', '<>', 1)
-            ->where('ra.cancelled', '<>', 1)
-            ->whereNotNull('ra.date_completed');
+            ->where('u.disabled', 0);
 
         if ($year !== null) {
             $query->whereBetween('ra.date_completed', [

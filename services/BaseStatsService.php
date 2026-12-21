@@ -56,9 +56,11 @@ abstract class BaseStatsService
 
     public function yearRange(int $contextId, ?string $year): array
     {
+        $yesterday = date('Ymd', strtotime('yesterday'));
+
         return [
             'start' => ($year ?? $this->firstYear($contextId)) . '0101',
-            'end' => $year ? $year . '1231' : date('Ymd', strtotime('yesterday')),
+            'end' => $year ? min($year . '1231', max($year . '0101', $yesterday)) : $yesterday,
         ];
     }
 
