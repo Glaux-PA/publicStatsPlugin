@@ -22,8 +22,10 @@ use PKP\submission\PKPSubmission;
 use APP\core\Application;
 use APP\facades\Repo;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use PKP\facades\Locale;
+use PKP\i18n\LocaleConversion;
 use Sokil\IsoCodes\IsoCodesFactory;
 use APP\plugins\generic\publicStats\helpers\StatsAggregationHelper;
 
@@ -115,11 +117,12 @@ class AuthorReviewerStatsService
         return $this->formatInstitutionData($institutionStats);
     }
 
-    private function pickLocalized(array $valuesByLocale): ?string
+    private function pickLocalized(array $valuesByLocale, ?string $defaultLocale = null): ?string
     {
         $request = Application::get()->getRequest();
         $locales = array_filter(array_unique([
             Locale::getLocale(),
+            $defaultLocale,
             $request?->getContext()?->getPrimaryLocale(),
             $request?->getSite()?->getPrimaryLocale(),
         ]));
@@ -140,22 +143,22 @@ class AuthorReviewerStatsService
 
     public function getAuthorsByInstitution(int $contextId): ?array
     {
-        $institutionStats = [];
+        $rows = $this->publishedAffiliations($contextId)
+            ->leftJoin('author_affiliation_settings as afs', fn(JoinClause $join) => $join
+                ->on('afs.author_affiliation_id', '=', 'af.author_affiliation_id')
+                ->where('afs.setting_name', 'name'))
+            ->orderBy('af.author_affiliation_id')
+            ->orderBy('afs.author_affiliation_setting_id')
+            ->select([
+                'af.author_affiliation_id',
+                'af.ror',
+                's.locale as submission_locale',
+                'afs.locale',
+                'afs.setting_value',
+            ])
+            ->cursor();
 
-        $authors = $this->getPublishedAuthors($contextId);
-
-        foreach ($authors as $author) {
-            foreach ($author->getLocalizedAffiliationNames() as $affiliation) {
-                if (empty($affiliation)) {
-                    continue;
-                }
-
-                if (!isset($institutionStats[$affiliation])) {
-                    $institutionStats[$affiliation] = 0;
-                }
-                $institutionStats[$affiliation]++;
-            }
-        }
+        $institutionStats = $this->countInstitutions($rows, $this->getRorNames($contextId));
 
         if (empty($institutionStats)) {
             return null;
@@ -166,18 +169,89 @@ class AuthorReviewerStatsService
         return $this->formatInstitutionData($institutionStats);
     }
 
-    private function getPublishedAuthors(int $contextId): iterable
+    private function publishedAffiliations(int $contextId): Builder
     {
-        $publicationIds = DB::table('submissions')
-            ->where('context_id', $contextId)
-            ->where('status', PKPSubmission::STATUS_PUBLISHED)
-            ->pluck('current_publication_id')
-            ->all();
+        return DB::table('submissions as s')
+            ->join('authors as a', 'a.publication_id', '=', 's.current_publication_id')
+            ->join('author_affiliations as af', 'af.author_id', '=', 'a.author_id')
+            ->where('s.context_id', $contextId)
+            ->where('s.status', PKPSubmission::STATUS_PUBLISHED);
+    }
 
-        return Repo::author()
-            ->getCollector()
-            ->filterByPublicationIds($publicationIds)
-            ->getMany();
+    /**
+     * Count the authors of each institution.
+     *
+     * Same names as Affiliation::getLocalizedName(), without loading an object
+     * (and its queries) per author.
+     *
+     * @param iterable $rows One row per affiliation and locale, sorted by affiliation
+     * @param array $rorNames Institution names by ROR
+     */
+    private function countInstitutions(iterable $rows, array $rorNames): array
+    {
+        $institutionStats = [];
+        $current = null;
+        $names = [];
+
+        $count = function () use (&$institutionStats, &$current, &$names, $rorNames): void {
+            if ($current === null) {
+                return;
+            }
+            $ror = (string) $current->ror;
+            $institution = array_key_exists($ror, $rorNames)
+                ? $rorNames[$ror]
+                : $this->pickLocalized($names, $current->submission_locale);
+
+            if (!empty($institution)) {
+                $institutionStats[$institution] = ($institutionStats[$institution] ?? 0) + 1;
+            }
+        };
+
+        foreach ($rows as $row) {
+            if ($current?->author_affiliation_id !== $row->author_affiliation_id) {
+                $count();
+                $current = $row;
+                $names = [];
+            }
+            if ($row->locale !== null) {
+                $names[$row->locale] = $row->setting_value;
+            }
+        }
+        $count();
+
+        return $institutionStats;
+    }
+
+    /**
+     * Names of the RORs used by the published authors, in the language of the
+     * page or, without it, in the display language of the ROR.
+     */
+    private function getRorNames(int $contextId): array
+    {
+        $rors = $this->publishedAffiliations($contextId)
+            ->whereNotNull('af.ror')
+            ->where('af.ror', '<>', '')
+            ->distinct()
+            ->pluck('af.ror');
+
+        $locale = LocaleConversion::getIso1FromLocale(Locale::getLocale());
+
+        $rorNames = [];
+        foreach ($rors->chunk(500) as $chunk) {
+            $rows = DB::table('rors as r')
+                ->leftJoin('ror_settings as rs', fn(JoinClause $join) => $join
+                    ->on('rs.ror_id', '=', 'r.ror_id')
+                    ->where('rs.setting_name', 'name'))
+                ->whereIn('r.ror', $chunk->all())
+                ->get(['r.ror', 'r.display_locale', 'rs.locale', 'rs.setting_value']);
+
+            foreach ($rows->groupBy('ror') as $ror => $settings) {
+                $names = $settings->pluck('setting_value', 'locale');
+                $rorNames[$ror] = $names[$locale] ?? $names[$settings->first()->display_locale] ?? null;
+            }
+        }
+
+        return $rorNames;
     }
 
     /**
