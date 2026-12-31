@@ -115,11 +115,12 @@ class AuthorReviewerStatsService
         return $this->formatInstitutionData($institutionStats);
     }
 
-    private function pickLocalized(array $valuesByLocale): ?string
+    private function pickLocalized(array $valuesByLocale, ?string $defaultLocale = null): ?string
     {
         $request = Application::get()->getRequest();
         $locales = array_filter(array_unique([
             Locale::getLocale(),
+            $defaultLocale,
             $request?->getContext()?->getPrimaryLocale(),
             $request?->getSite()?->getPrimaryLocale(),
         ]));
@@ -140,22 +141,17 @@ class AuthorReviewerStatsService
 
     public function getAuthorsByInstitution(int $contextId): ?array
     {
-        $institutionStats = [];
+        $rows = DB::table('author_settings as aset')
+            ->join('authors as a', 'a.author_id', '=', 'aset.author_id')
+            ->join('submissions as s', 's.current_publication_id', '=', 'a.publication_id')
+            ->where('s.context_id', $contextId)
+            ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+            ->where('aset.setting_name', 'affiliation')
+            ->orderBy('aset.author_id')
+            ->orderBy('aset.locale')
+            ->get(['aset.author_id', 's.locale as submission_locale', 'aset.locale', 'aset.setting_value']);
 
-        $authors = $this->getPublishedAuthors($contextId);
-
-        foreach ($authors as $author) {
-            $affiliation = $author->getLocalizedAffiliation();
-            
-            if (empty($affiliation)) {
-                continue;
-            }
-
-            if (!isset($institutionStats[$affiliation])) {
-                $institutionStats[$affiliation] = 0;
-            }
-            $institutionStats[$affiliation]++;
-        }
+        $institutionStats = $this->countInstitutions($rows);
 
         if (empty($institutionStats)) {
             return null;
@@ -166,18 +162,26 @@ class AuthorReviewerStatsService
         return $this->formatInstitutionData($institutionStats);
     }
 
-    private function getPublishedAuthors(int $contextId): iterable
+    private function countInstitutions(iterable $rows): array
     {
-        $publicationIds = DB::table('submissions')
-            ->where('context_id', $contextId)
-            ->where('status', PKPSubmission::STATUS_PUBLISHED)
-            ->pluck('current_publication_id')
-            ->all();
+        $affiliationsByAuthor = [];
+        $submissionLocales = [];
+        foreach ($rows as $row) {
+            $authorId = (int) $row->author_id;
+            $affiliationsByAuthor[$authorId][$row->locale] = $row->setting_value;
+            $submissionLocales[$authorId] = $row->submission_locale;
+        }
 
-        return Repo::author()
-            ->getCollector()
-            ->filterByPublicationIds($publicationIds)
-            ->getMany();
+        $institutionStats = [];
+        foreach ($affiliationsByAuthor as $authorId => $affiliations) {
+            $affiliation = $this->pickLocalized($affiliations, $submissionLocales[$authorId]);
+            if (empty($affiliation)) {
+                continue;
+            }
+            $institutionStats[$affiliation] = ($institutionStats[$affiliation] ?? 0) + 1;
+        }
+
+        return $institutionStats;
     }
 
     /**
